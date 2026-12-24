@@ -1,0 +1,304 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+
+  /* The glow scales with the screen: sized in rem it was a lamp in one
+     corner of a 3440px monitor and filled a phone. */
+  background:
+    radial-gradient(70% 55% at 15% -5%, var(--color-accent-soft), transparent 70%),
+    radial-gradient(55% 45% at 105% 105%, var(--color-accent-soft), transparent 70%),
+    var(--color-bg);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--space-8) var(--space-6) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  box-shadow: var(--shadow-sm);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+}
+
+.lead {
+  margin: var(--space-2) 0 var(--space-6);
+  color: var(--color-text-muted);
+}
+
+.label {
+  margin-block-end: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.input {
+  min-height: var(--control-h);
+  margin-block-end: var(--space-4);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-md);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+/* What a field asks for, under it: the password policy on the sign-up card. */
+.hint {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* What the sign-up card's plan choice means, under the choice: the control
+   keeps no margin of its own, so this one sits clear of it, not pulled up
+   under it as a field's hint is. */
+.choice-hint {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The live region stays in the form, but takes no room until it has something
+   to say: kept open, it left a blank band between the last box and the button. */
+.error {
+  margin: calc(-1 * var(--space-1)) 0 var(--space-3);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.error:empty {
+  margin: 0;
+}
+
+.button {
+  min-height: var(--control-h);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.button:hover {
+  background: var(--color-accent-strong);
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 60%;
+}
+
+/* Google and Microsoft under the form: the same height
+   and corners as the main button, drawn as its quieter sibling. */
+.providers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.or::before,
+.or::after {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+  content: '';
+}
+
+/* A provider's button: its own mark, then its words, in the colors the
+   provider's branding sets for a light and a dark page, so the mark sits on
+   the background the provider drew it for. */
+.provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--provider-border);
+  border-radius: var(--radius-sm);
+  background: var(--provider-fill);
+  color: var(--provider-text);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.provider > svg {
+  flex: none;
+}
+
+/* Google's Sign in with Google button: the light and the dark theme. */
+.provider[data-provider='google'] {
+  --provider-fill: light-dark(#fff, #131314);
+  --provider-border: light-dark(#747775, #8e918f);
+  --provider-text: light-dark(#1f1f1f, #e3e3e3);
+}
+
+/* Microsoft's sign-in button: the light and the dark theme. */
+.provider[data-provider='microsoft'] {
+  --provider-fill: light-dark(#fff, #2f2f2f);
+  --provider-border: #8c8c8c;
+  --provider-text: light-dark(#5e5e5e, #fff);
+}
+
+.provider:hover {
+  background: color-mix(in srgb, var(--provider-fill) 92%, var(--provider-text));
+}
+
+.provider:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.provider:disabled {
+  cursor: progress;
+  opacity: 60%;
+}
+
+.foot {
+  margin-block-start: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* Two choices one under the other ("Use a recovery code", "Start over") are one group. */
+.foot + .foot {
+  margin-block-start: 0;
+}
+
+/* A card that is only a message (a reset link without its token, a password
+   set): the way on follows the words it answers, from the same edge. Centered
+   a form's gap below them, "Back to sign in" stood apart from the message
+   and from its left edge. */
+.lead:has(+ .foot) {
+  margin-block-end: 0;
+}
+
+.lead + .foot {
+  margin-block-start: var(--space-2);
+  text-align: start;
+}
+
+/* The fine print under the links: the one line that stays small. */
+.note {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+/* Links and link-like buttons at a readable size and a whole tap's height. */
+.link,
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--color-accent-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* A choice that reads as a link ("Start over") but changes the form, not the page. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link:hover,
+.link:focus-visible,
+.link-button:hover,
+.link-button:focus-visible {
+  text-decoration: underline;
+}
+
+/* A card with its own task (setting one's own password) names it under the brand. */
+.subtitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.who {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+/* Under the card: the guide, what is new, and the accessibility and privacy
+   pages, readable before signing in. */
+.docs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  margin-block-start: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.docs .link {
+  font-weight: 500;
+}

@@ -1,0 +1,100 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * The gallery's cards: one column on a phone, then as many as fit at 20rem,
+ * never more than four, so a 3440px screen shows a row of whole cards with
+ * readable lines rather than a strip of narrow ones.
+ */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(20rem, 25% - var(--space-4))), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* A long action wraps in a narrow card, or with a reader's own text spacing. */
+.card > button {
+  text-align: start;
+  white-space: normal;
+}
+
+/* A template already copied into the account: said where its button was. */
+.added {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* The card's action sits at its foot whatever the length of its text. */
+.card > button,
+.card > .added {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+.title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.description {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* What a template makes: a label column and its value, the label muted. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.facts > dt {
+  color: var(--color-text-muted);
+}
+
+.facts > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contents {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.hint,
+.muted {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

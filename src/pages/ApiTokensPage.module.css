@@ -1,0 +1,29 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The lead names the header a script sends, in a code face inline. */
+.code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+/* What no token may do, folded under one line: worth knowing once, and too
+   long to stand between the reader and the tokens. */
+.never {
+  max-width: 48rem;
+  margin-block-start: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.never ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-text-muted);
+}

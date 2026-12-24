@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: Bug report
+description: Something in Cablefolio does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a property's rack page
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: request-id
+    attributes:
+      label: Request id
+      description: The request id from the error message, if there was one.
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Phone (Android, Chrome)
+        - Phone (iPhone, Safari)
+        - Desktop browser
+        - Offline / no signal
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version from the About page or /api/health.
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Which installation
+      options:
+        - One I host myself
+        - The service at cablefolio.com
+        - Local development
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: This is public. Never post passwords, access codes, or a client's records or photos.

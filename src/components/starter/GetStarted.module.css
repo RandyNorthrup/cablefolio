@@ -1,0 +1,135 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The guided path sits above the dashboard, as wide as the board below it. */
+.card {
+  display: grid;
+  gap: var(--space-4);
+  margin-block-end: var(--space-6);
+}
+
+.head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.lead {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/*
+ * The five steps: one column on a phone, then a row of five cards when the
+ * card has the room, so the whole path reads at a glance on a desktop.
+ */
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+
+@media (width >= 64rem) {
+  .steps {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-content: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.step[aria-current='step'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.step > :is(a, button) {
+  grid-column: 2;
+  justify-self: start;
+}
+
+/* A step's mark: an empty ring to do, a filled check when done. */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-accent-contrast);
+}
+
+.step[data-done='true'] .mark {
+  border-color: var(--color-success);
+  background: var(--color-success);
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.step-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.step[data-done='true'] .step-title {
+  color: var(--color-text-muted);
+}
+
+.why {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The sample client's line: a sentence and its actions, wrapping on a phone. */
+.sample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Under the guided path's steps it is ruled off from them. */
+.card > .sample:not(:first-child) {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.sample-text {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

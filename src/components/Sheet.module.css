@@ -1,0 +1,193 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A slide-out side panel: every form, confirm, viewer, and port detail
+   opens from the right edge over a dimmed page, full height, and slides
+   back out. On a phone it takes the whole width; on a wider screen it is a
+   column beside the page so what was being looked at stays in view. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  background: rgb(8 12 18 / 55%);
+  animation: fade var(--duration-normal) var(--ease-out);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 34rem);
+  height: 100dvh;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+  animation: slide-in var(--duration-normal) var(--ease-out);
+}
+
+/* The strip under the home indicator: nothing that scrolls shows through it. */
+.panel::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: env(safe-area-inset-bottom);
+  background: var(--color-surface);
+  content: '';
+  pointer-events: none;
+}
+
+.panel.wide {
+  width: min(100%, 52rem);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: calc(var(--space-3) + env(safe-area-inset-top)) var(--space-3) var(--space-2)
+    var(--space-5);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.title {
+  font-size: var(--font-size-lg);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/*
+ * A form's buttons stay in reach at the bottom of the sheet while its fields
+ * scroll (fields.module.css, `[data-sheet-body] .actions`). A sticky box
+ * keeps clear of its scroller's padding, so the body's bottom padding left a
+ * band under the buttons through which the fields scrolled into view; when
+ * the sheet ends with a form, the buttons' own bar is the bottom edge.
+ */
+.body:has(> form:last-child) {
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0%;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0%;
+    transform: translateY(-0.5rem) scale(0.98);
+  }
+}
+
+@media (width >= 40rem) {
+  .panel {
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  }
+
+  .header {
+    padding: var(--space-4) var(--space-4) var(--space-3) var(--space-6);
+  }
+
+  .body {
+    padding: var(--space-5) var(--space-6) var(--space-6);
+  }
+
+  .body:has(> form:last-child) {
+    padding-block-end: 0;
+  }
+}
+
+/*
+ * The centered dialog (the command palette): from 48rem, a box in the middle of
+ * the screen, a little above center where the eye already is, as tall as what
+ * it holds and never taller than the screen leaves room for; the body scrolls
+ * inside it. Below that it is the phone's full-width sheet. It was held to
+ * 40rem as well, which on a 1080px screen cut its list off half a row into the
+ * next entry with a third of the screen still free below it; the screen is the
+ * limit now.
+ */
+@media (width >= 48rem) {
+  .backdrop[data-centred] {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12dvh var(--space-6) var(--space-6);
+  }
+
+  .panel.centred {
+    width: min(100%, 40rem);
+    height: auto;
+    max-height: calc(88dvh - var(--space-6));
+    border-radius: var(--radius-lg);
+    animation: rise var(--duration-normal) var(--ease-out);
+  }
+
+  .panel.centred .body {
+    padding-block-end: var(--space-4);
+  }
+}
+
+/*
+ * A body whose content draws its own foot, held to the bottom edge while it
+ * scrolls (data-sticky-foot: the command palette's fade over a list that
+ * runs on), ends at the sheet's edge as a form's buttons do: a sticky box
+ * keeps clear of its scroller's padding, so rows scrolled through the
+ * padding band beneath it. Last in the file, so it wins over the centered
+ * dialog's padding above.
+ */
+.body:has(> [data-sticky-foot]:last-child) {
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+@media (width >= 40rem) {
+  .body:has(> [data-sticky-foot]:last-child) {
+    padding-block-end: 0;
+  }
+}
+
+/* The unsaved-changes question sits between the header and the form it is about. */
+.unsaved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.unsaved-text {
+  font-weight: 600;
+}
+
+.unsaved-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

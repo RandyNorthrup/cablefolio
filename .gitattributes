@@ -1,0 +1,10 @@
+# Normalize line endings so Windows and Linux (CI) see identical bytes.
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary

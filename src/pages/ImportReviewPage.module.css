@@ -1,0 +1,245 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The import review queue: a toolbar that says where the rows stand and
+   filters by it, and the rows, each a line with what it is, where it lands,
+   and, for a proposed change, each field as it stands and as the file says,
+   struck through and inserted. */
+
+/* The batch's facts sit apart from the lead over them. */
+.facts {
+  margin-block-end: var(--space-3);
+}
+
+.progress,
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.progress progress {
+  flex: 1 1 12rem;
+  height: 0.5rem;
+  accent-color: var(--color-accent);
+}
+
+.failure {
+  margin: 0 0 var(--space-3);
+  color: var(--color-danger);
+}
+
+.refused {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  font-size: var(--font-size-sm);
+}
+
+.refused ul {
+  margin: var(--space-1) 0 var(--space-2);
+  padding-inline-start: var(--space-5);
+}
+
+.refused-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* The rows (surfaces .rows) take the keyboard one at a time, so the ring of
+   the one that has it is drawn inside the row, clear of its neighbors. */
+.rows:focus-visible {
+  outline: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1.5rem 2.25rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) var(--space-4);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.row[data-selected] {
+  background: var(--color-accent-soft);
+}
+
+.row[data-state='rejected'],
+.row[data-action='skip'] {
+  background: var(--color-surface-2);
+}
+
+.pick {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--space-2);
+}
+
+.check {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--color-accent);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  font-size: var(--font-size-sm);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Where a row stands: the words in the text token so they read at AA in both
+   themes, the tone carried by the pill's fill and outline. */
+.state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.state[data-tone='wait'] {
+  border-color: var(--status-warn);
+  background: var(--color-warning-soft);
+}
+
+.state[data-tone='good'] {
+  border-color: var(--status-good);
+  background: var(--color-success-soft);
+}
+
+.state[data-tone='bad'] {
+  border-color: var(--status-bad);
+  background: var(--color-danger-soft);
+}
+
+.detail {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.changes {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--color-warning);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--color-surface-2);
+  font-size: var(--font-size-sm);
+}
+
+/* A field's name above what changes on a phone, beside it when there is room. */
+.change {
+  display: grid;
+  gap: 0 var(--space-2);
+  align-items: baseline;
+}
+
+@media (width >= 30rem) {
+  .change {
+    grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+  }
+}
+
+.change dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.change dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.change del {
+  color: var(--color-danger);
+}
+
+.change ins {
+  color: var(--color-success);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sealed {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.sealed svg {
+  margin-inline-end: var(--space-1);
+  vertical-align: -0.1em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 3;
+  gap: var(--space-2);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: flex-end;
+  margin-block-start: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* On a wide screen a row's buttons sit at its end, beside its words. */
+@media (width >= 48rem) {
+  .row {
+    grid-template-columns: 1.5rem 2.25rem minmax(0, 1fr) auto;
+  }
+
+  .actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}

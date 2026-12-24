@@ -1,0 +1,790 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Shared surfaces: the card, the list panel, the empty state, and the icon
+   badge every page composes. Components add layout on top, never repeat
+   these.
+
+   A surface that stands on the page draws its own box. Inside a section the
+   section is the box (Section.module.css), so there the same surface gives its
+   own up: the section sets the --box-* values below, and each surface reads
+   them with its standing-alone look as the fallback. A list's rows and a table
+   then reach the section's edges with a rule between each two, instead of
+   standing in frames of their own a gap apart. */
+
+.card {
+  padding: var(--box-pad, var(--space-4));
+  border: var(--box-line, 1px) solid var(--color-border);
+  border-radius: var(--box-corner, var(--radius-md));
+  background: var(--box-ground, var(--color-surface));
+  box-shadow: var(--box-lift, var(--shadow-sm));
+}
+
+/* One of a grid of equal boxes inside a section: a contact, a chart, a
+   preset. Its ground is the section's, so the outline alone draws it. */
+.tile {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+/* A popover's box: the account menu and, on a phone, the views. The
+   caller places it; this is what it looks like, a column of entries floating
+   over the page. */
+.popover {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+/* A link in a popover: one line as tall as a control, lit under the pointer. */
+.menu-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.menu-link:hover {
+  background: var(--color-surface-2);
+}
+
+/* A card whose rows touch its edges. */
+.panel {
+  overflow: hidden;
+  border: var(--box-line, 1px) solid var(--color-border);
+  border-radius: var(--box-corner, var(--radius-md));
+  background: var(--box-ground, var(--color-surface));
+  box-shadow: var(--box-lift, var(--shadow-sm));
+}
+
+/* The one empty state: an icon, the words in a <p>, and, where there is
+   one, the action that fills it. In a section it is one quiet line, and on the
+   page a dashed box says where the thing would stand. The icon is one
+   size whatever the caller asked for and never gives up width to the words,
+   which used to squeeze it to a sliver beside a long sentence; the words
+   wrap under the icon only when fewer than about fourteen characters' width
+   would be left beside it, and an action follows them. */
+.empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--box-pad, var(--space-4));
+  border: var(--box-line, 1px) dashed var(--color-border-strong);
+  border-radius: var(--box-corner, var(--radius-md));
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.empty > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  opacity: 70%;
+}
+
+.empty > p {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+}
+
+/* A card's status line: an icon, the words, and the actions pushed to the
+   right. The words after the icon take the room the actions leave and keep
+   the icon on their line; the actions drop to a line of their own before the
+   words are squeezed below about twelve characters, where they used to
+   push the words under the icon and leave it alone on the first line. */
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.status > svg + span {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+/* A phone: the actions take a line of their own under the words, still at
+   the row's end, and the worded ones go without their pictures, so a vault
+   entry's Reveal, Send once, and three glyphs keep to that one line. */
+@media (width < 40rem) {
+  .status-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  .status-actions > button:not([data-kind]) > svg {
+    display: none;
+  }
+}
+
+/* A small chip beside a name: a state worth a word (an item that is planned,
+   spare, or retired). The norm has no chip. */
+.tag {
+  display: inline-block;
+  flex: none;
+  padding: 0.05rem var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* Square accent tile for a row's leading icon. */
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+/* A small accent pill naming what a row is: "This device", a file's kind. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A row's body: what sits left of its actions, laid out as a strip. It
+   keeps 18rem before the actions give way and wrap under it: with no floor
+   it shrank to whatever the actions left, and a file's name broke mid-word
+   on a phone and its line of facts ran three lines deep in a page's aside. */
+.row-body {
+  display: flex;
+  flex: 1 1 18rem;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* A list of rows: text on the left, actions on the right, in the type a table
+   is set in, so a list and a table on one page read as one kind of thing. On
+   the page each row is a card; in a section they are the section's own
+   lines. */
+.rows {
+  display: grid;
+  gap: var(--box-gap, var(--space-2));
+  margin-block: 0;
+  padding: 0;
+  border: 0 solid var(--color-border);
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--row-pad, var(--space-3)) var(--box-bleed, var(--space-3));
+  border: var(--box-line, 1px) solid var(--color-border);
+  border-radius: var(--box-corner, var(--radius-md));
+  background: var(--box-ground, var(--color-surface));
+}
+
+.row + .row {
+  border-block-start-width: 1px;
+}
+
+/* A row's one button keeps to the row's end where it wraps under the words,
+   as a strip of them does (.row-actions). */
+.row > button:last-child {
+  margin-inline-start: auto;
+}
+
+/* A row of a list that opens in place (a `summary`): what it is, then how much
+   is in it. It reaches the panel's edges like every row, at the full touch
+   height on a phone and the denser one with a mouse. */
+.fold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.fold:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Opened, the row is the heading of what it opened: it keeps to itself among
+   the tables under it. */
+details[open] > .fold {
+  background: var(--color-surface-2);
+}
+
+/* A data table inside its own sideways-scrolling box: the port map of a
+   switch, the outlet table of a UPS, the VLAN table of a property. The box
+   scrolls rather than the page, so narrow columns never widen a phone. A
+   component adds its own min-width and column widths on top; it never
+   repeats these.
+
+   A table cut off by its box says so: a shade lies along each edge the
+   rows run on past, and goes once that edge is scrolled to. The shades are
+   fixed to the box and two covers in the ground's color travel with the
+   rows, so the cover sits over a shade exactly when there is nothing more
+   that way — no script, and nothing drawn when the table fits.
+
+   The shade runs the box's whole height, heading rows included: the
+   headings are a see-through tint over the ground rather than a solid
+   fill, which covered the shade and left the heading and filter rows
+   sliced at the edge with no sign of more, and the
+   shade is an even band from top to bottom, where a radial one faded out
+   over the first and last rows. In the dark theme the shade is a light
+   one: a black shade on the near-black ground could not be seen at all.
+
+   The box is the containing block of what is positioned inside it, so a
+   visually hidden word in a cell far to the right is clipped with the rest
+   rather than widening the whole page: the Racks table's capacity marks
+   made a phone's page scroll sideways by 385px. */
+.scroll {
+  --scroll-ground: var(--color-surface);
+  --scroll-shade: light-dark(rgb(16 24 40 / 18%), rgb(203 213 225 / 20%));
+  --scroll-head: color-mix(in srgb, var(--color-text) 3%, transparent);
+
+  position: relative;
+  overflow-x: auto;
+  border: var(--box-line, 1px) solid var(--color-border);
+  border-radius: var(--box-corner, var(--radius-md));
+  background:
+    linear-gradient(to right, var(--scroll-ground) 40%, transparent) left / 3rem 100% no-repeat
+      local,
+    linear-gradient(to left, var(--scroll-ground) 40%, transparent) right / 3rem 100% no-repeat
+      local,
+    linear-gradient(to right, var(--scroll-shade), transparent) left / 1.125rem 100% no-repeat
+      scroll,
+    linear-gradient(to left, var(--scroll-shade), transparent) right / 1.125rem 100% no-repeat
+      scroll,
+    var(--scroll-ground);
+}
+
+/* What reaches the section's edges: a list's rows, a list panel, a table's
+   box. First or last in the section it takes the padding above or below it
+   too, and takes the section's rounded corners at its foot. */
+.panel,
+.rows,
+.scroll {
+  margin-inline: calc(-1 * var(--box-bleed, 0px));
+}
+
+.panel:first-child,
+.rows:first-child,
+.scroll:first-child {
+  margin-block-start: calc(-1 * var(--box-bleed-block, 0px));
+}
+
+.panel:last-child,
+.rows:last-child,
+.scroll:last-child {
+  margin-block-end: calc(-1 * var(--box-bleed-block, 0px));
+  border-end-start-radius: calc(var(--radius-md) - 1px);
+  border-end-end-radius: calc(var(--radius-md) - 1px);
+}
+
+/* Under something else in the section — a toolbar, a sentence — it is ruled
+   off from it, and from what follows it. */
+.panel:not(:first-child),
+.scroll:not(:first-child) {
+  margin-block-start: var(--space-3);
+  border-block-start-width: 1px;
+}
+
+.rows:not(:first-child) {
+  margin-block-start: var(--space-3);
+  border-block-start-width: var(--box-rule, 0);
+}
+
+.rows:not(:last-child) {
+  border-block-end-width: var(--box-rule, 0);
+}
+
+/* A table that becomes one card per row on a phone: a
+   table held to a readable width and scrolled sideways in its box read as
+   cut off ("MAKE AND", "Litware LW", a Status column off the screen), and in
+   the dark theme nothing said it scrolled. Each cell shows its column's name
+   from data-label before its value; the header row stays for screen readers,
+   which keep the cells tied to their columns. */
+@media (width < 40rem) {
+  .stack,
+  .stack caption,
+  .stack tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .stack thead {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+  }
+
+  /* The card's first line is what the row is, with the row's actions at its
+     end; the rest follow, a line each. */
+  .stack tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: 100%;
+    padding-block: var(--space-2);
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .stack tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  :where(.stack) td {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-column: 1 / -1;
+    gap: var(--space-2);
+    align-items: baseline;
+    height: auto;
+    padding: var(--space-1) var(--space-4);
+    border-block-end: 0;
+  }
+
+  :where(.stack) td:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    font-weight: 600;
+  }
+
+  :where(.stack) td:not([data-label]) {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+    padding-block: 0;
+  }
+
+  :where(.stack) td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+}
+
+/* A cell with nothing recorded says so with a dash on a table, and on a
+   phone's card, where a label would stand over nothing, it is left out. */
+@media (width < 40rem) {
+  .stack td:empty {
+    display: none;
+  }
+}
+
+@media (width >= 40rem) {
+  :where(.table) td:empty::before {
+    color: var(--color-text-muted);
+    content: '—';
+  }
+}
+
+/* The shared table. Every rule on its cells is written at no specificity at
+   all, so a component's own class on a cell always wins: a right-aligned
+   figure, a centered empty row, a padded cell. Written as `.table th` they
+   outranked those classes, and every number in Resources sat on the left.
+   Separate borders, because a collapsed border stays behind when a
+   header row is pinned to the top of a scrolling box. */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-sm);
+}
+
+:where(.table) :where(th, td) {
+  height: var(--row-h);
+  padding: var(--space-1) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+:where(.table) :where(th) {
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+:where(.table) :where(tr:last-child > :is(td, th)) {
+  border-block-end: 0;
+}
+
+:where(.table) :where(thead tr:last-child > th) {
+  border-block-end: 1px solid var(--color-border);
+}
+
+/* The first and last cells keep the section's own margin, so a table's
+   words start under the section's title and its row's actions end under the
+   section's. */
+:where(.table) :where(th, td):where(:first-child) {
+  padding-inline-start: var(--space-4);
+}
+
+:where(.table) :where(th, td):where(:last-child) {
+  padding-inline-end: var(--space-4);
+}
+
+:where(.table) :where(tbody tr:hover > td) {
+  background: color-mix(in srgb, var(--color-text) 2.5%, transparent);
+}
+
+/* A column of figures: against the end, digit under digit. */
+:where(.table) .cell-figure {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A column of row actions (RowAction): as wide as they are, at the row's end,
+   and level with the row's first line of words: a button is taller than the
+   line, so its cell gives up the difference in padding. */
+:where(.table) .cell-actions {
+  width: 1%;
+  padding-block: calc(var(--space-2) - (var(--control-h-sm) - 1lh) / 2);
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Inside a scrolling box a table needs no help to fit, so it gets none: a
+   heading stays on one line and a cell breaks only between words, and a
+   column too narrow for its longest word widens the table, which the box
+   scrolls. Breaking anywhere is only the last resort of a table
+   with no box round it, where the alternative is a page wider than the
+   phone; it turned "10.20.10.0/24" into four lines and "MDF-A" into two. */
+:where(.scroll) :where(.table) :where(th, td) {
+  overflow-wrap: normal;
+}
+
+:where(.scroll) :where(.table) :where(th) {
+  background: var(--scroll-head);
+  white-space: nowrap;
+}
+
+/* The link in a table's name cell: the row's icon badge, then the name it
+   stands for, reading as text until it is hovered. The nodes table and the
+   rack's contents both open a node this way, so the cell looks the same on
+   either. A name is an identifier ("PP-A1"), so it keeps to one line and its
+   column is as wide as it needs. */
+.cell-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cell-link:hover {
+  text-decoration: underline;
+}
+
+/* A sentence on what a section is for, over its first row or form. */
+.lead {
+  max-width: 48rem;
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-wrap: pretty;
+}
+
+.lead:last-child {
+  margin-block-end: 0;
+}
+
+/* Something missing that holds back the whole page (the credential key, mail):
+   said once above its list, not on every disabled button. */
+.page-note {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/* A row's line of facts under its name: muted, small, wrapping as a list of phrases. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/*
+ * Phrases with a middle dot between each two, wrapping only between phrases and
+ * never leaving a dot at a line's end or start. Each child is a phrase with its
+ * dot drawn before it; the run reaches one dot's width past its start and that
+ * strip is clipped, so the dot of whichever phrase begins a line is never seen.
+ * The dot's room is a written " · ", so a line mixing the two spaces them
+ * alike. On a `.facts` line it replaces the gap between phrases.
+ */
+.dotted {
+  --dot-w: 0.9em;
+
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0;
+  margin-inline-start: calc(-1 * var(--dot-w));
+  clip-path: inset(0 0 0 var(--dot-w));
+}
+
+.dotted > * {
+  position: relative;
+  min-width: 0;
+  margin-inline-start: var(--dot-w);
+}
+
+.dotted > *::before {
+  position: absolute;
+  left: calc(-1 * var(--dot-w));
+  width: var(--dot-w);
+  content: '·';
+  text-align: center;
+}
+
+/* An accent pill for a word that classifies a row (a scope, an event kind). */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+/* The text column of a row: takes the room the row's actions leave, and
+   wraps above them on a phone. Token rows and share-link rows share it. */
+.row-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+/* The lines of one row, stacked: its name, its facts, and whatever a row of
+   this kind says under them. It sits beside the row's actions, and shrinks
+   rather than pushing them off the end. */
+.row-lines {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* What a row offers to do with itself, at the end of the row: a strip of
+   buttons, worded ones first and glyphs last, that wraps onto its own line when the row is too narrow for both,
+   and keeps to the row's end there too, as a section's actions do.
+   Wrapped, it used to start the next line at the left, under the row's
+   icon, while the row beside it ended on the right. */
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* A row's name line, with whatever chips and pills sit beside the name. */
+.row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A name that starts with a glyph hangs beside it: in the wrapping line the
+   glyph would stand alone over any name longer than the row. It sits level
+   with the name's first line. */
+.row-name:has(> :is(svg, img):first-child) {
+  position: relative;
+  padding-inline-start: calc(1rem + var(--space-2));
+}
+
+.row-name > :is(svg, img):first-child {
+  position: absolute;
+  inset-block-start: calc((max(var(--name-h, 0rem), 1lh) - 1rem) / 2);
+  inset-inline-start: 0;
+}
+
+/* What follows a name that starts with a glyph starts under the name, not
+   under the glyph. */
+.row-name:has(> :is(svg, img):first-child) ~ * {
+  margin-inline-start: calc(1rem + var(--space-2));
+}
+
+.row-name:has(> :is(svg, img):first-child) ~ .dotted {
+  margin-inline-start: calc(1rem + var(--space-2) - var(--dot-w));
+}
+
+/* A row taller than a name and its facts (a list under them) keeps its
+   buttons level with the name, the line they act on. Centered on the whole
+   row, a template's Edit and Remove floated half way down beside its tenth
+   step. The name line is a small button's height, so the two share a center;
+   a row with no buttons (a customer's, on the portal) has nothing to share it
+   with, and its facts follow its name. */
+.row:has(> .row-lines > :nth-child(3)) {
+  align-items: flex-start;
+}
+
+.row:has(> .row-lines:not(:last-child) > :nth-child(3)) {
+  --name-h: var(--control-h-sm);
+  --name-trim: calc(-1 * var(--space-1));
+}
+
+.row-lines > .row-name:first-child {
+  min-height: var(--name-h, auto);
+  margin-block-end: var(--name-trim, 0);
+}
+
+/* A short value shown as typed — the first characters of a secret: a code
+   face, quieter than the name it sits beside. */
+.code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+/* A pill for a state that is over rather than current (revoked, expired):
+   outlined and muted, so it does not read as the accent pill does. */
+.pill-quiet {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+}
+
+/* A pill for a state that waits on someone, and one that is settled: the
+   words in the text token so they read at AA in both themes, the tone in the
+   fill and outline (an import's rows to review, or reviewed). */
+.pill-wait {
+  border: 1px solid var(--status-warn);
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+}
+
+.pill-good {
+  border: 1px solid var(--status-good);
+  background: var(--color-success-soft);
+  color: var(--color-text);
+}
+
+/* A box set into a card, a shade below it: a preview under a picker, or a
+   count among counts. The caller gives its padding and layout. */
+.inset {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/*
+ * A map picture from the Worker (one property, or every property), 16:9. One
+ * given its own width and height attributes is drawn at that size, the size it
+ * was asked for, and never stretched past it (a 3440px screen drew the 1024px
+ * overview three thousand pixels wide, its labels poster- sized); one without
+ * fills its column. Either is held to the column, and to a width whose height
+ * leaves most of the screen for what is around it.
+ */
+.map-picture {
+  display: block;
+  max-width: min(100%, calc(60dvh * 16 / 9));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.map-picture:not([width]) {
+  width: 100%;
+}
+
+/* Words for a screen reader only: a table heading that names a column of
+   checkboxes, the state behind a colored figure. */
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+}
+
+/* A file picker whose real <input> stays in the accessibility tree while a
+   button is the visible control (the Files section, the floor plan). */
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,102 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The figures across every client, ruled off from the drawings under them. */
+.overview[class] {
+  margin-block-end: var(--space-4);
+  border-block-end-width: 1px;
+}
+
+/*
+ * The drawings: one, two, four, or six columns for the room there is, each at
+ * least 20rem so a wheel's key keeps each of its words on one line, and devices
+ * per client two columns, and the activity four where there are four, so every
+ * row is full: six wheels and those two make whole rows of two, four, and six.
+ * As many as fitted at 17rem, a 1920px screen left the last card alone on a row
+ * of five, and the key's words broke over two lines.
+ */
+.charts-frame {
+  container-type: inline-size;
+}
+
+.charts {
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@container (width >= 41rem) {
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width >= 62rem) {
+  .charts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (width >= 83rem) {
+  .charts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (width >= 125rem) {
+  .charts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* A card's drawing before it arrives: the height a wheel takes. */
+.pending {
+  height: 7.5rem;
+}
+
+/* What is missing a detail, one line each. */
+.gaps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.gap,
+.all-set {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+
+/* Each gap is the way to its list: a whole row to press, and a chevron to say so. */
+.gap {
+  min-height: var(--control-h-xs);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.gap:hover,
+.gap:focus-visible {
+  text-decoration: underline;
+}
+
+.gap svg {
+  flex: none;
+  color: var(--color-accent-strong);
+}
+
+.gap .gap-end {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+}
+
+.all-set {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}

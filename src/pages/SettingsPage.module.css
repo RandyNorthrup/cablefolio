@@ -1,0 +1,97 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The groups one under another on a phone; in two or three balanced columns
+   as there is room, flowing down each column, so a short group never leaves a
+   hole beside a long one (rows of a grid paired "Your account" with the
+   five rows of "Workspace"). */
+.groups {
+  columns: 3 26rem;
+  column-gap: var(--space-6);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-end: var(--space-6);
+  break-inside: avoid;
+}
+
+.group-title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.sections {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  list-style: none;
+}
+
+.sections > li + li {
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* One row per section: icon, name over its line, and a chevron at the end. A
+   button (the shortcuts) is drawn exactly like a link. */
+.section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.section:hover {
+  background: var(--color-surface-2);
+}
+
+.section:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}

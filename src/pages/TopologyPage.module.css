@@ -1,0 +1,135 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.lead {
+  max-width: 40rem;
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.error {
+  margin: 0 0 var(--space-3);
+  color: var(--color-danger);
+}
+
+/* Under the map: what it draws, and the key to its lines at the row's end. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/*
+ * A key swatch: a short line whose color and dash the component sets from
+ * `mediumLegend()` in shared/topology.ts, the same table the map's own lines
+ * are drawn from. The eleven colors and dash styles used to be repeated here by
+ * hand, because CSS cannot read a TypeScript constant; the component reads it
+ * instead, so the key and the map cannot drift apart and no color is written
+ * down in a stylesheet the theme cannot reach.
+ */
+.swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0;
+  border-block-start: 2px solid var(--color-text-muted);
+}
+
+/*
+ * The canvas column. `--map-view-h` is the height the drawing may take: the
+ * screen below the header, less the editor's toolbar above the frame (the map's
+ * size and the panels toggle), the frame's padding, and a little air — never
+ * under 16rem. The page reads it off the ruler below to fit the map both ways;
+ * the frame holds a drawing taller than that (at its own size, or one "Fit"
+ * will not shrink further) and scrolls it, both ways.
+ */
+.stage {
+  --map-view-h: max(16rem, calc(100dvh - 10rem));
+
+  position: relative;
+}
+
+/* The ruler: as wide as `--map-view-h` is tall, which `useElementWidth` can
+   measure; laid out (so it is measured) but never seen, and hung off the
+   stage's left edge, where it can make nothing scroll. */
+.ruler {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 100%;
+  width: var(--map-view-h);
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.map {
+  position: relative;
+  max-height: calc(var(--map-view-h) + 2 * var(--space-4) + 2px);
+  overflow: auto;
+}
+
+.image {
+  display: block;
+  max-width: none;
+  height: auto;
+  margin: 0 auto;
+}
+
+.confirm {
+  margin: 0 0 var(--space-3);
+}
+
+/* The chosen node's facts beside the map on a desktop — the same
+   card the sheet shows on a phone, with its own way of being closed. */
+.inspector {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.inspector-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.inspector-title {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The drawing fills the box it is given: its own size, or the frame's width
+   when it is fitted (the box is scaled; the SVG's viewBox keeps the picture). */
+.image > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

@@ -1,0 +1,45 @@
+# Exceptions
+
+Every place where a check is switched off, and why. A new one needs a row here
+and its reason beside the code. `scripts/exceptions.test.ts` holds the first table
+to what the code does.
+
+## In the code
+
+| File                                          | What is switched off                                                                       | Why                                                                                                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `worker/index.ts`                             | `import-x/no-default-export`                                                               | The Workers runtime loads the handlers from the default export.                                                                                               |
+| `site/worker/index.ts`                        | `import-x/no-default-export`                                                               | The same, for the website's Worker.                                                                                                                           |
+| `knip.config.ts`                              | `import-x/no-default-export`                                                               | knip reads its configuration from the default export.                                                                                                         |
+| `worker/crypto/base64url.ts`                  | `unicorn/prefer-code-point`                                                                | `atob` returns one code unit for each byte, so `charCodeAt` always answers. `codePointAt` would need a fallback that can never run.                           |
+| `worker/office/xml.ts`                        | `unicorn/prefer-code-point`                                                                | The escaper removes control characters one UTF-16 unit at a time, for the same reason.                                                                        |
+| `worker/office/namespaces.ts`                 | `unicorn/prefer-https`                                                                     | Word and Excel compare these names letter for letter, and the standard spells them `http:`. Nothing fetches them.                                             |
+| `worker/photos/sniff.ts`                      | `@typescript-eslint/no-magic-numbers`                                                      | The bytes are the signatures in the JPEG, PNG, and WebP specifications.                                                                                       |
+| `shared/zip-fixture.ts`                       | `@typescript-eslint/no-magic-numbers`                                                      | Test data: the byte layout of a ZIP file.                                                                                                                     |
+| `src/test-utils/exif-fixture.ts`              | `@typescript-eslint/no-magic-numbers`                                                      | Test data: the byte layout of a JPEG with an EXIF block.                                                                                                      |
+| `worker/routes/articles.ts`                   | semgrep `raw-html-format`                                                                  | Every value in the page passes through `escapeHtml` or `renderArticleHtml`, which semgrep cannot see.                                                         |
+| `src/components/form/AddressAutocomplete.tsx` | `jsx-a11y/click-events-have-key-events`, `jsx-a11y/interactive-supports-focus`             | The field is an ARIA 1.2 combobox. Its options are chosen from the input with the arrow keys, and are not focusable themselves, which the rules cannot model. |
+| `src/components/MoreActions.tsx`              | `jsx-a11y/click-events-have-key-events`, `jsx-a11y/no-noninteractive-element-interactions` | The menu closes when an action inside it is chosen. Every action is a native link or button, whose click the keyboard makes too.                              |
+| `src/components/Attachments.tsx`              | `jsx-a11y/media-has-caption`                                                               | A memo is a recording a technician has just made. There is no caption file, and an empty one would announce captions that do not exist.                       |
+| `src/components/RackElevation.tsx`            | `jsx-a11y/no-static-element-interactions`                                                  | The wrapper only passes hover and focus on for the hover card. The links and buttons inside it are native.                                                    |
+| `src/components/PlanCanvas.tsx`               | `jsx-a11y/no-static-element-interactions`                                                  | The same, for the markers on a floor plan.                                                                                                                    |
+| `src/components/NodeList.tsx`                 | `jsx-a11y/no-static-element-interactions`                                                  | The same, for the rows of a list.                                                                                                                             |
+| `src/components/ports/PortFaceplate.tsx`      | `jsx-a11y/no-static-element-interactions`                                                  | The same, for the ports of a faceplate.                                                                                                                       |
+| `src/pages/TopologyPage.tsx`                  | `jsx-a11y/no-static-element-interactions`                                                  | The same, for the links on the topology map.                                                                                                                  |
+
+## In the configuration
+
+| File                       | What is switched off                                                                                                  | Why                                                                                                                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `eslint.config.mjs`        | `import-x/no-default-export` for Playwright's configuration and global setup                                          | Playwright loads both through the default export.                                                                                                                                                      |
+| `eslint.config.mjs`        | `import-x/no-named-as-default` and `-member` for `*.mjs`                                                              | ESLint plugins document their settings as members of a default export.                                                                                                                                 |
+| `vitest.config.ts`         | Coverage of `src/main.tsx`, the website's browser scripts in `site/client/`, and its build scripts in `site/scripts/` | The first two run only in a browser, where the Playwright journeys use them; the build scripts are part of the gate itself.                                                                            |
+| `vitest.workerd.config.ts` | The branch threshold is 80, not 85                                                                                    | This pass counts what runs only in the Workers runtime, with Istanbul, because V8 coverage does not work there. It is newer than the other, and its lines, functions, and statements meet the same 90. |
+| `.jscpd.json`              | The license lines at the top of a file                                                                                | Every file starts with the same two, by design.                                                                                                                                                        |
+
+## Checks with limits
+
+- **semgrep** is not part of `npm run quality`. It runs in CI, and by hand with
+  `npm run security:sast` where semgrep is installed.
+- **Lighthouse** measures the sign-in page only. The other pages need a
+  session.

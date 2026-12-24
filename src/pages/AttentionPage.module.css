@@ -1,0 +1,59 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The dashboard lands here: scrolled clear of the header, the heading right under it in view. */
+.target {
+  scroll-margin-top: 4.5rem;
+}
+
+.target:focus {
+  outline: none;
+}
+
+.why {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The lists: one column, then two abreast, then three. Twenty lists
+   of three narrow columns each ran a 3000px-wide desk with nothing on its
+   right-hand half; each list wants about the width its table's columns need.
+
+   They are set as newspaper columns rather than a grid: a grid gave
+   each pair of lists one row as tall as the longer, so a two-row list beside
+   a fourteen-row one left a hole the height of twelve rows under it. Each
+   list now follows the one before it down its column, and is never split
+   between two. A column is at least 48rem, the room a list's three columns
+   take with its path on one line, so the count follows the room the page
+   has, not the window: two at 1920px beside the rail, three at 3440px, one
+   on a laptop. */
+.lists {
+  column-gap: var(--space-5);
+  columns: 48rem 3;
+}
+
+.lists > * {
+  break-inside: avoid;
+}
+
+/* Every list's columns at the same places: the name, what it is, and the
+   path down to it, the path with the most room. Sized by their own rows,
+   one list's columns started where the next list's did not, and a path held
+   to one line took the room what the device is needed, which wrapped while
+   the path had room to spare. The path now wraps
+   between place names, never inside one (NodeList's CellText), so "MDF-"
+   no longer stands above "A". */
+.lists table {
+  table-layout: fixed;
+}
+
+.lists th:nth-child(1) {
+  width: 27%;
+}
+
+.lists th:nth-child(2) {
+  width: 28%;
+}

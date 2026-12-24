@@ -1,0 +1,310 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The plan fits its frame: the column's width, but never taller
+   than the screen leaves room for — a wide monitor drew a landscape plan
+   1,800px tall. A plan held by its height is narrower than the column and
+   sits in its middle. `--plan-w` and `--plan-h` are the floor's own units;
+   `--plan-margin` is the margin the component sets round the plan, where a
+   device pinned at its edge and that device's name have room (2026-11-16). */
+.frame {
+  --plan-max-h: max(20rem, min(calc(100dvh - 10rem), 60rem));
+
+  position: relative;
+  width: 100%;
+  max-width: calc(
+    var(--plan-max-h) * var(--plan-w) / var(--plan-h) + 2 * var(--plan-margin, 0px) + 2px
+  );
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  touch-action: none;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  /* A marker or a name at the plan's edge runs on into the frame's margin. */
+  overflow: visible;
+}
+
+/* Every stroke is a screen-pixel width, so it stays crisp however wide the
+   plan is drawn — the viewBox scales the geometry, not the ink. */
+.canvas :is(polygon, polyline, line, circle, path) {
+  vector-effect: non-scaling-stroke;
+}
+
+.room polygon {
+  fill: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  stroke: var(--color-accent-strong);
+  stroke-width: 2;
+}
+
+/* Camera field-of-view wedges: drawn beneath markers so icons
+   and labels stay readable and tappable in both light and dark themes. */
+.fov-layer {
+  pointer-events: none;
+}
+
+.fov-cone {
+  fill: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  stroke: var(--color-accent-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.fov-cone[data-selected] {
+  fill: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+/* The halo round every word is the plan's own ground, so a line under a word
+   breaks round its letters. Its width is set on each word by the component,
+   in plan units for a fixed size on screen (4px set here would be read as four plan units,
+   under a pixel on a phone, since a browser does not keep a text's stroke to
+   screen pixels). */
+.room text,
+.note text,
+.marker text {
+  fill: var(--color-text);
+  font-family: var(--font-family);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-linejoin: round;
+}
+
+/* A room's name is muted and lighter than a device's,
+   so it reads as the place rather than as one more thing in it. */
+.room text {
+  fill: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.wall polyline {
+  stroke: var(--color-text);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The markups. A freehand line and an arrow are drawn in the
+   accent so they read as something said about the plan rather than something
+   on it; a revision cloud rings what changed with its scalloped stroke and no
+   fill, so the drawing underneath stays readable through it. The freehand
+   markup cannot be called `.line`: the D5 connection lines own that class. */
+.freehand polyline,
+.arrow polyline {
+  stroke: var(--color-accent-strong);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cloud path {
+  fill: none;
+  stroke: var(--color-accent-strong);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.freehand text,
+.arrow text,
+.cloud text {
+  fill: var(--color-accent-strong);
+  font-family: var(--font-family);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-linejoin: round;
+}
+
+.wall text {
+  fill: var(--color-text-muted);
+  font-family: var(--font-family);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-linejoin: round;
+}
+
+/* D5 connection lines drawn under the markers: a run is dashed (the fixed
+   building cabling), a link is solid (a patch/user cord). Each carries its
+   cable-type color as `--line-color`; the fallback covers a link with no
+   cable of its own. The colors are mid-tones that mean the same in both
+   themes, which on the dark ground left a dashed blue run all but invisible:
+   there the line is mixed a third of the way to the text color,
+   lighter but the same hue, and drawn a little heavier. The selected
+   marker's chain is emphasized (`traced`) and the rest fade back (`dim`) so
+   one route reads clearly at a time. `--line-drawn` is that color, lifted;
+   `.ink` gives it to anything else drawn in a line's color — the swatch
+   beside its name in the plan's cable key (PlanEditor) — so the key shows
+   the blue the plan draws rather than the darker one it was lifted from. */
+.ink,
+.line {
+  --line-ink: var(--line-color, var(--color-text-muted));
+  --line-drawn: color-mix(
+    in oklab,
+    var(--line-ink),
+    light-dark(var(--line-ink), var(--color-text)) 35%
+  );
+}
+
+.line {
+  stroke: var(--line-drawn);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 85%;
+}
+
+/* Held to the line's own weight, so `traced` and `dim` below still win. */
+:where(:root[data-theme='dark']) .line {
+  stroke-width: 3;
+  opacity: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) .line {
+    stroke-width: 3;
+    opacity: 100%;
+  }
+}
+
+.run {
+  stroke-dasharray: 10 6;
+}
+
+.traced {
+  stroke-width: 4;
+  opacity: 100%;
+}
+
+.dim {
+  opacity: 20%;
+}
+
+.marker circle {
+  fill: var(--color-surface);
+  stroke: var(--color-accent-strong);
+  stroke-width: 2;
+}
+
+/* A marker's press area: there to be pressed, never seen — whatever the
+   punch-pin and selection rules below paint a marker's circles with. */
+.canvas .marker .hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.marker path {
+  stroke: var(--color-accent-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.selected :is(polygon, polyline, circle, path) {
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
+.selected polygon {
+  fill: color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
+.draft polyline {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.draft polygon {
+  fill: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.draft circle {
+  fill: var(--color-accent);
+}
+
+.measure {
+  stroke: var(--color-danger);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.scale-bar rect {
+  fill: var(--color-text);
+}
+
+.scale-bar text {
+  fill: var(--color-text);
+  font-family: var(--font-family);
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-linejoin: round;
+}
+
+.surface {
+  cursor: crosshair;
+}
+
+.draft-controls {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* A punch pin is a marker, so it wears the marker ring; it is drawn in the
+   warning color because it stands for a task or a fault, not for equipment. */
+.marker[data-marker='punch'] circle {
+  fill: var(--color-surface);
+  stroke: var(--color-danger);
+}
+
+.marker[data-marker='punch'] path,
+.marker[data-marker='punch'] text {
+  stroke: var(--color-danger);
+  fill: none;
+}
+
+.marker[data-marker='punch'] text {
+  fill: var(--color-danger);
+  stroke: var(--color-surface);
+}
+
+/* A room outline colored by how full it is. The band names a
+   token, so the same word is the same color on the racks list and in the key;
+   the fill stays translucent so the drawing underneath still reads through it. */
+.room[data-band='empty'] polygon {
+  fill: color-mix(in srgb, var(--capacity-empty) 18%, transparent);
+  stroke: var(--capacity-empty);
+}
+
+.room[data-band='light'] polygon {
+  fill: color-mix(in srgb, var(--capacity-light) 18%, transparent);
+  stroke: var(--capacity-light);
+}
+
+.room[data-band='busy'] polygon {
+  fill: color-mix(in srgb, var(--capacity-busy) 22%, transparent);
+  stroke: var(--capacity-busy);
+}
+
+.room[data-band='full'] polygon {
+  fill: color-mix(in srgb, var(--capacity-full) 24%, transparent);
+  stroke: var(--capacity-full);
+}
+
+.room[data-band='over'] polygon {
+  fill: color-mix(in srgb, var(--capacity-over) 26%, transparent);
+  stroke: var(--capacity-over);
+}

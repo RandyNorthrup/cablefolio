@@ -1,0 +1,128 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The banners at the top of a node's page: each in its
+   level's tone over a soft fill of the same hue, text in the text token so
+   it reads at AA in both themes, and the tone repeated in a thick left rule
+   and the StatusMark's shape so the level never rests on color alone. */
+
+.notices {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-block-end: var(--space-4);
+}
+
+.flag-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.flags {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flag,
+.archived {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--status-info);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.flag[data-level='warning'] {
+  border-inline-start-color: var(--status-warn);
+  background: var(--color-warning-soft);
+}
+
+.flag[data-level='danger'] {
+  border-inline-start-color: var(--status-bad);
+  background: var(--color-danger-soft);
+}
+
+.archived {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  border-inline-start-color: var(--status-neutral);
+  background: var(--color-surface-2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.hide {
+  margin-inline-start: auto;
+}
+
+.body {
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.hidden,
+.unread {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.unread {
+  margin-block-end: var(--space-4);
+}
+
+.archived-text {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+/* An import that made this node and waits for it to be verified:
+   the warning tone, since the record is the file's word until someone checks it. */
+.imported {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--status-warn);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+}
+
+.imported p {
+  display: flex;
+  flex: 1 1 18rem;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+}

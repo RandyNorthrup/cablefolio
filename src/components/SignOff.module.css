@@ -1,0 +1,103 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The customer sign-off: the pad while signing, then the
+   signature, who signed, and when. The signature is dark ink on white paper
+   whatever the theme (the image carries its own paper), so it sits in a frame
+   of the surface tokens rather than on the page itself. */
+
+.signoff {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.lead {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.pad-frame {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+/* The pad keeps the stored image's shape and fills the sheet's width; touch
+   draws instead of scrolling the sheet. */
+.pad {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  aspect-ratio: 3 / 1;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.standing {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.signature {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+/* A typed signature: the name the signer gave, set apart from the text around it. */
+.typed {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 2px solid var(--color-border);
+  font-size: var(--font-size-lg);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.earlier-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.earlier-list .signature {
+  max-width: 14rem;
+}
+
+/* Words a screen reader says that the page does not show. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

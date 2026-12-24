@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/RandyNorthrup/cablefolio/discussions
+    about: Help with using or hosting Cablefolio.
+  - name: Report a security problem
+    url: https://github.com/RandyNorthrup/cablefolio/security/advisories/new
+    about: Never in an issue. This form is private, and only the maintainer sees it.

@@ -1,0 +1,73 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The SVG faceplate drawn inside a rack block. It fills the
+ * block's height; the ports keep their aspect through the viewBox and sit at
+ * whichever end the block asks for (the right, beside the label). */
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.port rect,
+.port circle {
+  stroke-width: 1.5;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+/* The dark inside of a jack, cage, or ferrule, and an SFP cage's bail: drawn
+ * over the state-colored housing, never stroked, so the state color still
+ * frames the port. */
+.port .opening {
+  fill: var(--device-opening);
+  stroke: none;
+}
+
+.port .bail {
+  fill: rgb(255 255 255 / 45%);
+  stroke: none;
+}
+
+/* A link light: a dot, no ring. */
+.port .led {
+  stroke: none;
+}
+
+.port[data-dim] {
+  opacity: 45%;
+}
+
+/* The exact hovered port is ringed the strongest (kept above the chain rules
+ * so ascending specificity holds). */
+.port.strong rect,
+.port.strong circle {
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+
+.port.strong .opening,
+.port.strong .bail,
+.port.strong .led {
+  stroke: none;
+}
+
+/* A5: when a chain is hovered, ports off the chain fade back and the ones on
+ * it stay full. */
+.face[data-active] .port:not(.lit) {
+  opacity: 35%;
+}
+
+.face[data-active] .port.lit rect,
+.face[data-active] .port.lit circle {
+  stroke: var(--color-focus);
+  stroke-width: 2;
+}
+
+.face[data-active] .port.lit .opening,
+.face[data-active] .port.lit .bail,
+.face[data-active] .port.lit .led {
+  stroke: none;
+}

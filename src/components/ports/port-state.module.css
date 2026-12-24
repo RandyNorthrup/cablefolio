@@ -1,0 +1,55 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * The one port-state color key, shared by the rack drawing, the ports screen,
+ * and the item page. Each state class carries its fill and the text color that
+ * reads on it as custom properties, so an SVG rect (fill) and an HTML swatch
+ * (background) both draw from the same class. Complete and incomplete are
+ * filled; a landed run and a free port are outlined so a run with no link reads
+ * as "present but not carried through".
+ */
+
+.complete {
+  --port-fill: var(--port-complete);
+  --port-on: var(--port-complete-contrast);
+}
+
+.incomplete {
+  --port-fill: var(--port-incomplete);
+  --port-on: var(--port-incomplete-contrast);
+}
+
+.landed {
+  --port-fill: var(--port-landed);
+  --port-on: var(--port-landed);
+}
+
+.none {
+  --port-fill: var(--port-none);
+
+  /* The free port is outlined in the muted gray, but its number is drawn in the
+   * standard muted text color so it clears the AA contrast bar on the card
+   * background (the gray fill alone is 3.05:1 against white). */
+  --port-on: var(--color-text-muted);
+}
+
+/* The legend, one row of swatches with their labels. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}

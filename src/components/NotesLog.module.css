@@ -1,0 +1,108 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.log {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.counter {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One note of the log, ruled off from the next as every list's rows are. */
+.entry {
+  min-width: 0;
+  padding: var(--space-3) var(--box-bleed, var(--space-3));
+}
+
+.entry + .entry {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.author {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.body {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* A flagged note: a rule down its start carries the level's tone, so the
+   log reads the same way the banners at the top of the page do. */
+.entry[data-level='warning'] {
+  box-shadow: inset 3px 0 0 var(--status-warn);
+}
+
+.entry[data-level='danger'] {
+  box-shadow: inset 3px 0 0 var(--status-bad);
+}
+
+.pinned {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* Optional PSA ticket ref + URL paired cleanly on wide screens. */
+.ticket-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.ticket-fields > * {
+  margin-block-end: 0;
+}
+
+.ticket {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 0.1rem;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+}
+
+.ticket a {
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

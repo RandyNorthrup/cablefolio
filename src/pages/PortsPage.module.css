@@ -1,0 +1,75 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The faceplate and the list of its ports under it. */
+.ports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.unsaved {
+  flex: 1 1 16rem;
+  align-self: center;
+  margin: 0;
+}
+
+.paths {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+/* The drop targets for patching — the faceplates of the devices a
+   port can be dragged onto, each labeled by its device. */
+.patch-error {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.patch-targets {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each target is held to the palette's width and scrolls its own plate
+   sideways: a 24-port plate is wider than the palette column, and left
+   to its content width it ran out of the palette and over the faceplate. */
+.patch-targets > li {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.patch-targets > li > * {
+  min-width: 0;
+}
+
+.patch-target-name {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}

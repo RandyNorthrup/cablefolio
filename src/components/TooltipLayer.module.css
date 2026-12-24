@@ -1,0 +1,51 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * The one tooltip: the page's text color as its ground, so it reads as a label
+ * in either theme; above every sheet and popover (30 is the highest layer below
+ * it). Drawn hidden until it has been measured and placed, so it never flashes
+ * at the corner of the screen.
+ */
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  max-width: min(20rem, calc(100vw - 1rem));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  box-shadow: var(--shadow-md);
+  color: var(--color-surface);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  visibility: hidden;
+}
+
+.tooltip[data-placed] {
+  visibility: visible;
+  animation: appear var(--duration-fast) var(--ease-out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip[data-placed] {
+    animation: none;
+  }
+}
+
+@media print {
+  .tooltip {
+    display: none;
+  }
+}

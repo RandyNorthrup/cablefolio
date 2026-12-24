@@ -1,0 +1,20 @@
+# Generated or third-party
+.claude/
+node_modules/
+dist/
+coverage/
+.wrangler/
+package-lock.json
+worker-configuration.d.ts
+playwright-report/
+test-results/
+temp/
+.lighthouseci/
+
+# Formats Prettier has no parser for
+*.sql
+
+# Secrets (gitignored anyway; never let a formatter touch them)
+.dev.vars
+.dev.vars.*
+LOGIN.local.md

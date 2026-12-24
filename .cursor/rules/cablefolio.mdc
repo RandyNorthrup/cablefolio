@@ -1,0 +1,7 @@
+---
+description: Cablefolio working rules (AGENTS.md has them all)
+globs: ["**/*"]
+alwaysApply: true
+---
+
+Follow [AGENTS.md](../../AGENTS.md) in full.

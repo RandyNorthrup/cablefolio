@@ -1,0 +1,197 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Shared button treatments. Every variant is the control height — the 44px
+   tap target on a touch screen, 36px on a desktop (tokens.css) — carries
+   an icon comfortably, and has hover/active/disabled states. */
+
+.base,
+.primary,
+.secondary,
+.ghost,
+.accent,
+.danger,
+.danger-filled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--control-pad-x);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--control-font);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+/* Filled accent: the one primary action of a form. */
+.primary {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  box-shadow: var(--shadow-sm);
+}
+
+.primary:hover {
+  background: var(--color-accent-strong);
+}
+
+/* Outlined neutral: secondary actions. */
+.secondary {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.secondary:hover {
+  background: var(--color-surface-2);
+}
+
+/* Borderless neutral: quiet actions inside cards and bars. */
+.ghost {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.ghost:hover {
+  background: var(--color-surface-2);
+}
+
+/* The add control of a list, in its section's heading row: outlined like any
+   other control there, its words in the accent. Filled with a tint, one in
+   every heading, twenty of them outshouted what the page was about. */
+.accent {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+}
+
+.accent:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+/* Destructive: outlined like any other control, its words in red, and the
+   whole of it red only under the pointer. Outlined in red, one on every row of
+   a list was the first thing the page said. */
+.danger {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.danger:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+/* Destructive confirmation: filled, used only inside the confirm dialog. */
+.danger-filled {
+  background: var(--color-danger);
+  color: var(--color-danger-contrast);
+}
+
+.danger-filled:hover {
+  filter: brightness(0.95);
+}
+
+.base:active,
+.primary:active,
+.secondary:active,
+.ghost:active,
+.accent:active,
+.danger:active,
+.danger-filled:active {
+  transform: translateY(1px);
+}
+
+.base:disabled,
+.primary:disabled,
+.secondary:disabled,
+.ghost:disabled,
+.accent:disabled,
+.danger:disabled,
+.danger-filled:disabled {
+  cursor: default;
+  opacity: 50%;
+  transform: none;
+}
+
+/* A filled button that cannot be pressed loses its fill rather than fading
+   it: half the accent under white words was a pale blue the words barely
+   showed on in the light theme, and a slate one in the dark (the scan sheet's Use). Flat on the second surface, its words
+   muted, it reads as off in both themes and is still legible. */
+.primary:disabled,
+.danger-filled:disabled {
+  border-color: var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  box-shadow: none;
+  filter: none;
+  opacity: 100%;
+}
+
+/* A pressed toggle (aria-pressed) reads as chosen whatever its variant. */
+.secondary[aria-pressed='true'],
+.ghost[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+/* Square variant for a single glyph such as an arrow, a close mark, or a menu. */
+.icon {
+  min-width: var(--control-h);
+  padding: 0;
+}
+
+/* Compact variant for toolbars, table rows, and section headings. */
+.small {
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+/* Square again: the compact variant's side padding, written after the square's
+   own none, made every small glyph button a third wider than it is tall. */
+.small.icon {
+  min-width: var(--control-h-sm);
+  padding: 0;
+}
+
+/* Full-width on phones, natural width on wide screens. */
+.wide {
+  width: 100%;
+}
+
+@media (width >= 40rem) {
+  .wide {
+    width: auto;
+  }
+}
+
+/* The narrowest screens, which is also a desktop zoomed to 400%: a long label
+   takes a second line rather than running off the page. */
+@media (width < 22rem) {
+  .base,
+  .primary,
+  .secondary,
+  .ghost,
+  .accent,
+  .danger,
+  .danger-filled {
+    white-space: normal;
+  }
+}

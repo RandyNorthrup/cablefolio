@@ -1,0 +1,72 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.body {
+  min-width: 0;
+  flex: 1;
+}
+
+.line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A failed attempt: the pill sits before the sentence, in the danger palette. */
+.warning {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  margin-inline-end: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-full);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.detail {
+  color: var(--color-text-muted);
+}
+
+/* Its phrases are dotted (surfaces .dotted), which owns the line's start, so
+   only the space above it is set here. */
+.meta {
+  margin-block-start: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.more {
+  display: flex;
+  margin-block-start: var(--space-3);
+}
+
+/* The exposure preset on the filter bar's row: its select and, once an
+   account is chosen, the link to the report, kept together. On a phone it
+   takes a row of its own like every field on the bar (Toolbar). */
+.preset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+@media (width < 40rem) {
+  .preset {
+    flex: 1 1 100%;
+  }
+}

@@ -1,0 +1,383 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* On a phone the mark alone stands for the app, so the search box keeps its width. */
+.brand-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  box-shadow: var(--shadow-sm);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The gear while a Settings page is open, marked as the views are. */
+.settings-link[aria-current='page'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+/*
+ * The views: the clients, Resources, Racks, Stock, and the property map. On a
+ * phone they sit behind one button, in a panel hanging from the bar; from 40rem
+ * they are links beside the app's name, as icons until 80rem and with their
+ * words from there.
+ */
+.views {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.views-list {
+  display: none;
+}
+
+.views-list[data-open] {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 11;
+  display: flex;
+  min-width: 13rem;
+}
+
+.view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.view-link:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.view-link[aria-current='page'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.view-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+/* Phone first: the navigation rail, and the control that shows and hides it, only exist on wide screens. */
+.sidebar,
+.sidebar-toggle {
+  display: none;
+}
+
+/* The page fills the room beside the rail. It used to be centered in a
+   90rem box, which on a wide monitor left a third of the screen empty either
+   side of it; a page now starts at the rail and runs to the edge, and each
+   page lays its own columns out in that width (PageLayout). */
+.content {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4) var(--space-4) calc(var(--space-10) + env(safe-area-inset-bottom));
+}
+
+@media (width >= 40rem) {
+  .brand-name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .views {
+    margin-inline-start: var(--space-3);
+  }
+
+  .views-toggle {
+    display: none;
+  }
+
+  .views-list,
+  .views-list[data-open] {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* Icons alone until the bar has room for the words; each is still named. */
+  .view-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .content {
+    padding: var(--space-6) var(--space-6) var(--space-10);
+  }
+}
+
+/* The tree side panel's width. It grows on wide screens, where 18rem left a
+   nested room's name cut short beside a page with room to spare; the page's columns take what is left. */
+:root {
+  --sidebar-width: 18rem;
+}
+
+@media (width >= 100rem) {
+  :root {
+    --sidebar-width: 20rem;
+  }
+}
+
+@media (width >= 160rem) {
+  :root {
+    --sidebar-width: 23rem;
+  }
+}
+
+@media (width >= 64rem) {
+  /*
+   * Shows and hides the tree side panel: a circled chevron astride the
+   * panel's edge, pointing the way the panel will go. Fixed beside the
+   * sticky panel, so it stays put as the page scrolls; at the screen's
+   * left edge once the panel is hidden.
+   */
+  .sidebar-toggle {
+    position: fixed;
+    top: calc(3.5rem + var(--space-4));
+    left: 0;
+    z-index: 11;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  /* Hidden: a whole circle just inside the screen's edge. Open: astride the panel's border. */
+  .sidebar-toggle:not([data-open]) {
+    left: var(--space-2);
+  }
+
+  .sidebar-toggle[data-open] {
+    left: var(--sidebar-width);
+    transform: translateX(-50%);
+  }
+
+  /* Centered by its box the chevron read off-center: its
+     point carries less weight than its two arms, and the circle's shadow
+     falls below it, so the eye puts the circle's middle lower. Nudge it
+     toward its open side and down to where the eye looks for the middle. */
+  .sidebar-toggle svg {
+    translate: -0.75px 0.5px;
+  }
+
+  .sidebar-toggle[data-open] svg {
+    translate: 0.75px 0.5px;
+  }
+
+  .sidebar-toggle:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-strong);
+  }
+
+  .sidebar-toggle:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 3.5rem;
+    display: block;
+    flex: 0 0 var(--sidebar-width);
+    height: calc(100dvh - 3.5rem);
+    padding: var(--space-4) var(--space-3);
+    overflow-y: auto;
+    border-inline-end: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .content {
+    padding: var(--space-8) var(--space-8) var(--space-10);
+  }
+}
+
+@media (width >= 80rem) {
+  .view-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+/* Printed, a page is its content alone: no header, rail, or toggle, and no padding around it.
+   The skip link takes itself off the page in SkipLink.module.css. */
+@media print {
+  .sidebar,
+  .sidebar-toggle {
+    display: none;
+  }
+
+  .content {
+    max-width: none;
+    padding: 0;
+  }
+}
+
+/*
+ * The header search. On a phone it is a button at the end of the bar
+ * (search-toggle) whose box opens over the whole bar, a close button at its
+ * end, so the box is wide enough to read what was typed; from 40rem the box
+ * sits on the bar beside the brand, an icon inside a compact field.
+ */
+.search-toggle {
+  margin-inline-start: auto;
+}
+
+.search {
+  display: none;
+  align-items: center;
+}
+
+/* Open over the bar, the box keeps the bar's own padding: it starts at the
+   page's gutter, where the mark it covers and the title under it start (it
+   stood 4px short of them), and its close button ends where the bar's
+   buttons do. */
+.search[data-open] {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  background: var(--color-surface);
+}
+
+.search-icon {
+  position: absolute;
+  left: var(--space-2);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 var(--space-2) 0 calc(var(--space-2) + 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--control-font);
+}
+
+/* The box has its own close button on a phone; the browser's clear cross
+   beside it was a second ×. */
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search-input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+/* The phone's open box: the icon inside it past the bar's padding, the field
+   at the touch height. */
+.search[data-open] .search-icon {
+  left: calc(var(--space-4) + var(--space-2));
+}
+
+.search[data-open] .search-input {
+  min-height: var(--control-h);
+}
+
+@media (width >= 40rem) {
+  /* The box is on the bar all along, so the button that opens it is not. */
+  .search-toggle,
+  .search-close {
+    display: none;
+  }
+
+  .search,
+  .search[data-open] {
+    position: relative;
+    display: flex;
+    flex: 1;
+    max-width: 24rem;
+    margin: 0 var(--space-2) 0 auto;
+    padding: 0;
+    background: none;
+  }
+
+  .search[data-open] .search-icon {
+    left: var(--space-2);
+  }
+
+  .search[data-open] .search-input {
+    min-height: 2.25rem;
+  }
+}

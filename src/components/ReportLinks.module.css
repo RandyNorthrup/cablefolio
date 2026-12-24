@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.lead {
+  max-width: 44rem;
+  margin-block-end: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The report's three forms, and a property's handover pack: equal boxes, as
+   many abreast as fit, so none is left over alone and wider than the rest. */
+.links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-2);
+  max-width: 48rem;
+}
+
+.name {
+  font-weight: 600;
+}

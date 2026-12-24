@@ -1,0 +1,187 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The property photo timeline: one column on a phone, a row per
+   photo with its thumbnail beside its facts, grouped under a day heading. */
+
+.count {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.day {
+  margin-block-end: var(--space-5);
+}
+
+.day-title {
+  margin: 0 0 var(--space-2);
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--color-border);
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.entries {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.thumb {
+  display: block;
+  width: 5.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.thumb:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.place,
+.when,
+.where,
+.tags {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.where {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two photos side by side, stacking on a phone. */
+.compare {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin-block-end: var(--space-3);
+}
+
+.side {
+  margin: 0;
+}
+
+.big {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  object-fit: contain;
+}
+
+.side-caption {
+  margin-block-start: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.map {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.legend {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* A desktop lays the days out across the page, in time order a row at a
+   time, rather than one column of them down its left edge: each day a cell
+   of tiles, the thumbnail beside its facts and a little larger than a
+   phone's. Every tile is a track wide: a day of two photos takes two tracks
+   (where the page has room for that many), and a day of three or more the
+   whole row. The tiles of a row are one height. Each day one 22rem cell
+   whatever it held, a 3440px screen stacked a day's second photo under its
+   first, and a title that wrapped left the tiles beside it short. */
+@media (width >= 48rem) {
+  .days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    column-gap: var(--space-4);
+  }
+
+  .day {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .day:has(.entry:nth-child(3)) {
+    grid-column: 1 / -1;
+  }
+
+  .entries {
+    flex: 1 1 auto;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  }
+
+  .entry {
+    grid-template-columns: 7.5rem 1fr;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .entry .thumb {
+    width: 7.5rem;
+  }
+}
+
+/* Two tracks for a day of two, once the page holds at least two. */
+@media (width >= 80rem) {
+  .day:has(.entry:nth-child(2)) {
+    grid-column: span 2;
+  }
+}

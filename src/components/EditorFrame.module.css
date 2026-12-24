@@ -1,0 +1,152 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The editor board the four drawing pages share. One column on a
+   phone — the DOM order, unchanged — and on a desktop a grid: the toolbar
+   across the top, palette left, canvas center, inspector right, panel across
+   the foot. The templates are written per combination of side panels so a
+   page with only an inspector does not leave an empty column where a palette
+   would have gone. */
+
+.frame {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The editor's toolbar and the panels toggle share one row; the toggle
+   ends it, so it never stands on a row of its own. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toggle {
+  margin-inline-start: auto;
+}
+
+.palette,
+.canvas,
+.inspector,
+.panel {
+  min-width: 0;
+}
+
+@media (width >= 64rem) {
+  .frame {
+    --editor-palette-width: 16rem;
+    --editor-inspector-width: 22rem;
+    --editor-canvas: minmax(0, 1fr);
+
+    align-items: start;
+
+    /* The rows are spaced by the toolbar and the panel themselves, so a
+       frame without a toolbar keeps no empty row's gap above its drawing. */
+    row-gap: 0;
+    grid-template-areas: 'bar' 'canvas' 'panel';
+    grid-template-columns: var(--editor-canvas);
+  }
+
+  /* A drawing with a width of its own (a rack, a faceplate) takes that
+     width and no more, and the editor stands as one block at the start of
+     the line, the inspector beside the drawing rather than a screen away. */
+  .frame[data-fit] {
+    --editor-canvas: minmax(0, max-content);
+
+    justify-content: start;
+  }
+
+  .frame[data-palette][data-inspector] {
+    grid-template-areas: 'bar bar bar' 'palette canvas inspector' 'panel panel panel';
+    grid-template-columns:
+      var(--editor-palette-width) var(--editor-canvas)
+      var(--editor-inspector-width);
+  }
+
+  .frame[data-palette]:not([data-inspector]) {
+    grid-template-areas: 'bar bar' 'palette canvas' 'panel panel';
+    grid-template-columns: var(--editor-palette-width) var(--editor-canvas);
+  }
+
+  .frame[data-inspector]:not([data-palette]) {
+    grid-template-areas: 'bar bar' 'canvas inspector' 'panel panel';
+    grid-template-columns: var(--editor-canvas) var(--editor-inspector-width);
+  }
+
+  /* A drawing with a width of its own and an inspector beside it (the rack)
+     reaches the column's edge like everything above and below it: the
+     inspector takes what the drawing leaves, from its own width up, and lays
+     its parts side by side where that is room for more than one of them. */
+  .frame[data-fit][data-inspector]:not([data-palette]) {
+    justify-content: stretch;
+    column-gap: var(--space-5);
+    grid-template-columns: var(--editor-canvas) minmax(var(--editor-inspector-width), 1fr);
+  }
+
+  .bar {
+    grid-area: bar;
+    margin-block-end: var(--space-3);
+  }
+
+  .palette {
+    grid-area: palette;
+  }
+
+  .canvas {
+    grid-area: canvas;
+  }
+
+  .inspector {
+    grid-area: inspector;
+
+    /* The column itself is the height of the row, against `align-items:
+       start` above, so that what sticks inside it is held to this column and
+       cannot travel down over the panel across the foot. */
+    align-self: stretch;
+  }
+
+  /* What the inspector holds: one part under another beside the drawing, and
+     on an ultrawide screen, where the drawing leaves a hundred rem, in columns
+     a list or a form reads well at. */
+  .frame[data-fit] > .inspector > .follows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .frame[data-fit] > .inspector {
+    container-type: inline-size;
+  }
+
+  .panel {
+    grid-area: panel;
+    margin-block-start: var(--space-3);
+  }
+
+  /* The panel (a table, a list) takes the width the drawing and its sides
+     make and never widens them: a wide table sizing the drawing's column
+     would push the inspector off again. */
+  .frame[data-fit] > .panel {
+    contain: inline-size;
+  }
+}
+
+/* Two of the inspector's parts abreast (28rem each and what stands between
+   them): their headings share a line, so the rule and the room that set one
+   part off from the part above it go, and the space between the columns clears
+   the rows, which reach past a part's sides. */
+@media (width >= 64rem) {
+  @container (width >= 58.5rem) {
+    .frame[data-fit] > .inspector > .follows {
+      --part-gap: 0;
+      --part-rule: 0;
+
+      column-gap: 2.5rem;
+    }
+  }
+}

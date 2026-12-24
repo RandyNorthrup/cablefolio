@@ -1,0 +1,86 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The account takes the room; the buttons sit beside it and wrap beneath it on phones. */
+.who {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.glyph {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.text {
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.you {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* A line of facts with buttons right under it: clear of them, not touching. */
+.before-action {
+  margin-block-end: var(--space-2);
+}
+
+/* The role as a pill, not the square count badge. */
+.role {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The account's security state, as quieter pills beside the role. One names
+   the client an account is limited to, so it may be long: it breaks in its row
+   rather than running past the card. */
+.badge {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

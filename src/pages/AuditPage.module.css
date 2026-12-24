@@ -1,0 +1,96 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The audit walk: how the visit stands, then the rooms still holding something
+   not seen, each a list of what is in it with a check on every row. */
+
+.tally {
+  margin: 0;
+}
+
+.tally strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.room {
+  min-width: 0;
+}
+
+.room-name {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+
+.nodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-2);
+  align-items: center;
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.name {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.name:hover,
+.name:focus-visible {
+  text-decoration: underline;
+}
+
+.last {
+  grid-column: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.tick {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.seen {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seen li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+}

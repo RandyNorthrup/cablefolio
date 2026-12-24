@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A row's Edit and Remove: quiet until they are reached for. */
+.action {
+  color: var(--color-text-muted);
+}
+
+/* The last one's own padding hangs past the row's edge, so it is the glyph
+   that lines up with the buttons in the section's heading and not the empty
+   ground around it. */
+.action:last-child {
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+.action:hover {
+  color: var(--color-text);
+}
+
+.action[data-kind='remove']:hover {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}

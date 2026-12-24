@@ -1,0 +1,144 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The table's own look is the shared one (surfaces .table); here are only its
+   name column, its sortable headings, and what a phone leaves out. */
+.frame {
+  container-type: inline-size;
+}
+
+/* A row's heading is its client's name, so it is text and not a header. */
+.table tbody th {
+  background: none;
+  color: var(--color-text);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.name {
+  width: 40%;
+}
+
+.none {
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.title {
+  min-width: 0;
+  font-weight: 600;
+}
+
+.link:hover .title {
+  text-decoration: underline;
+}
+
+/* A count, a date, a tag, a person: one line each. */
+.number,
+.optional {
+  white-space: nowrap;
+}
+
+/* A count stands at its column's right edge, under its heading. */
+.table .number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A heading is a button that sorts. The arrow follows the word in the column
+   in charge, and in any other only while it is pointed at or focused; its
+   place is kept, so no heading moves. */
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort:hover {
+  color: var(--color-text);
+}
+
+.sort-icon {
+  color: var(--color-accent-strong);
+}
+
+.sort-icon-idle {
+  opacity: 0%;
+}
+
+.sort:hover .sort-icon-idle,
+.sort:focus-visible .sort-icon-idle {
+  opacity: 60%;
+}
+
+/* Over a figure the arrow's place is before the word, so the word itself ends
+   where the figures do. */
+.number .sort {
+  flex-direction: row-reverse;
+}
+
+/* A pick behind the Filters button: what is counted, then how many. */
+.count {
+  display: grid;
+  grid-template-columns: 1fr 8rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+/* A phone: the optional columns go, and what is left is drawn tighter — the
+   client's tile, a picture of its kind, gives way to its name. */
+@container (width < 40rem) {
+  .optional,
+  .link > [aria-hidden='true'] {
+    display: none;
+  }
+
+  .name {
+    width: auto;
+    white-space: normal;
+  }
+
+  .table .number {
+    width: 1%;
+  }
+
+  /* No arrow is held a place beside a heading not in charge: nothing here is
+     pointed at, and the places of two pushed the last column off the edge. */
+  .sort-icon-idle {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding-inline: var(--space-2);
+  }
+
+  .table :is(th, td):first-child {
+    padding-inline-start: var(--space-4);
+  }
+
+  /* The devices, the last column left. */
+  .table :is(th, td):nth-child(4) {
+    padding-inline-end: var(--space-4);
+  }
+}

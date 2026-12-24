@@ -1,0 +1,92 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* One mark for every state the app shows, and one key. The color
+   arrives as --status-colour (a var() naming a token, so it follows the
+   theme); the shape is the data-shape attribute, so a state still reads in
+   gray print or to someone who cannot separate the hues. */
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--status-colour);
+  border-radius: 0.2rem;
+  background: var(--status-colour);
+}
+
+.swatch[data-shape='outline'] {
+  background: transparent;
+}
+
+.swatch[data-shape='dashed'] {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* A fault, hatched: it reads as "wrong" without its color. */
+.swatch[data-shape='striped'] {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--status-colour) 0,
+    var(--status-colour) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+}
+
+/* The word beside the mark, in the text token — never a colored fill read as
+   text, so it meets AA in both themes whatever the mark's color is. */
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+/* A figure in the state's place (a rack's "4 of 24U"): the cell's own text,
+   on one line, its digits lined up down the column. */
+.value {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A mark beside a name rather than in a key: the chip the status used to be,
+   now carrying its color and shape as well as its word. */
+.chip .label {
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.chip {
+  padding: 0.05rem var(--space-2) 0.05rem var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  vertical-align: middle;
+}
+
+.chip .swatch {
+  width: 0.6rem;
+  height: 0.6rem;
+}
+
+/* The key: one mark per row, wrapping. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}

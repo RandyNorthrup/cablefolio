@@ -1,0 +1,7 @@
+# Wrangler reads this from the assets directory (dist/client) and uploads
+# nothing it matches; the file itself is never uploaded. Gitignore syntax.
+#
+# Source maps stay on the machine that built them: vite.config.ts writes them
+# 'hidden' for decoding a stack trace locally, and a published map would hand
+# anyone the client's original TypeScript. scripts/public-assets.test.ts pins it.
+*.map

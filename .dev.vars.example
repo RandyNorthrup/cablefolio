@@ -1,0 +1,61 @@
+# Every secret and setting the Worker reads, with what each is for.
+#
+# You do not need to copy this file. `npm run secrets:generate` writes a real
+# `.dev.vars` (git ignores it) with the four values that matter, and
+# `LOGIN.local.md` with the login. Add the optional ones to `.dev.vars` by hand,
+# then `npm run secrets:push` uploads the whole file to your deployment.
+# docs/self-hosting.md has the steps.
+
+# --- Written by secrets:generate --------------------------------------------
+
+# The first owner's username and password hash. They create that account on a
+# database that has none, and do nothing afterwards. The hash is
+# pbkdf2-sha256$<iterations>$<salt base64url>$<hash base64url>, never the
+# password itself.
+AUTH_USERNAME=
+AUTH_PASSWORD_HASH=
+
+# 32 random bytes, base64url. Signs the session cookie. A new one signs
+# everybody out.
+SESSION_SECRET=
+
+# 32 random bytes, base64url: the AES-256-GCM key that stored logins, access
+# codes, vault entries, second factors, webhook secrets, and backup
+# destinations are encrypted under. Empty turns all of them off. KEEP A COPY:
+# without it nobody can read what it encrypted.
+CREDENTIAL_KEY=
+# Only while changing the key: the old one, so that values under it still open
+# until they are encrypted again.
+CREDENTIAL_KEY_PREVIOUS=
+
+# --- Optional ---------------------------------------------------------------
+
+# Mail through Cloudflare Email Service: password resets, invitations, backup
+# failures, and the expiry digest. The sender has to be on a domain set up
+# there, for example "Cablefolio <no-reply@example.com>". Empty turns mail off.
+# On your own computer mail is written to the log instead of sent.
+MAIL_FROM=
+
+# Address lookup and maps through Mapbox. A public token (pk.…) is enough. The
+# Worker makes the calls, so the token never reaches a browser. Empty leaves
+# the address a plain field.
+MAPBOX_TOKEN=
+
+# Google and Microsoft sign-in. Each needs both halves of its pair.
+OIDC_GOOGLE_CLIENT_ID=
+OIDC_GOOGLE_CLIENT_SECRET=
+OIDC_MICROSOFT_CLIENT_ID=
+OIDC_MICROSOFT_CLIENT_SECRET=
+
+# --- The paid service only (docs/hosted-service.md) ---------------------------
+
+# "on" lets anybody create an account and an organization. Needs MAIL_FROM.
+SELF_SIGNUP=
+
+# Billing through Stripe. All three, or none.
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+# {"pro":{"month":"price_…","year":"price_…"},…}
+STRIPE_PRICES=
+# "on" has Stripe Tax work out and collect tax at Checkout.
+STRIPE_AUTOMATIC_TAX=

@@ -1,0 +1,321 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The page's own gap is under the row of choices; the bar's margin would double it. Checks stand
+   further apart than tools do, so each reads with its own words. */
+.choices {
+  gap: var(--space-2) var(--space-5);
+  margin-block-end: 0;
+}
+
+.choices label {
+  margin-block-end: 0;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block-end: var(--space-3);
+  border-block-end: 2px solid var(--color-border-strong);
+}
+
+.sheet-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.sheet-eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+}
+
+.sheet-facts {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+}
+
+.qr {
+  width: 5rem;
+  height: 5rem;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.qr-small {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.qr-caption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-family: var(--font-family-mono);
+}
+
+.door-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (width >= 56rem) {
+  .door-body {
+    grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr);
+  }
+}
+
+.elevations {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.face-heading {
+  margin-block: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.section-title {
+  margin-block: 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+}
+
+.table th,
+.table td {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table thead th {
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.check-col {
+  width: 2rem;
+  text-align: center;
+}
+
+.check-box {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1.5px solid var(--color-text);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.nested {
+  padding-inline-start: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.item-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.item-link:hover,
+.item-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* Four-rack landscape audit print grid. */
+.four-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (width >= 75rem) {
+  .four-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.audit-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  break-inside: avoid;
+}
+
+.audit-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.audit-card-title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.audit-card-sub {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.signoff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.signoff-line {
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--color-border-strong);
+}
+
+.empty-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+@page door-portrait {
+  size: portrait;
+  margin: 10mm;
+}
+
+@page audit-four {
+  size: landscape;
+  margin: 8mm;
+}
+
+@media print {
+  .controls {
+    display: none;
+  }
+
+  .page {
+    gap: 0;
+    color: #111827;
+  }
+
+  .sheet {
+    page: door-portrait;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #111827;
+    break-after: page;
+  }
+
+  .sheet[data-layout='four-up'] {
+    page: audit-four;
+  }
+
+  .sheet:last-child {
+    break-after: auto;
+  }
+
+  .door-body {
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: 12pt;
+  }
+
+  .four-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8pt;
+  }
+
+  .scroll {
+    overflow: visible;
+  }
+}

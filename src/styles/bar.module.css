@@ -1,0 +1,54 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The bar both shells hang their pages from: the staff app's and the
+   client portal's. One height, blur, and padding, so the account menu hangs
+   in the same place on both, and one mark at the start. Each shell adds what
+   sits between (AppShell's search and views; the portal's client name). */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.brand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+/* The page under the bar. Focus lands here after navigation; a ring around
+   the whole page would only distract. */
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.main:focus {
+  outline: none;
+}
+
+/* Printed, a page is its content alone. */
+@media print {
+  .topbar {
+    display: none;
+  }
+}

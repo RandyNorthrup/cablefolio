@@ -1,0 +1,248 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The API reference: one row per operation — its method, its
+   path, its summary — opening in place to its parameters, body, and replies.
+   A path is long and unbroken, so every line here wraps anywhere rather than
+   widening a phone; on a wide screen the rows simply run longer. */
+
+.tally {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+/* A group: its name, what it covers, and how many it holds, opening to its
+   operations, one ruled row each. */
+.group + .group {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.group-name {
+  flex: none;
+  min-width: 13rem;
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.group-lead {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-weight: 400;
+}
+
+.group-count {
+  margin-inline-start: auto;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.operations,
+.responses,
+.fields,
+.branches {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.branches > li {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px dashed var(--color-border-strong);
+}
+
+.operations {
+  gap: 0;
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+
+.operations > li + li {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.operation {
+  min-width: 0;
+}
+
+.operation[open] {
+  background: var(--color-surface);
+}
+
+/* An operation's row stands in from its group's. */
+.operation > summary {
+  padding-inline-start: var(--space-6);
+}
+
+/* The method as a badge: its color is a tint and an edge, the word itself
+   always the body text color, so it reads in both themes at any size. */
+.method {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.25rem;
+  padding: 0.1rem var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.method[data-method='get'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.method[data-method='post'] {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.method[data-method='put'],
+.method[data-method='patch'] {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.method[data-method='delete'] {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+/* A path breaks between its segments (BreakablePath), and inside one only
+   when a single segment is wider than the row. */
+.path {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  flex: 0 1 26rem;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.operation-summary {
+  flex: 1 1 14rem;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.operation-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-6) var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.operation-body > p {
+  margin: var(--space-2) 0 0;
+}
+
+.part {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-md);
+}
+
+.response-line,
+.media-line,
+.field-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+
+.status {
+  font-family: var(--font-family-mono);
+  font-weight: 700;
+}
+
+.content {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.media {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* A field: its name in the code face, its type, and the marks beside it; the
+   words and the allowed values under it; a nested record behind a disclosure. */
+.field {
+  min-width: 0;
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  border-inline-start: 2px solid var(--color-border);
+}
+
+.field-name {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.type {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.required {
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.field-text {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.nested {
+  margin-block-start: var(--space-1);
+}
+
+.nested > summary {
+  min-height: var(--control-h-sm);
+  padding: 0;
+  color: var(--color-accent-strong);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.aside-body {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.aside-body > p {
+  margin: 0;
+}
+
+/* A header written out in the text stays on one line, not split at its colon. */
+.aside-body code {
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

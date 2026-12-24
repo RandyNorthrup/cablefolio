@@ -1,0 +1,60 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The checklist templates page. The rows, their lines, and their
+   actions are the shared ones in surfaces.module.css; what belongs here is the
+   step list under each template and the editor's own step blocks. */
+
+.preview {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.rules-text {
+  font-style: italic;
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  margin: 0;
+}
+
+/* A step is the shared grouped fieldset (editor.module.css .group) laid
+   out on the sunken ground; the list's gap spaces the steps, so the group's
+   own bottom margin goes (the step's class over the group's). */
+.step > .fieldset {
+  margin: 0;
+  background: var(--color-surface-2);
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+/* The answer kind, its unit, and its hint sit side by side where there is room. */
+.answer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0 var(--space-3);
+}
+
+.step-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}

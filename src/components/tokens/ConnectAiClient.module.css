@@ -1,0 +1,156 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* "Connect an AI client": one section holding the lead, the server's address
+   with its copy button, the choice of client, and that client's recipe. The
+   section is as wide as the token list above it; everything inside keeps one
+   comfortable measure (--measure) so a 3440px window does not stretch a
+   paragraph across the screen, and on a phone everything stacks and the
+   snippets wrap rather than scroll the page sideways. One measure, in rem:
+   the paragraphs at 68 of their characters, the notes at 68 of their smaller
+   ones, and the snippets at 68rem ended at three different edges. */
+.panel {
+  --measure: 42rem;
+
+  display: grid;
+  gap: var(--space-4);
+}
+
+.lead,
+.text,
+.note {
+  max-width: var(--measure);
+  margin: 0;
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The label beside the address while they fit; the address and its copy
+   button together on one row. */
+.url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.url-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* A phone: the label and the copy button share the first row and the
+   address has the whole row under them, so it stays on one line; beside the
+   button it broke after the port ("http://localhost:5174" / "/api/mcp"). */
+@media (width < 36rem) {
+  .url {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .url-row {
+    display: contents;
+  }
+
+  .url-value {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* The address, and a name or file in running text, in the code face. */
+.url-value,
+.inline {
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.url-value {
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+}
+
+.inline {
+  padding: 0 var(--space-1);
+}
+
+/* The choice of client takes the width its labels need; on a phone it fills
+   the row, two by two (NARROW_WIDTH_QUERY in src/constants.ts). */
+.choice {
+  display: grid;
+  justify-items: start;
+}
+
+@media (width < 36rem) {
+  .choice {
+    justify-items: stretch;
+  }
+}
+
+.recipe {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}
+
+/* A snippet: its name and copy button over the text itself, which wraps. */
+.snippet {
+  max-width: var(--measure);
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.code {
+  margin: 0;
+  padding: var(--space-3);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* One line of a snippet; its indentation and hanging indent are set inline
+   from its own leading spaces (ConnectAiClient.tsx). */
+.line {
+  display: block;
+}

@@ -1,0 +1,48 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.subnet {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-md);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The free-space bar: segments filled in proportion to what is taken. The
+   figures beside it carry the meaning, so the bar is never the only signal. */
+.bar {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 var(--space-3);
+}
+
+.segment {
+  flex: 1 1 0;
+  height: 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.segment[data-used='true'] {
+  background: var(--color-accent);
+}
+
+.address {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}

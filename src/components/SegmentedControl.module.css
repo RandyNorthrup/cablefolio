@@ -1,0 +1,82 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The one segmented control, exactly as tall as the buttons and fields beside
+   it, its frame included. Its buttons share a frame and a width, the
+   1px gaps over the border color draw the dividers, and exactly one reads as
+   pressed. The topology page drew this for its four pictures; the view
+   pickers, the rack's Front/Back switch, and the rest draw the same one now. */
+
+.segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1px;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-border-strong);
+}
+
+/* Given a column count the buttons wrap into rows of that many (the topology
+   palette is 14rem wide, and four labels in one row were clipped). */
+.segmented[data-columns] {
+  grid-auto-flow: row;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: calc(var(--control-h-sm) - 2px);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.segment:hover {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.segment[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.segment:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+
+.segment:disabled {
+  cursor: default;
+  opacity: 50%;
+}
+
+/* A glyph-only segment (a list/grid pair) keeps its word for the reader. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

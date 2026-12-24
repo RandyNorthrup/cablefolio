@@ -1,0 +1,146 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.header {
+  margin-block-end: var(--space-5);
+}
+
+/* The icon, the name over its line, and the actions at the end, level with the
+   name. On a phone the actions have a row of their own under them. */
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  margin-block-end: var(--space-3);
+}
+
+/* What kind of thing this is, at a glance: the glyph its rows and the tree
+   wear, on the accent's tint. */
+.tile {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.identity {
+  min-width: 0;
+}
+
+/* The name, its star, and its status chip run as one line of words: the
+   star and the chip follow the name's last word wherever it wraps. As boxes
+   in a row, a name that took two lines on a phone pushed the star to a line
+   of its own. The line is set at the name's size, so the star and chip sit in
+   its middle. */
+.title {
+  font-size: var(--font-size-xl);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.title > :not(.name) {
+  margin-block: -0.25em;
+  margin-inline-start: var(--space-1);
+  vertical-align: middle;
+}
+
+.name {
+  display: inline;
+  font-size: var(--font-size-xl);
+}
+
+/* The star's room is the end of the name itself, and the star is drawn back
+   over it, so it takes no width of its own that could wrap: the name's last
+   word goes to the next line with the star rather than leaving it there. */
+.name:has(+ button) {
+  padding-inline-end: calc(var(--control-h) + var(--space-1));
+}
+
+.title > .name + button {
+  margin-inline-start: calc(-1 * var(--control-h));
+}
+
+/* What it is, then where: its kind and the short IDs that lead to it, which
+   the breadcrumb does not repeat. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: baseline;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.path {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.identifier {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+}
+
+.details {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.aside {
+  min-width: 0;
+}
+
+/* A phone: Edit says "Edit", its kind left to the name it is spoken with, and
+   the buttons fill the row between them, each from the width of its words. As
+   equal columns three of them took two rows, More alone on the second. */
+@media (width < 40rem) {
+  .kind-word {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+  }
+
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+@media (width >= 40rem) {
+  .top {
+    grid-template-columns: auto minmax(min(14rem, 100%), 1fr) auto;
+  }
+
+  .actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}
+
+/* Beside a map (the property's), the facts run in as many columns as their
+   half of the card holds — type, address, parking, how to get in, hours —
+   rather than one stack of two short lines beside a map three times as tall. */
+@media (width >= 48rem) {
+  .with-aside {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    align-items: start;
+  }
+}

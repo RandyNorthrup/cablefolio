@@ -1,0 +1,25 @@
+{
+  // The public website's build and browser code (site/): the
+  // pages rendered to HTML at build time with React (site/src, site/content),
+  // the small client script (site/client), the build and check scripts, and
+  // the site's Playwright suite. Build-time code runs under Node and the
+  // client in a browser, so both lib sets are on, as in tsconfig.e2e.json.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.site.tsbuildinfo",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": [
+    "site/src",
+    "site/client",
+    "site/content",
+    "site/scripts",
+    "site/e2e",
+    "site/playwright.config.ts",
+    "site/config.ts",
+    "site/constants.ts",
+    "site/theme-boot.ts"
+  ]
+}

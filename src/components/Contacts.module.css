@@ -1,0 +1,64 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.contacts {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The person, then the ways to reach them, in two columns every contact
+   shares; the second goes under the first when the list is a narrow one. */
+.who {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+}
+
+.person {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-weight: 600;
+}
+
+.star {
+  flex: none;
+  color: var(--color-accent-strong);
+}
+
+.role {
+  color: var(--color-text-muted);
+}
+
+.reach {
+  display: flex;
+  flex: 2 1 14rem;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.link {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--control-h-xs);
+  overflow-wrap: anywhere;
+  color: var(--color-accent-strong);
+}
+
+.link > svg {
+  flex: none;
+}

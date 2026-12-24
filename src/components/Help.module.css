@@ -1,0 +1,49 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The one help control — an icon beside whatever it explains, and
+   the words in a panel that opens from it rather than a paragraph standing in
+   front of the page. */
+
+.help {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.panel {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  width: max-content;
+  max-width: min(24rem, 80vw);
+  margin-block-start: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.panel p {
+  margin: 0;
+}
+
+.panel p + p {
+  margin-block-start: var(--space-2);
+}
+
+/* The user guide's section on the same thing, at the panel's end. */
+.panel .guide {
+  margin-block-start: var(--space-2);
+}
+
+.guide-link {
+  color: var(--color-accent);
+  font-weight: 600;
+}

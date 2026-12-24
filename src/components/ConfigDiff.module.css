@@ -1,0 +1,104 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.compare {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.timeline {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upload {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+.upload-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.upload-meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.pickers {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.summary {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.added-count {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.removed-count {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.diff {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 3rem 3rem 1.25rem 1fr;
+  gap: var(--space-2);
+  white-space: pre;
+}
+
+.num {
+  color: var(--color-text-muted);
+  text-align: end;
+  user-select: none;
+}
+
+.sign {
+  text-align: center;
+  user-select: none;
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.added {
+  background: var(--color-success-soft);
+}
+
+.removed {
+  background: var(--color-danger-soft);
+}
+
+/* A line said in place of the diff or the pickers: identical files, nothing to compare. */
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

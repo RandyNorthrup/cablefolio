@@ -1,0 +1,43 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A switch's stack: each member on a row, its number in the
+   stack first, then its name, then the master's mark; the form's rows add the
+   controls that reorder and take members out. */
+
+.stack-name {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.position {
+  flex: none;
+  min-width: 2rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.master {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.controls {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}

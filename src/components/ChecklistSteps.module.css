@@ -1,0 +1,149 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.steps {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* What a step can be asked to do stands level with its words, whatever
+   it carries under them. */
+.step {
+  align-items: flex-start;
+}
+
+/* The whole label is the tap target: the box, the words, and the room around them. */
+.tick {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--control-h-sm);
+  cursor: pointer;
+}
+
+/* The step's box: the app's one checkbox (base.css), drawn larger for a
+   thumb, and filled green once the step is done. */
+.box {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+
+  /* A done step's box is filled green (base.css's checkbox). */
+  --tick-fill: var(--color-success);
+}
+
+.box:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+.done .text {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.meta {
+  margin: 0 0 var(--space-1);
+  padding-inline-start: calc(1.5rem + var(--space-3));
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Everything under a step's words starts where the words do, past the
+   box, the note included. */
+.note {
+  margin: 0 0 var(--space-2) calc(1.5rem + var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--color-accent-soft);
+  background: var(--color-surface-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: var(--font-size-sm);
+}
+
+.note-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.note-buttons,
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.add-row input {
+  flex: 1;
+  min-width: 12rem;
+}
+
+/* A step marked N/A: resolved but not done, so its words are
+   muted without the strike-through a check draws. */
+.na .text {
+  text-decoration: none;
+}
+
+/* The answer a step asks for, under its words and indented with them. */
+.answer-form {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding-inline-start: calc(1.5rem + var(--space-3));
+}
+
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.answer-row input {
+  flex: 1;
+  min-width: 8rem;
+}
+
+/* The step's photo, or the camera that files one. */
+.photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding-inline-start: calc(1.5rem + var(--space-3));
+}
+
+.thumb-link {
+  display: inline-flex;
+  border-radius: var(--radius-sm);
+}
+
+.thumb-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.thumb {
+  display: block;
+  width: 6rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}

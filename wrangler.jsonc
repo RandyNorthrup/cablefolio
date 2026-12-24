@@ -1,0 +1,111 @@
+// SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// Wrangler configuration for the app's single Worker, as a self-hosted
+// installation starts from it. docs/self-hosting.md walks through it.
+//
+// To deploy, copy this file to wrangler.local.jsonc and put your own values
+// there: the database id, and a custom domain if you have one. Every script
+// uses wrangler.local.jsonc when it exists (scripts/deploy-config.ts), and
+// git ignores it, so pulling an update never meets your changes. Tests and CI
+// use this file. The paid service at cablefolio.com runs wrangler.hosted.jsonc.
+//
+// One Worker serves both the React SPA (static assets under dist/client) and
+// the Hono JSON API under /api/*. `run_worker_first` sends API requests and
+// share links through the Worker; everything else is served straight from
+// assets, and unknown paths fall back to index.html for client-side routing.
+//
+// /share/* must be listed there too: a share link is answered by the Worker
+// (worker/routes/shares.ts), and without the pattern the asset layer would
+// serve the SPA shell for it and the link would show an empty app instead of
+// the report.
+//
+// Secrets are NOT configured here: AUTH_USERNAME and AUTH_PASSWORD_HASH
+// (which only seed the owner account on a database with no accounts),
+// SESSION_SECRET, and the optional CREDENTIAL_KEY, CREDENTIAL_KEY_PREVIOUS
+// (only while rotating), MAIL_FROM, MAPBOX_TOKEN, the Google and Microsoft
+// registrations, and STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (worker/env.ts
+// reads them all). Locally they come from `.dev.vars` (gitignored, started by
+// `npm run secrets:generate`, which keeps the values it does not rotate); in
+// production `npm run secrets:push` uploads that file over the Worker's
+// secrets.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cablefolio",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-08-31",
+  "compatibility_flags": ["nodejs_compat"],
+  // The app answers at <name>.<your subdomain>.workers.dev until it has a
+  // domain of its own. With a custom domain, set workers_dev to false as
+  // well, so there is one origin for sessions, the service worker, and the
+  // security headers:
+  //   "routes": [{ "pattern": "cablefolio.example.com", "custom_domain": true }],
+  "workers_dev": true,
+  // A preview URL would expose every uploaded version at a predictable
+  // hostname, so they are disabled explicitly rather than left to the default.
+  "preview_urls": false,
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/share/*"],
+  },
+  // The Worker writes its own line for each request, with the secret of a link
+  // cut short (worker/http/request-context.ts). Cloudflare's own line for it
+  // would hold the whole address, so that one is off.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+    },
+  },
+  // Every five minutes the `scheduled` export in worker/index.ts re-attempts
+  // webhook deliveries whose retry is due (worker/webhooks/dispatch.ts),
+  // sweeps the replies kept for replaying offline writes once they expire,
+  // purges recycle bin entries past their retention, and closes one-time
+  // links past their date unopened; its first run after 03:00 UTC also reads
+  // each live subscription back from Stripe and repairs any drift.
+  "triggers": {
+    "crons": ["*/5 * * * *"],
+  },
+  // Nothing here bills anybody or holds a feature back: with no plans
+  // configured, every feature is on for everybody (worker/http/plan.ts). The
+  // plan matrix and the prices belong to the paid service
+  // (wrangler.hosted.jsonc).
+  "vars": {
+    // The deployment's name, the one place it is set: the Worker reads it at
+    // run time, and the build gives it to the SPA, index.html, the manifest,
+    // and the in-app documents (scripts/vite-app-name.ts).
+    "APP_NAME": "Cablefolio",
+    // Accounts are made by a manager or by invitation. "on" lets anybody who
+    // finds the address make one, in an organization of their own; it needs
+    // mail (docs/hosted-service.md).
+    "SELF_SIGNUP": "off",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cablefolio-db",
+      // The id `npx wrangler d1 create cablefolio-db` prints. Local development
+      // and the tests use a local database and ignore it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "cablefolio-photos",
+    },
+  ],
+  "browser": {
+    "binding": "BROWSER",
+  },
+  // Outbound mail (password-reset links) through Cloudflare Email Service:
+  // Workers Paid plan, and a sender domain onboarded to Email Service
+  // (docs/self-hosting.md). MAIL_FROM, a secret, names the sender; without it mail is off.
+  "send_email": [
+    {
+      "name": "EMAIL",
+    },
+  ],
+}

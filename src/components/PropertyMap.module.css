@@ -1,0 +1,159 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* One story of the property: a heading and the rooms on it,
+   in as many newspaper columns of at least 22rem as the section holds, each
+   room following the one before it down its column and never split. One
+   room a row, a 1920px screen drew every room 1,100px wide around a list of
+   devices 250px wide, and a 3440px screen 2,500px. */
+.floor {
+  column-gap: var(--space-3);
+  columns: 22rem;
+}
+
+.floor > * {
+  margin-block-end: var(--space-3);
+  break-inside: avoid;
+}
+
+.floor > :last-child {
+  margin-block-end: 0;
+}
+
+.floor-title {
+  column-span: all;
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.room {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.room .room {
+  margin-block-start: var(--space-3);
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.room-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.room-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.room-link:hover {
+  text-decoration: underline;
+}
+
+.room-icon {
+  color: var(--color-accent-strong);
+}
+
+.rack {
+  margin: var(--space-2) 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-accent);
+}
+
+.rack-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rack-link:hover {
+  text-decoration: underline;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A device or drop: its link, its type, then its tags, wrapping as a
+   line of phrases rather than breaking inside the link. */
+.leaf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+
+.leaf-facts {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.leaf-facts > * {
+  margin-block-start: 0;
+}
+
+.leaf {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.leaf:hover {
+  background: var(--color-surface-2);
+}
+
+.leaf-icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.leaf-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.empty-room,
+.empty-rack {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

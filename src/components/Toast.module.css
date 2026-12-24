@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Notices stack above the page: bottom of a phone (thumb reach, above the
+   home indicator), top right of a wide screen. Above sheets (z 20) so a
+   save confirmed from inside one is still seen. */
+
+.region {
+  position: fixed;
+  right: var(--space-3);
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  left: var(--space-3);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  animation: rise var(--duration-normal) var(--ease-out);
+}
+
+.toast[data-tone='error'] {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.message {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* A slide only: a fade would show half-strength text for a moment, which
+   fails the contrast check while it lasts. */
+@keyframes rise {
+  from {
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (width >= 40rem) {
+  .region {
+    inset: calc(3.5rem + var(--space-3)) var(--space-4) auto auto;
+    width: min(100%, 22rem);
+  }
+}

@@ -1,0 +1,117 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The real file input stays in the accessibility tree; the tile is the control. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The tile holds the button and the strip drawn over its foot. */
+.tile {
+  position: relative;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.tile:hover {
+  transform: translateY(-1px);
+}
+
+.thumb {
+  position: relative;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+
+.thumb:hover {
+  border-color: var(--color-accent);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Tags, caption, and the date the picture was taken, under the thumbnail;
+   each line is left out when it has nothing to say (except the date, which
+   says it is unknown). They were drawn over the picture's foot, where on a
+   7.5rem tile they covered a third of the photo and still lost their ends
+   ("MDF-A after the cable c…", "Taken Nov 3, 2026, 2:51…"); under it, the caption takes two lines and the date wraps. */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: var(--space-1) 0.125rem 0;
+  pointer-events: none;
+  color: var(--color-text);
+  text-align: start;
+}
+
+.caption,
+.tags,
+.taken {
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.tags,
+.taken,
+.where {
+  color: var(--color-text-muted);
+}
+
+/* Where the photo was taken, when the browser gave a position. */
+.where {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The archived photos sit behind their toggle, beneath the current ones. */
+.archive {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-block-start: var(--space-3);
+}
+
+.archive > ul {
+  justify-self: stretch;
+}

@@ -1,0 +1,169 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A section is one panel: a heading row, a rule under it, and what the
+   section holds. Every section of every page is drawn this way, so what
+   belongs together is boxed together and every edge down a page lines up.
+   Titles used to stand on the page's ground over a body that drew its own box,
+   or a dashed one, or none. */
+.section {
+  min-width: 0;
+  margin-block-end: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The title (with its count, and the help icon that explains it) and
+   the actions share one row while both fit. When they do not, the actions
+   wrap onto a row of their own, still at the end, rather than squeezing
+   the title into a column a word wide on a phone. The row is as tall as one
+   with a button in it whether or not it has one, so neighbors' rules line up. */
+.header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-1);
+  min-height: calc(var(--control-h-sm) + 2 * var(--space-2) + 1px);
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+
+/* The body takes the boxes off the shared surfaces inside it
+   (surfaces.module.css reads these): the panel is the box. A list's rows and a
+   table reach the panel's edges, a rule between each two. */
+.body {
+  --box-pad: 0;
+  --box-line: 0;
+  --box-lift: none;
+  --box-ground: transparent;
+  --box-bleed: var(--space-4);
+  --box-bleed-block: var(--space-4);
+  --row-pad: var(--space-2);
+  --box-gap: 0;
+  --box-corner: 0;
+  --box-rule: 1px;
+
+  padding: var(--space-4);
+}
+
+/* A section inside a section is a part of it: no panel of its own, a quieter
+   heading, and its add control as a plus. The record's Details holds its tags,
+   its responsible person, and its relationships this way. */
+.part {
+  min-width: 0;
+}
+
+/* Parts set side by side (EditorFrame.module.css) take the gap and the rule off. */
+.part + .part {
+  margin-block-start: var(--part-gap, var(--space-3));
+  padding-block-start: var(--part-gap, var(--space-3));
+  border-block-start: var(--part-rule, 1px) solid var(--color-border);
+}
+
+.part > .header {
+  flex-wrap: nowrap;
+  min-height: var(--control-h-sm);
+  padding: 0;
+  border: 0;
+}
+
+/* The list in a part still reaches the panel's sides, and keeps to its own
+   room above and below: the heading over it has no rule to run up to. */
+.part > .body {
+  --box-bleed-block: initial;
+  --row-pad: var(--space-1);
+
+  padding: 0;
+}
+
+/* The help beside the title: the page's own (`help`) or the one the body
+   draws there (SectionHelp). The slot is no box of its own, so its icon is
+   one more item of the row, as close to the title as before; empty, it
+   takes no room. */
+.help {
+  display: contents;
+}
+
+/* The add control, any further controls, and a second way to add beside it. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  padding-inline-start: var(--space-2);
+}
+
+/* The plus is a glyph with room round it, so it is set out by that room and
+   lines up with the glyphs that end the rows under it. */
+.part > .header > .actions {
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+/* What the body draws in the row: its controls are the row's own items. */
+.slot {
+  display: contents;
+}
+
+/* A phone: two controls or more (the section's own and the body's, counted
+   together; the slot is always the row's last child) take the row under the
+   title, shared out between them, rather than wrapping as they fell — the
+   title alone on its line with the buttons hung at the right edge under it,
+   or one of them left behind beside the title. One
+   control still sits beside the title. A button nested in a box of its own
+   is no item of the row, and is left as it is. */
+@media (width < 40rem) {
+  .actions:has(> :nth-child(3)),
+  .actions:has(> .slot > :nth-child(2)),
+  .actions:has(> .slot:not(:empty)):has(> :nth-child(2)) {
+    flex: 1 1 100%;
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+  }
+
+  .actions:has(> :nth-child(3)) :is(a, button),
+  .actions:has(> .slot > :nth-child(2)) :is(a, button),
+  .actions:has(> .slot:not(:empty)):has(> :nth-child(2)) :is(a, button) {
+    flex: 1 1 auto;
+  }
+}
+
+/* The title is text and its count follows the last word: as a flex box
+   whose words were one item, a title that wrapped ("Warranties ending
+   within 90 days, or ended") took the row's whole width and pushed its count
+   to the far edge, away from the words it counts. */
+.title {
+  font-size: var(--font-size-md);
+}
+
+.part .title {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The count beside a title, following its last word. Its margins take back what
+   it stands taller than the words, so a title sits at the same height with a
+   count as without one. */
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  margin-block: -0.25rem;
+  margin-inline-start: var(--space-2);
+  padding: 0 0.375rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-text-muted) 14%, transparent);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  vertical-align: middle;
+}

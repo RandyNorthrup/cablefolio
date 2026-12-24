@@ -1,0 +1,31 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The look of the box and the table is surfaces.module.css; only what is this
+   table's own is here. */
+
+.number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* A wattage is read whole. */
+.figure {
+  white-space: nowrap;
+}
+
+/* Two things on one side of a port (a breakout's legs) stand one under another. */
+.end {
+  display: block;
+}
+
+.actions {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.actions > :nth-child(n + 2) {
+  margin-inline-start: var(--space-2);
+}

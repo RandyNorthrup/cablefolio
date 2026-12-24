@@ -1,0 +1,251 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Guided hardware replacement sheet: logical CSS properties,
+   WCAG 2.2 AA warning styling on --color-warning-soft, and sticky footer. */
+
+.note {
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.kept,
+.diff {
+  display: grid;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.kept {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
+}
+
+.kept-item {
+  min-width: 0;
+}
+
+.kept-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.kept-value {
+  margin-block: var(--space-1) 0;
+  margin-inline: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.outgoing {
+  margin-block: 0 var(--space-3);
+  margin-inline: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.scan-box {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: 0 var(--space-4);
+  margin-inline: 0;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.scan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.scan-title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.paste-input {
+  font-family: var(--font-family-mono);
+  font-size: var(--control-font);
+}
+
+.parsed {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.parsed-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-xs);
+}
+
+.parsed-pair {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.parsed-pair dt {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.parsed-pair dd {
+  margin: 0;
+  font-family: var(--font-family-mono);
+}
+
+.status-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.done {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.warning-banner {
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-inline-start: 3px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.diff {
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.diff-row {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.diff-row dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.diff-row dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.label-card {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.sticker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.qr {
+  flex: 0 0 auto;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+}
+
+.sticker-words {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.sticker-name {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sticker-line {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.sticker-mono {
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.export-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.export-select {
+  flex: 1 1 13rem;
+}
+
+.export-select > * {
+  margin-block-end: 0;
+}
+
+.foot {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}

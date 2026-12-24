@@ -1,0 +1,83 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The property's VLAN table. The box and the table itself come from
+   surfaces.module.css; only the width it needs and its column widths are
+   this table's own. */
+
+/* A floor for a table of short rows. A table with longer ones is as wide as
+   its unbroken figures and headings make it (surfaces.module.css), and its
+   box scrolls. */
+.table {
+  min-width: 34rem;
+}
+
+/* The tag is the column the eye goes to: a few digits, lined up. */
+.tag {
+  width: 4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* An address, a subnet, or a DHCP range is read as one figure, so it keeps
+   to one line and the table scrolls: breaking anywhere had set
+   "10.20.10.0/24" down a phone in four pieces. */
+.subnet {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Where a VLAN applies is a place's name, read whole; the purpose is prose
+   and wraps, but in a column wide enough to read. Squeezed by the
+   figures beside it, "Fifth Avenue Clinic" took three lines and the purpose
+   a word a line, and every row stood five lines tall on a phone. */
+.scope {
+  white-space: nowrap;
+}
+
+.purpose {
+  min-width: 10rem;
+}
+
+/* A network's name is read whole, as it is typed on a phone to join it: it
+   kept breaking at its hyphen ("Brightwater-" above "Guest") in the WLAN
+   table, which scrolls instead. Its band is one figure too ("2.4 + 5 GHz"),
+   which a phone stood three lines tall. */
+.ssid,
+.band {
+  white-space: nowrap;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Edit and Remove side by side: stacked in a squeezed column they made every
+   row two buttons tall. The table scrolls to reach them instead. */
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+/* A phone: each VLAN, network, or circuit is a card of its own (surfaces
+   .stack), its blank cells left out and its Edit and Remove at its foot,
+   rather than a table of seven columns scrolled sideways with its edge cut
+   off and, in the dark theme, no shade to say so. */
+@media (width < 40rem) {
+  .table,
+  .purpose {
+    min-width: 0;
+  }
+
+  .action-cell {
+    display: block;
+  }
+
+  .action-cell::before {
+    content: none;
+  }
+}

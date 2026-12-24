@@ -1,0 +1,285 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* What the shared hover card is placed against, outside the plate's own scroll. */
+.surface {
+  position: relative;
+  min-width: 0;
+}
+
+/* The plate keeps to the width it is given: the banks below wrap
+   rather than run past the card, so the scroll here is only a last resort
+   for a cell wider than any screen could hold. */
+.plate {
+  --port-size: 2.5rem;
+
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-2) 0;
+}
+
+.compact {
+  --port-size: 1.75rem;
+}
+
+/* The ports on a chassis: the banks sit on the same charcoal bezel the
+   rack drawing gives a device, so the ports page and the rack read as one
+   piece of equipment rather than a spreadsheet of squares. A bank is twelve
+   ports, odd over even; as many banks share a row as the width allows. */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: flex-end;
+
+  /* As wide as its banks, like the hardware, and no wider than the card. */
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--device-bezel-edge);
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(to bottom, var(--device-bezel-sheen), transparent 40%), var(--device-bezel);
+  color: var(--device-text);
+}
+
+.bank {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-rows: auto auto auto auto;
+  gap: var(--space-1) var(--space-1);
+  align-items: end;
+  min-width: 0;
+}
+
+/* A port's cell: its far end, its jack, its speed and PoE, each on a line
+   of its own. The lines are the same height in every cell — empty
+   or not — so a row of jacks is one straight line, as on the hardware; a port
+   with nothing at its far end used to sit lower than its neighbors. A plate
+   with no far ends, or no speeds, gives that line no height at all. */
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+/* The top row's far end is above its jack, the bottom row's below it. */
+.cell[data-row='top'] {
+  grid-template-areas: 'chip' 'port' 'meta';
+  grid-template-rows: var(--chip-line, 0) var(--port-size) var(--meta-line, 0);
+}
+
+.cell[data-row='bottom'] {
+  grid-template-areas: 'port' 'meta' 'chip';
+  grid-template-rows: var(--port-size) var(--meta-line, 0) var(--chip-line, 0);
+}
+
+.grid[data-chips] {
+  --chip-line: max(1.5rem, 24px);
+}
+
+.grid[data-meta] {
+  --meta-line: 1rem;
+}
+
+/* A port's own control, on the jack's line of its cell. */
+.slot {
+  grid-area: port;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+
+.slot-button {
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.slot-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* A port that can be dragged to patch, and the same square as a
+   drop target while another port is being dragged onto it. */
+.patch {
+  cursor: grab;
+  touch-action: none;
+}
+
+.patch[data-dragging] {
+  cursor: grabbing;
+  opacity: 70%;
+}
+
+/* The jack: a real port at a tap-sized target, smaller in the compact form.
+   Drawn as an RJ45 opening — squared shoulders, a clip notch cut into its
+   foot — with its number in the opening; the state color is its housing. */
+.port {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--port-size);
+  height: var(--port-size);
+  border: 2px solid var(--color-border);
+  border-radius: 0.3rem 0.3rem 0.2rem 0.2rem;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.port::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 0.7rem;
+  height: 0.25rem;
+  border-radius: 2px 2px 0 0;
+  background: currentcolor;
+  opacity: 55%;
+  transform: translateX(-50%);
+}
+
+.compact .port {
+  font-size: 0.7rem;
+}
+
+.compact .port::after {
+  width: 0.5rem;
+  height: 0.2rem;
+}
+
+/* The square a patch drag is hovering, ringed as the drop target. */
+.patch[data-over] .port {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px var(--color-focus);
+}
+
+.linked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.half {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+/* A run punched down with no link yet: outlined, not filled. */
+.landed {
+  border-style: dashed;
+  border-color: var(--color-accent-strong);
+  color: var(--color-accent-strong);
+}
+
+/* Color by connection state, drawing from the shared key's
+   --port-fill/--port-on (set by the port-state class on the same element).
+   Complete and incomplete are filled; a landed run and a free port outlined. */
+.a6 {
+  border-width: 2px;
+}
+
+.a6.fill {
+  border-color: var(--port-fill);
+  background: var(--port-fill);
+  color: var(--port-on);
+}
+
+.a6.outline {
+  border-color: var(--port-fill);
+  background: var(--color-surface);
+
+  /* The number reads in --port-on (a text-contrast color), not the fill: the
+   * gray free-port fill clears the 3:1 bar for a border but not the 4.5:1 text
+   * bar, so its label uses the muted text color instead. */
+  color: var(--port-on);
+}
+
+.a6.dashed {
+  border-style: dashed;
+}
+
+/* Link speed and PoE shown beneath the port, printed on the bezel. */
+.meta {
+  grid-area: meta;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--device-text-muted);
+  font-size: 0.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.poe {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+}
+
+/* A port switched off: dimmed, whatever else holds it. */
+.disabled {
+  opacity: 45%;
+}
+
+/* A port picked into the bulk-edit range, ringed in the focus
+   color so it reads as chosen over whatever state color it already carries. */
+.selected {
+  box-shadow: 0 0 0 2px var(--color-focus);
+}
+
+/* The far end beside a port, printed on the bezel. */
+.chip {
+  grid-area: chip;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: min(6rem, 100%);
+  color: var(--device-text-muted);
+  font-size: 0.7rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* A far end that opens its device fills its line, 24px tall and never
+   narrower: the words alone were a 17px target (WCAG 2.5.8). */
+.chip-link {
+  align-self: stretch;
+  min-width: 24px;
+}
+
+.chip-link:hover,
+.chip-link:focus-visible {
+  color: var(--device-text);
+  text-decoration: underline;
+}
+
+.chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The fallback legend's layout is the shared one in port-state.module.css;
+   only the swatch (.key) differs here (outlined, no state fill). */
+.key {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--color-border);
+  border-radius: 0.2rem;
+}

@@ -1,0 +1,215 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-family);
+  font-size: 100%;
+  line-height: var(--line-height);
+  text-size-adjust: 100%;
+}
+
+/* A desktop reads a step smaller (15px), the density the competitors' pages
+   are set at, and every rem-sized thing follows. Media queries keep the 16px
+   rem the browser starts from, so no breakpoint moves. */
+@media (pointer: fine) and (width >= 64rem) {
+  html {
+    font-size: 93.75%;
+  }
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+/* The page heading: every page's title (PageHeader) and every node's name
+   (EntityHeader), one size. */
+h1 {
+  font-size: var(--font-size-2xl);
+}
+
+h2 {
+  font-size: var(--font-size-xl);
+}
+
+h3 {
+  font-size: var(--font-size-lg);
+}
+
+p {
+  margin: 0;
+}
+
+/* An icon (components/Icon.tsx) keeps the size it was drawn at in a flex row:
+   beside a long sentence it was squeezed to a sliver, most visibly in
+   the empty states. No specificity, so a component that means an icon to
+   stretch can still say so. */
+:where(svg[data-icon]) {
+  flex: none;
+}
+
+a {
+  color: var(--color-accent);
+  text-underline-offset: 0.15em;
+}
+
+/* Code in running text (an example ID, a header): the mono face at nearly
+   the words' size. Left to the browser, a bare <code> took its default
+   monospace at 13px, a clear step smaller than the sentence around it (the
+   naming page's "Example: SW01"). No specificity: a component's own code
+   style wins; code in a block (pre) keeps the block's size. */
+:where(:not(pre) > code, kbd, samp) {
+  font-family: var(--font-family-mono);
+  font-size: 0.92em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/*
+ * The one checkbox. The browser's own box in the dark theme was filled gray
+ * whether or not it could be checked, so a box that could be checked looked like
+ * one that could not. Drawn here, an empty box is the card's ground inside an
+ * edge in the muted text color (over 3:1 against it in both themes); a checked
+ * one is filled with the accent, or the tone a component gives --tick-fill (a
+ * checklist's done steps are green), carrying the check in the color that reads
+ * on it; and one that cannot be checked is faded. No specificity, so a
+ * component's own size and spacing win; forced colors keep the system's box.
+ */
+:where(input[type='checkbox']) {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  border: 2px solid var(--color-text-muted);
+  border-radius: 0.3rem;
+  background: var(--color-surface) center / 85% no-repeat;
+  vertical-align: middle;
+  cursor: pointer;
+  appearance: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+:where(input[type='checkbox']:enabled:hover) {
+  border-color: var(--tick-fill, var(--color-accent));
+}
+
+:where(input[type='checkbox']:checked) {
+  border-color: var(--tick-fill, var(--color-accent));
+  background-color: var(--tick-fill, var(--color-accent));
+  background-image: var(--tick-mark);
+}
+
+:where(input[type='checkbox']:indeterminate) {
+  border-color: var(--tick-fill, var(--color-accent));
+  background-color: var(--tick-fill, var(--color-accent));
+  background-image: var(--tick-part);
+}
+
+:where(input[type='checkbox']:disabled) {
+  cursor: default;
+  opacity: 45%;
+}
+
+@media (forced-colors: active) {
+  :where(input[type='checkbox']) {
+    appearance: auto;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* The one disclosure: a chevron, then the words, which open what is folded
+   under them. The browser's own triangle came in its size and color, and each
+   page colored the words its own way. */
+:where(summary) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  min-height: var(--control-h-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+:where(summary)::-webkit-details-marker {
+  display: none;
+}
+
+:where(summary)::before {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-inline: 0.15rem 0.1rem;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform var(--duration-fast) var(--ease-out);
+  content: '';
+}
+
+:where(details[open] > summary)::before {
+  transform: rotate(45deg);
+}
+
+:where(summary:hover) {
+  color: var(--color-text);
+}
+
+/* While a page opens (hooks/use-opening.ts), what follows a part still loading
+   is not shown until that part has landed: drawn first, it was pushed down the
+   page under the finger reaching for it. Its room is kept, and what stands
+   beside the loading part, not under it, shows at once (PageLayout). No
+   specificity, so that those rules win. */
+:where([data-opening] :is([data-landing], :has([data-landing])) ~ *),
+:where([data-opening]:has([data-landing]) ~ *) {
+  visibility: hidden;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    scroll-behavior: auto;
+  }
+}

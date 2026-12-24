@@ -1,0 +1,169 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The device palette above the rack: a box that finds
+   a type or preset by name, then every chip in a grid of equal cells, the
+   saved presets first because they are what a technician reaches for, then
+   every bare type. Each group is held to a few whole rows, the last cell
+   saying how many more it holds, so the palette stands
+   about the same height on a phone and at 3440 px and never towers over a
+   small rack, and every chip shows its whole name. It was one strip that
+   scrolled sideways with each name cut at 8rem (and, wrapped, stood six rows
+   tall), then a box that scrolled, cutting a row in half with nothing to say
+   more were below it. */
+.palette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* The find box's row: the shared toolbar, its own margin given to the gap. */
+.palette > .head {
+  margin: 0;
+}
+
+/* The groups, one under the other. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* A group: its word across the top, then its chips in equal cells, as many
+   across as fit at a width that holds the longest type's name. */
+.group {
+  --cell: 9.5rem;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cell)), 1fr));
+  gap: var(--space-1);
+}
+
+/* A preset is named for its model ("48-port PoE switch — Contoso XS-48"), so
+   its cell is two type cells and the gap between: the name fits on a line,
+   and the presets' edges fall on the types' column lines below. */
+.presets {
+  --cell: calc(2 * 9.5rem + var(--space-1));
+}
+
+/* The group's word, across the top of its cells. */
+.group-label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-end;
+  min-height: 1.25rem;
+  padding: 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+/* How many the group holds, how many of them show ("7 of 41"), or how many
+   the find box left. */
+.group-count {
+  margin-inline-start: var(--space-1);
+  font-weight: 400;
+  text-transform: none;
+}
+
+/* A drag chip: an icon beside its whole name, the small control height, the
+   control radius; dragged into the elevation or pressed to add at the
+   bottom. A vertical swipe scrolls the page (a phone has no wheel); a drag
+   that starts sideways, or any mouse drag, takes the chip. */
+.tool {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  line-height: 1.2;
+  text-align: start;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.tool > :first-child {
+  flex: none;
+}
+
+.tool:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.tool:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.tool[data-dragging] {
+  box-shadow: var(--shadow-md);
+  cursor: grabbing;
+  opacity: 80%;
+}
+
+/* The whole name: a type's always fits its cell on one line; a long preset
+   name takes a second, and past that its tooltip names it. */
+.label {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The last cell of a group held to its rows: how many more there are, and
+   the way to them (then the way back). A chip's size and corners, so the row
+   stays whole, but dashed and in the accent, so it never reads as one more
+   type to drag in. */
+.more {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  padding: 2px var(--space-2);
+  border: 1px dashed var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-accent-strong);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.more:hover {
+  border-style: solid;
+  background: var(--color-accent-soft);
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.none {
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

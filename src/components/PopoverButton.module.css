@@ -1,0 +1,109 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* On a phone the panel hangs under the whole row the button sits in, as wide
+   as the row, so it never runs off an edge whichever place in the row the
+   button landed in: the toolbar or heading is its positioned ancestor. From
+   40rem it hangs from the button itself. */
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline: 0;
+  z-index: 20;
+  gap: var(--space-2);
+  max-height: min(26rem, 70vh);
+  overflow-y: auto;
+  padding: var(--space-3);
+}
+
+/* Where a phone's toolbar stretches its controls over the row, the button
+   fills the place it is given. */
+.root > button {
+  width: 100%;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+/* How many of the choices are on: the accent's pill, so a narrowed list says so. */
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A choice: a row that answers to the pointer over its whole width. */
+.choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.choice:hover {
+  background: var(--color-surface-2);
+}
+
+.choice[aria-current] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+/* A phone's row holds three or four of these: the glyph before the word goes,
+   the arrow that says it opens stays. */
+@media (width < 40rem) {
+  .root > button {
+    padding-inline: var(--space-2);
+  }
+
+  .root > button > svg:first-child {
+    display: none;
+  }
+}
+
+@media (width >= 40rem) {
+  .root {
+    position: relative;
+  }
+
+  .panel {
+    inset-inline-end: auto;
+    width: max-content;
+    min-width: 13rem;
+    max-width: 22rem;
+  }
+
+  .root[data-end] > .panel,
+  .panel[data-flipped] {
+    inset-inline: auto 0;
+  }
+
+  .root[data-end] > .panel[data-flipped] {
+    inset-inline: 0 auto;
+  }
+}

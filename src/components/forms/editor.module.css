@@ -1,0 +1,72 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Layout shared by the row editors (extras, ports, WANs) and the grouped
+   fieldsets of the item and credentials forms; inputs and errors reuse the
+   form field styles. */
+
+/* The one grouped fieldset. The sheet or the panel a form stands in is already
+   the box, so a group is its name on a rule across the form rather than a
+   second box inside the first: that box's border and padding took a column's
+   width off every field in it, and set those fields in from the ones above.
+   A fieldset's minimum width is its widest content by default, so a long
+   option could push it past its column; it shrinks with the column instead. */
+.group {
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) 0 0;
+  border: 0 solid var(--color-border);
+  border-block-start-width: 1px;
+}
+
+/* The name starts where the fields' labels do, and the rule runs on after it. */
+.legend {
+  padding: 0 var(--space-2) 0 0;
+  font-weight: 600;
+}
+
+/* One of a list of its kind — a type's field, a template's step — is a card,
+   so where one ends and the next begins is plain. */
+.card {
+  padding: var(--space-3);
+  border-width: 1px;
+  border-radius: var(--radius-md);
+}
+
+.card > .legend {
+  padding: 0 var(--space-1);
+}
+
+/* A group of checkboxes — the sections a report includes — in as many even
+   columns as the width holds, so the boxes line up down the page instead of
+   running on as a paragraph. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  column-gap: var(--space-4);
+}
+
+/* What is said about the group as a whole — the error a webhook's events
+   carry when none is checked — runs under every column, not in one. */
+.choices > p {
+  grid-column: 1 / -1;
+}
+
+.wrapper {
+  margin-block-end: var(--space-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: var(--space-1);
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

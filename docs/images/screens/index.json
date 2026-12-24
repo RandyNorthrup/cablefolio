@@ -1,0 +1,326 @@
+{
+  "shots": [
+    {
+      "file": "dashboard.png",
+      "page": "Dashboard",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The dashboard: every client, what needs attention, and where the work is."
+    },
+    {
+      "file": "dashboard-dark.png",
+      "page": "Dashboard",
+      "theme": "dark",
+      "width": 1440,
+      "caption": "The dashboard: every client, what needs attention, and where the work is."
+    },
+    {
+      "file": "client.png",
+      "page": "Client",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A client: its properties, contacts, tags, and notes, with the rest a click away."
+    },
+    {
+      "file": "property.png",
+      "page": "Property",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A property: how to get in, what is there, its rooms, and the row of links to its other parts."
+    },
+    {
+      "file": "floor-plan.png",
+      "page": "Property — floor plan",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The floor plan editor: rooms outlined, devices pinned, runs drawn between them."
+    },
+    {
+      "file": "room.png",
+      "page": "Room",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A room: the devices in it and the cable runs that end there."
+    },
+    {
+      "file": "rack-front.png",
+      "page": "Rack",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A 42U cabinet as an elevation, front face: every device at one 19-inch width."
+    },
+    {
+      "file": "rack-back.png",
+      "page": "Rack",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The same cabinet from the back: the PDUs and full-depth gear."
+    },
+    {
+      "file": "rack-front-dark.png",
+      "page": "Rack",
+      "theme": "dark",
+      "width": 1440,
+      "caption": "A 42U cabinet as an elevation, front face: every device at one 19-inch width."
+    },
+    {
+      "file": "device.png",
+      "page": "Device",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A device: what it is, its credentials, its warranty, and its notes."
+    },
+    {
+      "file": "ports-faceplate.png",
+      "page": "Ports",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A 48-port switch faceplate: labels, VLANs, PoE, and what each port reaches."
+    },
+    {
+      "file": "ports-faceplate-dark.png",
+      "page": "Ports",
+      "theme": "dark",
+      "width": 1440,
+      "caption": "A 48-port switch faceplate: labels, VLANs, PoE, and what each port reaches."
+    },
+    {
+      "file": "topology.png",
+      "page": "Topology",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A saved topology view: the studio’s network drawn as it is cabled."
+    },
+    {
+      "file": "topology-wiring.png",
+      "page": "Topology",
+      "theme": "dark",
+      "width": 1440,
+      "caption": "The wiring view: every run colored by its cable type."
+    },
+    {
+      "file": "cable-run.png",
+      "page": "Cable run",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A cable run with its certifier readings, including the one that failed."
+    },
+    {
+      "file": "vlan.png",
+      "page": "VLAN",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A VLAN: its subnet, DHCP range, and the addresses in use on it."
+    },
+    {
+      "file": "photos.png",
+      "page": "Photo timeline",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The property’s photo timeline, by day, with tags such as before and after."
+    },
+    {
+      "file": "report.png",
+      "page": "Report",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The handover report, as HTML: score, contacts, networks, and counts; it also exports to PDF and Word."
+    },
+    {
+      "file": "labels.png",
+      "page": "Labels",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Printable labels for every rack, device, and run, with QR codes."
+    },
+    {
+      "file": "command-palette.png",
+      "page": "Command palette",
+      "theme": "dark",
+      "width": 1440,
+      "caption": "Search everything from the command palette (Ctrl+K), each device by its type’s icon."
+    },
+    {
+      "file": "attention.png",
+      "page": "Attention",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Needs attention: failed tests, warranties running out, open requests."
+    },
+    {
+      "file": "resources.png",
+      "page": "Resources",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Every device across every client, as one sortable table."
+    },
+    {
+      "file": "offline.png",
+      "page": "Offline",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Properties kept on the phone for a site with no signal."
+    },
+    {
+      "file": "security.png",
+      "page": "Security",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Account security: where you are signed in, and your second sign-in step."
+    },
+    {
+      "file": "users.png",
+      "page": "Users",
+      "theme": "light",
+      "width": 1440,
+      "caption": "People: staff accounts and client-portal sign-ins."
+    },
+    {
+      "file": "imports.png",
+      "page": "Imports",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Imports: passwords, an IT Glue export, or a Hudu export, and every import so far with where its rows stand."
+    },
+    {
+      "file": "import-review.png",
+      "page": "Import review",
+      "theme": "light",
+      "width": 1440,
+      "caption": "An import’s review: new devices waiting to be verified, a change proposed field by field, and a skipped row with its reason."
+    },
+    {
+      "file": "imported-device.png",
+      "page": "Device",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A device an import made: until someone verifies it, its page names the import it came from."
+    },
+    {
+      "file": "vault-imported.png",
+      "page": "Client",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Imported vault entries, each marked until its import is reviewed."
+    },
+    {
+      "file": "import-passwords.png",
+      "page": "Import passwords",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A password export read in the browser: every login listed, its password and one-time code never shown."
+    },
+    {
+      "file": "backups.png",
+      "page": "Backups",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Backups: each destination in your own bucket, with its hour, how many it keeps, and how its newest run went."
+    },
+    {
+      "file": "backups-add.png",
+      "page": "Backups",
+      "theme": "light",
+      "width": 1440,
+      "caption": "Adding a backup destination: the bucket, its key, the passphrase, and the hour."
+    },
+    {
+      "file": "template-gallery.png",
+      "page": "Template gallery",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The template gallery: the sample client, property templates, device sets, checklists, and work orders."
+    },
+    {
+      "file": "property-from-template.png",
+      "page": "Client",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A new property from a template: the line under it says what it makes."
+    },
+    {
+      "file": "digest.png",
+      "page": "Profile",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The expiry digest on your profile: weekly or monthly, read from recorded dates."
+    },
+    {
+      "file": "connect-ai-client.png",
+      "page": "API tokens",
+      "theme": "dark",
+      "width": 1440,
+      "caption": "Connect an AI client: the MCP server’s address and the setup for Claude, Claude Code, and other clients."
+    },
+    {
+      "file": "checklist.png",
+      "page": "Checklist",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A commissioning checklist: who checked each step and when."
+    },
+    {
+      "file": "work-order.png",
+      "page": "Work order",
+      "theme": "light",
+      "width": 1440,
+      "caption": "A work order: its tasks, the materials to bring, and the customer’s sign-off."
+    },
+    {
+      "file": "audit-walk.png",
+      "page": "Audit walk",
+      "theme": "light",
+      "width": 1440,
+      "caption": "An audit walk under way: what is still to be seen, room by room."
+    },
+    {
+      "file": "power.png",
+      "page": "Device — connections",
+      "theme": "light",
+      "width": 1440,
+      "caption": "What a UPS feeds: its load, and the device on each outlet."
+    },
+    {
+      "file": "portal.png",
+      "page": "Client portal",
+      "theme": "light",
+      "width": 1440,
+      "caption": "The client portal: what a client sees of its own sites."
+    },
+    {
+      "file": "phone-dashboard.png",
+      "page": "Dashboard",
+      "theme": "light",
+      "width": 393,
+      "caption": "The dashboard: every client, what needs attention, and where the work is."
+    },
+    {
+      "file": "phone-property.png",
+      "page": "Property",
+      "theme": "light",
+      "width": 393,
+      "caption": "A property on a phone."
+    },
+    {
+      "file": "phone-rack.png",
+      "page": "Rack",
+      "theme": "dark",
+      "width": 393,
+      "caption": "The rack elevation on a phone."
+    },
+    {
+      "file": "phone-device.png",
+      "page": "Device",
+      "theme": "light",
+      "width": 393,
+      "caption": "A device on a phone, as a technician reads it on site."
+    },
+    {
+      "file": "phone-cable-run.png",
+      "page": "Cable run",
+      "theme": "dark",
+      "width": 393,
+      "caption": "A cable run and its readings on a phone."
+    }
+  ]
+}

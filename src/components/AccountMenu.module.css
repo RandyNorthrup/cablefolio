@@ -1,0 +1,172 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.root {
+  position: relative;
+}
+
+/* The picture, the name once there is room, and a caret saying it opens. */
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.trigger:hover,
+.trigger[aria-expanded='true'] {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.trigger:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* On a phone only the picture shows; the name joins it on a wider screen. */
+.name,
+.lead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.caret {
+  display: none;
+  flex: none;
+}
+
+@media (width >= 40rem) {
+  .name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .caret {
+    display: block;
+  }
+}
+
+/*
+ * Hangs from the sticky header at its right edge, like the Settings popover
+ * did; never taller than the screen below the bar, and scrolls itself rather
+ * than the page behind it.
+ */
+.panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 11;
+  min-width: 15rem;
+  max-height: calc(100dvh - 3.5rem - var(--space-2));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.who-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.who-name {
+  font-weight: 600;
+}
+
+.who-username {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Each choice is a full-width row at the touch height. */
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--color-surface-2);
+}
+
+.item:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+
+.item:disabled {
+  color: var(--color-text-muted);
+  cursor: progress;
+}
+
+.item-icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* The switcher: the organizations, the current one checked,
+   between the person and their profile, set off as its own group. */
+.organizations {
+  margin-block-end: var(--space-2);
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.group-label {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.item[aria-current='true'] {
+  font-weight: 600;
+}
+
+/* Why the switch waits: queued changes would be lost with the copy. */
+.wait {
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

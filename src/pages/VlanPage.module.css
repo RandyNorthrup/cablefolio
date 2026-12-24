@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.where {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The device type beside a device's name in the ports list. */
+.type {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

@@ -1,0 +1,50 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The Power section of an item page: where the device draws its power, and
+   the outlet table of a UPS, PDU, or power strip. */
+
+.line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A source's load: the figure in words, then the gauge the dashboard draws. */
+.load {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+/* What feeds the device, with the way to unplug it at the line's end. */
+.fed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+/* The box and the table itself are surfaces.module.css; only the space
+   above the box and the column widths are this table's own. */
+.scroll {
+  margin-block-start: var(--space-3);
+}
+
+.number {
+  width: 4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  width: 1%;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--color-text-muted);
+}

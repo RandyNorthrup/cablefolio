@@ -1,0 +1,251 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * Design tokens. Three theme states: no data-theme (follow the system),
+ * data-theme="light", and data-theme="dark". Each color token holds both
+ * palettes through light-dark(); which one applies follows color-scheme, so a
+ * forced theme is a one-line override instead of a second palette.
+ * Every text/surface pair meets WCAG 2.2 AA (text ≥ 4.5:1, controls ≥ 3:1).
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* spacing scale (4px base) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  /* type */
+  --font-family:
+    -apple-system, 'Segoe UI Variable', 'Segoe UI', system-ui, roboto, 'Helvetica Neue', arial,
+    sans-serif;
+  --font-family-mono: ui-monospace, 'SF Mono', menlo, consolas, monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.375rem;
+  --font-size-2xl: 1.75rem;
+  --line-height: 1.5;
+
+  /* touch targets (WCAG 2.5.8 / brief: 44px) */
+  --tap-target: 2.75rem;
+
+  /* Control heights. A control — a button, a field, a chip, a row that
+     is tapped — is the tap target on a touch screen, and a denser 36px where a
+     pointer is fine and the screen is wide, which is what Hudu, UniFi, and
+     Patchdocs draw on a desktop. Three steps: the control itself, the small
+     one for toolbars and table rows, and the smallest for chips and steppers.
+     Everything that used to say --tap-target for its height says one of these
+     now; --tap-target stays the touch constant for what must stay 44px. */
+  --control-h: var(--tap-target);
+  --control-h-sm: 2.5rem;
+  --control-h-xs: 2rem;
+
+  /* A table's row, tall enough for the small control in it. */
+  --row-h: calc(var(--control-h-sm) + 2 * var(--space-1));
+
+  /* A control's text: the page's size on a phone (an iOS field under 16px
+     zooms the page when it is focused), the small size on a desktop. */
+  --control-font: var(--font-size-md);
+  --control-pad-x: var(--space-3);
+
+  /* radii */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-full: 999px;
+
+  /* elevation */
+  --shadow-sm: 0 1px 2px light-dark(rgb(16 24 40 / 5%), rgb(0 0 0 / 30%));
+  --shadow-md:
+    0 4px 12px light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 50%)),
+    0 1px 3px light-dark(rgb(16 24 40 / 6%), rgb(0 0 0 / 40%));
+  --shadow-lg:
+    0 20px 40px light-dark(rgb(16 24 40 / 18%), rgb(0 0 0 / 60%)),
+    0 2px 6px light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 40%));
+
+  /* motion */
+  --duration-fast: 120ms;
+  --duration-normal: 220ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* palette: light value, dark value. The active scheme is chosen by
+     color-scheme below: the system preference by default, or the forced
+     theme stamped on the root element by the theme control. */
+  --color-bg: light-dark(#f6f7f9, #0b1016);
+  --color-surface: light-dark(#fff, #151c26);
+  --color-surface-2: light-dark(#f1f4f8, #1e2733);
+  --color-text: light-dark(#101828, #e8ecf2);
+  --color-text-muted: light-dark(#566174, #9ba6b6);
+  --color-border: light-dark(#e3e7ee, #29333f);
+  --color-border-strong: light-dark(#ccd3dd, #3c4756);
+  --color-accent: light-dark(#2457d6, #8ab4ff);
+  --color-accent-strong: light-dark(#1d47b3, #a7c6ff);
+  --color-accent-contrast: light-dark(#fff, #0b1016);
+  --color-accent-soft: light-dark(#ebf1fd, #172640);
+  --color-danger: light-dark(#c62828, #ff8a80);
+  --color-danger-soft: light-dark(#fdecec, #3a1d1d);
+  --color-danger-contrast: light-dark(#fff, #0b1016);
+  --color-success: light-dark(#1b7f3b, #6fd48f);
+  --color-success-soft: light-dark(#e6f4ea, #10291a);
+
+  /* An amber for something that needs a look but is not a fault: a tester's
+     marginal reading, a link being pulled out. Two stylesheets asked for this
+     token before it existed and fell back to a literal that never followed the
+     dark theme; it is the amber the port and capacity keys already use. */
+  --color-warning: light-dark(#b7791a, #f4b95a);
+  --color-warning-soft: light-dark(#fdf3e3, #33260c);
+  --color-focus: light-dark(#2457d6, #8ab4ff);
+
+  /* status tones: the five weights a state can carry when it is
+     not on a scale of its own. A state with a scale — how full a thing is, a
+     port's connection — names that scale's token instead, so the tones never
+     flatten a five-step ramp into three. Aliases, so there is still one place
+     each color is written down. */
+  --status-neutral: var(--color-text-muted);
+  --status-info: var(--color-accent);
+  --status-good: var(--color-success);
+  --status-warn: var(--color-warning);
+  --status-bad: var(--color-danger);
+
+  /* port connection state: one color key shared by the rack
+     drawing, the ports screen, and the item page. Complete is a solid green,
+     incomplete an amber warning, a landed run the accent blue, a free port
+     the neutral gray. Each meets AA against its surface in both themes. */
+  --port-complete: light-dark(#1b7f3b, #6fd48f);
+  --port-complete-contrast: light-dark(#fff, #06210f);
+  --port-incomplete: light-dark(#b7791a, #f4b95a);
+  --port-incomplete-contrast: light-dark(#fff, #241500);
+  --port-landed: light-dark(#2457d6, #8ab4ff);
+  --port-none: light-dark(#8a94a6, #6b7686);
+
+  /* capacity bands: one key for every "how full is it" figure —
+     a room's devices or ports, a rack's units, a switch's PoE budget — so a
+     full rack and a full panel are the same color wherever they are drawn.
+     The scale runs cool to hot; "over" is the danger red, because a thing past
+     its rated capacity is a fault rather than a busy state. Each meets AA
+     against its surface in both themes. */
+  --capacity-empty: light-dark(#8a94a6, #6b7686);
+  --capacity-light: light-dark(#1b7f3b, #6fd48f);
+  --capacity-busy: light-dark(#b7791a, #f4b95a);
+  --capacity-full: light-dark(#c2560f, #ffa366);
+  --capacity-over: light-dark(#c62828, #ff8a80);
+
+  /* A sunken track a figure is drawn over: the address grid of a subnet, a
+     pathway's fill bar. Two stylesheets asked for it before it existed. */
+
+  /* The rack drawn as a rack: a cabinet's dark interior between two
+     rails punched with mounting holes, and every device a charcoal chassis
+     with its ports on it, the way NetBox's and Patchdocs's elevations and the
+     product photographs read. The metal is the same in both themes — a rack
+     is not white in a light room — so these are one value each, and the words
+     on a chassis are always light. */
+  --rack-interior: #14181e;
+  --rack-rail: #3d434c;
+  --rack-rail-edge: #596170;
+  --rack-hole: #0b0e12;
+  --device-bezel: #2b3038;
+  --device-bezel-edge: #4a515c;
+  --device-bezel-sheen: rgb(255 255 255 / 6%);
+  --device-text: #eef1f5;
+  --device-text-muted: #aab3c0;
+  --device-opening: rgb(0 0 0 / 55%);
+  --device-led-off: #4a515c;
+  --device-led-on: #6fd48f;
+
+  /* The topology map's own chrome. `shared/topology.ts` writes
+     these names into the SVG with the light value as the fallback, so the map
+     inlined in the page follows the theme while the SVG and PNG a person
+     downloads — which carry no stylesheet — keep the light drawing. Only the
+     chrome is themed: a link's color means "fiber" or "HDMI" and has to mean
+     it in both, so those stay the mid-tones the shared tables hold. The
+     ground is the card's own surface, so the drawing sits in its
+     frame without a second, darker panel inside it in the dark theme. The
+     dark steps mirror the light ones: a room's box a shade off the ground
+     (the second surface; one point lighter than the ground could not be
+     told from it), and a device's tile a shade lighter again, so a device
+     stands up in its room as it does on the light ground. */
+  --map-bg: var(--color-surface);
+  --map-node-fill: light-dark(#f6f8fa, #263040);
+  --map-node-stroke: light-dark(#d0d7de, #3c4756);
+  --map-text: light-dark(#1f2328, #e8ecf2);
+  --map-muted: light-dark(#57606a, #9ba6b6);
+  --map-group-fill: light-dark(#f2f4f7, #1f2834);
+  --map-group-stroke: light-dark(#8c96a0, #4c5668);
+  --map-group-child-stroke: light-dark(#b0b8c1, #3c4756);
+
+  /* chart series: the accent first, then hues that stay apart from it and
+     from each other on both grounds; the last is the "everything else" gray. */
+  --chart-1: light-dark(#2457d6, #8ab4ff);
+  --chart-2: light-dark(#0e8a8c, #5fd3d5);
+  --chart-3: light-dark(#d9861a, #f4b95a);
+  --chart-4: light-dark(#7a4ee8, #b9a4ff);
+  --chart-5: light-dark(#d13a6e, #ff8fb8);
+  --chart-6: light-dark(#4f8a10, #a4dd5c);
+  --chart-rest: light-dark(#8a94a6, #6b7686);
+  --chart-track: light-dark(#e6eaf0, #263140);
+
+  /* The one select chevron: the icon set's chevron-down, stroked in
+     --color-text-muted. A picture cannot go through light-dark(), so the
+     dark stroke is a second token, swapped in below wherever the dark
+     palette applies (the system's, or the forced theme). */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23566174' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-chevron-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ba6b6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* The checkbox's marks (base.css): the icon set's check, and a bar for a
+     box that is partly checked, drawn in --color-accent-contrast over the
+     filled box. A picture again, so the dark mark is a second token. */
+  --tick-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --tick-mark-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1016' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --tick-part: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  --tick-part-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b1016' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --select-chevron: var(--select-chevron-dark);
+    --tick-mark: var(--tick-mark-dark);
+    --tick-part: var(--tick-part-dark);
+  }
+}
+
+/* A desktop with a mouse: the denser controls. `pointer: fine` alone would
+   catch a phone with a stylus, so the width is asked for as well. */
+@media (pointer: fine) and (width >= 48rem) {
+  :root {
+    --control-h: 2.25rem;
+    --control-h-sm: 2rem;
+    --control-h-xs: 1.75rem;
+    --control-font: var(--font-size-sm);
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --select-chevron: var(--select-chevron-dark);
+  --tick-mark: var(--tick-mark-dark);
+  --tick-part: var(--tick-part-dark);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-border: currentcolor;
+    --color-border-strong: currentcolor;
+    --color-text-muted: var(--color-text);
+  }
+}

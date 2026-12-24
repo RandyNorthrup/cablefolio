@@ -1,0 +1,95 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The look of the box and the table is surfaces.module.css; only what is
+   this table's own is here. (The box keeps a hidden header label inside it
+   rather than widening the page: surfaces' scroll box is positioned.) */
+
+.number {
+  width: 3.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Fourteen fields a row: each the small height and as wide as what it holds. */
+.table :is(th, td) {
+  padding-inline: var(--space-1);
+}
+
+.table :is(th, td):first-child {
+  padding-inline-start: var(--space-4);
+}
+
+.cell {
+  width: 100%;
+  min-width: 5.5rem;
+  min-height: var(--control-h-sm);
+  padding-inline-start: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.words {
+  min-width: 11rem;
+}
+
+/* A wattage is a few digits; the cell need not be as wide as a label. */
+.watts {
+  min-width: 3.5rem;
+}
+
+/* A port's module: its standard on the button, the rest in its title and sheet. */
+.module {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The tag, and beside it what the property's VLAN table calls it. */
+.vlan {
+  white-space: nowrap;
+}
+
+.vlan .cell {
+  width: 5.5rem;
+}
+
+.vlan-name {
+  display: inline-block;
+  max-width: 7rem;
+  margin-inline-start: var(--space-2);
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.holder {
+  display: block;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.none {
+  color: var(--color-text-muted);
+}
+
+.center {
+  text-align: center;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.actions button + button {
+  margin-inline-start: var(--space-1);
+}

@@ -1,0 +1,127 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The template layout editor, on a readable page. */
+
+.faces {
+  display: grid;
+  gap: var(--space-6);
+  margin-block-start: var(--space-4);
+}
+
+@media (width >= 60rem) {
+  .faces {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* A face: its heading and port count, its groups and lines, then what can be
+   added to it. Each part keeps its own width; nothing stretches a button
+   across the column. */
+.face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.face-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.face-head > p {
+  margin: 0;
+}
+
+.face-title {
+  font-size: var(--font-size-lg);
+}
+
+/* A port group is the shared grouped box (editor.module.css .group) laid out
+   as a column; the face's gap spaces the groups, so the box's own bottom
+   margin goes. */
+.face > .group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  gap: 0 var(--space-3);
+}
+
+@media (width >= 40rem) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* A group's Remove is a button at the start of its row, not a bar. */
+.remove {
+  align-self: flex-start;
+}
+
+.preview {
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-1) 0;
+}
+
+.pcell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 1.6rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A text or icon line: the field takes the room, its Remove sits at the end,
+   level with the box (the field's own bottom margin is matched). */
+.rowline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  align-items: flex-end;
+}
+
+.rowline > :first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.rowline > button {
+  flex: none;
+  margin-block-end: var(--space-3);
+}
+
+/* Add port group, Add text field, Add icon: one wrapping row of buttons. */
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-6);
+}

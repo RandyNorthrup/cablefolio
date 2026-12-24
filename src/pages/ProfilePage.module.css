@@ -1,0 +1,52 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The profile form and the password form: the same readable width as every
+   page form, and no spacing of their own. The fields space
+   themselves; a grid gap on top doubled it on the profile alone. */
+.form {
+  max-width: 40rem;
+}
+
+/* The picture's words and buttons sit level with the middle of the picture,
+   not hung from its top edge beside it. */
+.picture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.big {
+  font-size: 1.75rem;
+}
+
+.picture-actions {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--space-2);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Stands between two fields, so it keeps their distance. */
+.email-status {
+  margin-block-end: var(--space-4);
+}
+
+.problem {
+  margin: 0;
+  color: var(--color-danger);
+}

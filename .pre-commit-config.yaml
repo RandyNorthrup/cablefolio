@@ -1,0 +1,72 @@
+# Pre-commit gate. Install once per clone:
+#
+#     python -m pre_commit install
+#     python -m pre_commit run --all-files
+#
+# Hooks under `repo: local` call the project's own node_modules binaries via
+# `node <path>` so they work identically on Windows (no .cmd shim lookup) and
+# Linux. Every hook that stays enabled must pass; nothing here is advisory.
+
+fail_fast: false
+
+repos:
+  # ── universal hygiene ───────────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-json
+        exclude: (tsconfig.*\.json|\.jsonc)$
+      - id: check-yaml
+      - id: detect-private-key
+
+  # ── local: tools installed in this project ──────────────────────────
+  - repo: local
+    hooks:
+      # Secrets in the staged diff. Full history is scanned separately by
+      # `npm run security:secrets` (gitleaks git) and in CI.
+      - id: gitleaks-staged
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+
+      - id: prettier
+        name: prettier
+        entry: node node_modules/prettier/bin/prettier.cjs --write
+        language: system
+        types_or: [javascript, jsx, ts, tsx, css, json, yaml, markdown]
+
+      - id: eslint
+        name: eslint (strict, type-checked)
+        entry: node node_modules/eslint/bin/eslint.js --max-warnings=0
+        language: system
+        types_or: [javascript, ts, tsx]
+
+      - id: stylelint
+        name: stylelint (strict)
+        entry: node node_modules/stylelint/bin/stylelint.mjs --max-warnings=0
+        language: system
+        types: [css]
+
+      - id: typecheck
+        name: tsc -b
+        entry: node node_modules/typescript/bin/tsc -b
+        language: system
+        pass_filenames: false
+        types_or: [ts, tsx]
+
+      - id: knip
+        name: knip (unused files/exports/deps)
+        entry: node node_modules/knip/bin/knip.js --treat-config-hints-as-errors
+        language: system
+        pass_filenames: false
+        files: ^(package\.json|src/.*|worker/.*|shared/.*|test/.*|e2e/.*|scripts/.*)$

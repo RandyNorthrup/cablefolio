@@ -1,0 +1,71 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* How full it is: a bar of one width on every row, and the figure beside it. */
+.fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-block-start: var(--space-1);
+}
+
+/* On the bar's own line, so without the room a line of facts keeps under a name. */
+.fill > p {
+  margin-block: 0;
+}
+
+/* The fill bar: a track with a filled portion. The words beside it carry the
+   figure, so the bar is decoration and the meaning never rests on color. */
+.meter {
+  width: 12rem;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+.meter-fill {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.meter-fill[data-over='true'] {
+  background: var(--capacity-over);
+}
+
+.over {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+/* The runs threaded through it, as many abreast as the row holds. */
+.runs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0 var(--space-5);
+  margin: var(--space-1) 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.runs > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-h-sm);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.runs > li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.add-run {
+  margin: var(--space-2) 0 0;
+}

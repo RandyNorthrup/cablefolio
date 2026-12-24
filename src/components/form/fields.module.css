@@ -1,0 +1,368 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-size: var(--control-font);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.primary:hover {
+  background: var(--color-accent-strong);
+}
+
+/* Off, it loses its fill as every filled button does (buttons.module.css). */
+.primary:disabled {
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  box-shadow: none;
+  cursor: progress;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-block-end: var(--space-4);
+}
+
+/* A group's own padding is the room under its last field. */
+fieldset > .field:last-child {
+  margin-block-end: 0;
+}
+
+.label {
+  margin-block-end: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* Under the control it explains. Wrapped so a last line never holds one word
+   ("…while it is pulled / out"). */
+.hint {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-wrap: pretty;
+}
+
+/* The one field box: the control height, so a text box is as tall as
+   the button beside it and no taller — 44px under a thumb, 36px under a
+   mouse — with its text vertically centered by the height rather than padded
+   to it. A textarea keeps a vertical padding of its own below. */
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--control-h);
+  padding: 0 var(--control-pad-x);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--control-font);
+  line-height: 1.3;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.input:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border-strong));
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.input[aria-invalid='true']:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-danger-soft);
+}
+
+/* A text field with a camera button beside it (TextField's `scan` prop):
+   the input takes the room, the button sits at its end. */
+.with-scan {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.with-scan .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-block-end: var(--space-2);
+}
+
+/* A stepper is as wide as a number and its two buttons need, not the form's
+   width: stretched across a page, its − and + stood a screen apart. */
+.stepper {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 12rem;
+}
+
+/* The − and + are the button's whole face, so they are drawn a size up: at
+   the button's word size they were specks 7px across in a 34px square. */
+.stepper > button {
+  font-size: var(--font-size-xl);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.stepper .input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.textarea {
+  min-height: 5rem;
+  padding: var(--space-2) var(--control-pad-x);
+  line-height: var(--line-height);
+  resize: vertical;
+}
+
+/* Every select wears the one chevron: the icon set's chevron-down, as a
+   picture the theme swaps through --select-chevron (tokens.css). Two
+   gradient triangles drew it before, and their diagonal seams showed. */
+.select {
+  /* A long option label must never widen the form past the sheet. */
+  overflow: hidden;
+  padding-inline-end: calc(var(--control-pad-x) + 1.5rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  appearance: none;
+  background-image: var(--select-chevron);
+  background-position: right var(--control-pad-x) center;
+  background-size: 1rem 1rem;
+  background-repeat: no-repeat;
+}
+
+/* A box with suggestions (a datalist: a device's make, a VLAN) wears the
+   same chevron. The browser's own arrow, a black triangle shown on hover,
+   was a second kind of arrow in the form; it stays where it was, unseen, and
+   still opens the list. */
+.input[list] {
+  padding-inline-end: calc(var(--control-pad-x) + 1.5rem);
+  background-image: var(--select-chevron);
+  background-position: right var(--control-pad-x) center;
+  background-size: 1rem 1rem;
+  background-repeat: no-repeat;
+}
+
+.input[list]::-webkit-calendar-picker-indicator {
+  opacity: 0%;
+}
+
+/* Forced colors drop background pictures, so the select keeps the
+   system's own arrow there rather than losing its only cue. */
+@media (forced-colors: active) {
+  .select {
+    appearance: auto;
+  }
+}
+
+.error {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+/* Non-blocking advisory notice (duplicate IP, MAC, or serial while typing):
+   tinted surface and amber bar keep body-text contrast above WCAG 2.2 AA in
+   both light and dark themes. */
+.warning {
+  margin-block: var(--space-1) 0;
+  margin-inline: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-inline-start: 3px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+/* A checkbox and its words, a control's height. The box sits level with the
+   words' first line: centered on the whole label, it hung between the two
+   lines of one that wrapped ("Enforce port names…" on a phone). One line is
+   padded to the control's height, so it is still centered on the box. */
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--control-h);
+  margin-block-end: var(--space-1);
+}
+
+.checkbox input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: calc((var(--control-h) - 1.25rem) / 2) 0 0;
+  accent-color: var(--color-accent);
+}
+
+/* A checkbox's words are the size of the text in the boxes beside it: the
+   body size, they stood a step larger than every field on a desktop form. */
+.checkbox label {
+  padding-block: calc((var(--control-h) - 1lh) / 2);
+  font-size: var(--control-font);
+}
+
+/*
+ * Short fields two to a row: a make beside its model, one date beside the next.
+ * Where the form has room for two boxes side by side, any sheet on a desktop or
+ * a wide rack inspector, they pair up; below about 27rem (a phone, a narrow
+ * column) the same fields stack one to a row. The count follows the form's own width, not the window's, so one
+ * form is right wherever it is drawn, and a column is never less than half the
+ * room less a gap, so there are never three.
+ *
+ * Each field's label, box, error, and hint take a row of the pair's own (a
+ * subgrid), so the two stay level whichever of them has a hint or an error, as
+ * on a row form. A checkbox sits level with its partner's box.
+ * Anything else (a list editor, a group of checkboxes, a field with presets
+ * above its stepper) takes the whole row.
+ */
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(13rem, 50% - var(--space-4))), 1fr)
+  );
+  column-gap: var(--space-4);
+}
+
+fieldset > .pairs:last-child {
+  margin-block-end: calc(-1 * var(--space-4));
+}
+
+.pairs > * {
+  grid-column: 1 / -1;
+}
+
+.pairs > :is(.field, .checkbox) {
+  display: grid;
+  grid-row: span 4;
+  grid-column: auto;
+  grid-template-rows: subgrid;
+}
+
+.pairs > .field > .label {
+  grid-row: 1;
+}
+
+.pairs > .field > :is(.input, .with-scan, .stepper) {
+  grid-row: 2;
+  align-self: start;
+}
+
+.pairs > .field > :is(.error, .warning) {
+  grid-row: 3;
+}
+
+.pairs > .field > .hint {
+  grid-row: 4;
+}
+
+.pairs > .field:has(> .presets) {
+  display: flex;
+  grid-row: auto;
+  grid-column: 1 / -1;
+}
+
+.pairs > .checkbox {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+/* The checkbox's row is a box's height, so it stays a thumb's target alone. */
+.pairs > .checkbox > * {
+  grid-row: 2;
+}
+
+.pairs > .checkbox > label {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding-block: 0;
+}
+
+.pairs > .checkbox > input {
+  margin-block-start: 0;
+}
+
+/* On a page the buttons simply follow the fields. */
+.actions {
+  margin-block-start: var(--space-2);
+}
+
+/* A stacked form on a page (a settings page's naming scheme or report
+   branding) is as wide as what is typed into it, not the page; in a
+   sheet the sheet already sets the width. */
+.stack-form {
+  max-width: 40rem;
+}
+
+[data-sheet-body] .stack-form {
+  max-width: none;
+}
+
+/* In a sheet they stay in reach at the bottom while the fields scroll. */
+[data-sheet-body] .actions {
+  position: sticky;
+  bottom: 0;
+  margin: var(--space-2) calc(-1 * var(--space-5)) 0;
+  padding: var(--space-3) var(--space-5);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* One order at every width: the action first, at the
+   start, then Cancel — as the confirm blocks, the unsaved-changes question,
+   and every page's own button row already read. The row used to reverse from
+   40rem, so a sheet's footer flipped between a phone and a desktop, a
+   settings form's Save sat right-aligned beside forms whose Save sat left,
+   and the order on screen stopped matching the order Tab moves through. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+@media (width >= 40rem) {
+  [data-sheet-body] .actions {
+    margin: var(--space-2) calc(-1 * var(--space-6)) 0;
+    padding: var(--space-3) var(--space-6);
+  }
+}

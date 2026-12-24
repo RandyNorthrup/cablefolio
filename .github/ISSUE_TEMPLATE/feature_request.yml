@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+name: Feature request
+description: Something Cablefolio should document, show, or make easier.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: The need
+      description: What you are trying to record or find, and why it matters on site or at handover.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What it could look like
+  - type: textarea
+    id: elsewhere
+    attributes:
+      label: Seen elsewhere
+      description: A product that does this well (Hudu, NetBox, Patchdocs, …), with a link if you have one.
+  - type: markdown
+    attributes:
+      value: >-
+        Cablefolio documents installs. It does not monitor, poll, or discover networks, and it does
+        not quote, invoice, or dispatch, so requests in those areas are
+        [declined](https://github.com/RandyNorthrup/cablefolio/blob/main/GOVERNANCE.md#what-it-will-not-become).

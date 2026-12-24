@@ -1,0 +1,200 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The row holds the hidden crumbs' list when it opens: it is the box the
+   list hangs from, so the trail's own clipping (below) does not cut it off. */
+.nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
+}
+
+.back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.back:hover {
+  background: var(--color-surface-2);
+}
+
+.trail {
+  flex: 1;
+  min-width: 0;
+}
+
+/* One line that never scrolls: the crumbs shrink instead, each to an
+   ellipsis. Shrinking is shared out by weight, and the weights are orders of
+   magnitude apart on purpose — a crumb that gives up even a fraction of a
+   pixel shows its ellipsis, and weights that sum below 1 would hand out only
+   part of the shortfall — so the crumbs in the middle give way first, down
+   to their floor of an ellipsis and a letter; then "Clients"; and the
+   current page only once the rest are spent. */
+.list {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.entry {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 2rem;
+}
+
+.entry:first-child {
+  flex-shrink: 100000;
+  min-width: 1.75rem;
+}
+
+.entry:last-child {
+  flex-shrink: 1;
+}
+
+.entry:not(:first-child, :last-child) {
+  flex-shrink: 10000000000;
+  min-width: 2.5rem;
+}
+
+.separator {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.link,
+.current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.current {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* On a phone the crumbs between "Clients" and the page's parent go
+   behind one "…" that lists them, rather than each shrinking to an ellipsis
+   and a letter that said nothing. A wider screen shows them all, and no "…". */
+.list > .more-entry {
+  display: none;
+  flex: none;
+  min-width: 0;
+}
+
+.more-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+
+  /* The target stays 2.25rem, but it reaches out over the chevrons either
+     side, so the "…" stands as close to them as every crumb's words do:
+     centered in its own width it sat 18-24px from them, the other crumbs 4px. */
+  margin-inline: -0.625rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.more-button:hover,
+.more-button[aria-expanded='true'] {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/* The list hangs under the row from where the "…" stands (its static place
+   across, the row's foot down), a menu of the hidden crumbs in trail order. */
+.menu {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  display: grid;
+  min-width: 12rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  list-style: none;
+  white-space: normal;
+}
+
+.menu > li {
+  overflow-wrap: anywhere;
+}
+
+@media (width < 40rem) {
+  .entry[data-middle] {
+    display: none;
+  }
+
+  .list > .more-entry {
+    display: inline-flex;
+  }
+
+  /* On a phone the trail still cut every crumb to a letter or two when the
+     names were long ("Cli… › … › Fi… › Camera refresh commissi…"). The page's own name is its title right under the trail, so
+     the trail stops at the parent, the current crumb is spoken but not shown,
+     and the crumbs that remain wrap rather than shrink. */
+  .list {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .entry,
+  .entry:first-child,
+  .entry:not(:first-child, :last-child) {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+
+  .entry:last-child:not(:only-child) {
+    position: absolute;
+    overflow: hidden;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+}

@@ -1,0 +1,139 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.plan {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* The image and the pins share one box, so a pin at 0.5/0.5 is its middle
+   whatever width the column gives the picture. */
+.sheet {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  touch-action: none;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+/* The placing surface: a real button covering the picture while a node is
+   chosen, so a tap anywhere on the plan puts the pin there. */
+.target {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: crosshair;
+}
+
+.pin {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--color-accent-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+  cursor: pointer;
+}
+
+.pin:hover,
+.pin:focus-visible {
+  background: var(--color-accent-soft);
+}
+
+.selected {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+/* The name rides above its pin on hover or focus; the selected pin also
+   names itself in the caption below, which is what a touch reader gets. */
+.name {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  padding: 0 var(--space-1);
+  transform: translateX(-50%);
+  border-radius: var(--radius-sm);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  opacity: 0%;
+  pointer-events: none;
+}
+
+.pin:hover .name,
+.pin:focus-visible .name {
+  opacity: 100%;
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* A plan's revisions: the upload that replaces the current sheet,
+   and the sheets it replaced, each still openable. */
+.revisions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.revision-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

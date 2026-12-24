@@ -1,0 +1,47 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A stock place: its name and kind on one line, what is written about it
+   under that, and the devices sitting in it as a nested list. The row, its
+   stacked lines, its name line, and its actions are the shared ones in
+   surfaces.module.css; only the nested list of devices belongs here. */
+
+.contents {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One device: its glyph, its name as the link, and where it is bound. The
+   name is an identifier ("AP-SPARE-01") and keeps to one line unless it is
+   longer than the row; what follows wraps after it, under it on a phone,
+   instead of the line squeezing the name into three. Only the name is a link, so the line is not a
+   paragraph of underlined text. */
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+
+.entry > svg {
+  align-self: center;
+}
+
+.name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.where {
+  flex: 1 1 14rem;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The plan's banner (PlanBanner.tsx) sits at the top of the page's column,
+   inside the content's padding, so it keeps the room below it, before the
+   page's heading, that the content keeps above it (AppShell's .content):
+   the banner reads as a line above the page, never pressed against its
+   title. Its line is the offline banner's (BannerLine); inside the column it
+   takes the rounded corners of the boxes beside it. Empty, it takes no room. */
+.plan:not(:empty) {
+  margin-block-end: var(--space-4);
+}
+
+.plan > p {
+  border-radius: var(--radius-sm);
+}
+
+@media (width >= 40rem) {
+  .plan:not(:empty) {
+    margin-block-end: var(--space-6);
+  }
+}
+
+@media (width >= 64rem) {
+  .plan:not(:empty) {
+    margin-block-end: var(--space-8);
+  }
+}

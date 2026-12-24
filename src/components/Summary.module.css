@@ -1,0 +1,228 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The figures are one strip, ruled into equal cells, with the kinds of device
+   under it. */
+.card {
+  overflow: hidden;
+  margin-block-end: var(--space-5);
+  padding: 0;
+}
+
+/*
+ * The headline tiles balance on every width: as many across as the row has room
+ * for (a tile is at least 14rem on a screen, room for the cable total on one
+ * line; 8.5rem on a phone), then as few rows as that needs, then the tiles
+ * spread evenly over those rows — eight tiles where five fit are two rows of
+ * four, not five and three; six where five fit are two rows of three, not five
+ * and an orphan. Each row is filled to its edge, so a row one short of the rest
+ * closes up rather than leaving a hole. The count comes from the list itself
+ * (:has), the room from the frame around it (a container query), and the
+ * arithmetic from round(); a browser without round() falls back to tiles that
+ * wrap at their own width, which is what every browser did before.
+ */
+.frame {
+  container-type: inline-size;
+}
+
+.stats {
+  --tiles: 1;
+  --fit: 1;
+  --rows: round(up, var(--tiles) / var(--fit), 1);
+  --across: round(up, var(--tiles) / var(--rows), 1);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  background: var(--color-border);
+  list-style: none;
+}
+
+.stats:has(> :nth-child(2)) {
+  --tiles: 2;
+}
+
+.stats:has(> :nth-child(3)) {
+  --tiles: 3;
+}
+
+.stats:has(> :nth-child(4)) {
+  --tiles: 4;
+}
+
+.stats:has(> :nth-child(5)) {
+  --tiles: 5;
+}
+
+.stats:has(> :nth-child(6)) {
+  --tiles: 6;
+}
+
+.stats:has(> :nth-child(7)) {
+  --tiles: 7;
+}
+
+.stats:has(> :nth-child(8)) {
+  --tiles: 8;
+}
+
+.stats:has(> :nth-child(9)) {
+  --tiles: 9;
+}
+
+.stats:has(> :nth-child(10)) {
+  --tiles: 10;
+}
+
+.stats:has(> :nth-child(11)) {
+  --tiles: 11;
+}
+
+.stats:has(> :nth-child(12)) {
+  --tiles: 12;
+}
+
+/* How many tiles the frame has room for: 2 under a thumb, then one more for
+   about every 11rem. */
+@container (width >= 17rem) {
+  .stats {
+    --fit: 2;
+  }
+}
+
+@container (width >= 34rem) {
+  .stats {
+    --fit: 3;
+  }
+}
+
+@container (width >= 45rem) {
+  .stats {
+    --fit: 4;
+  }
+}
+
+@container (width >= 56rem) {
+  .stats {
+    --fit: 5;
+  }
+}
+
+@container (width >= 64rem) {
+  .stats {
+    --fit: 6;
+  }
+}
+
+@container (width >= 78rem) {
+  .stats {
+    --fit: 7;
+  }
+}
+
+@container (width >= 89rem) {
+  .stats {
+    --fit: 8;
+  }
+}
+
+@container (width >= 100rem) {
+  .stats {
+    --fit: 9;
+  }
+}
+
+@container (width >= 111rem) {
+  .stats {
+    --fit: 10;
+  }
+}
+
+@container (width >= 122rem) {
+  .stats {
+    --fit: 11;
+  }
+}
+
+@container (width >= 133rem) {
+  .stats {
+    --fit: 12;
+  }
+}
+
+/* A tile's share of its row, a pixel short so rounding never pushes the
+   last of a row onto the next; growing fills whatever the row leaves. */
+.stat {
+  display: grid;
+  flex: 1 1 calc((100% - (var(--across) - 1) * 1px) / var(--across) - 1px);
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+}
+
+.stat-icon {
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--color-text-muted);
+}
+
+.value {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+  list-style: none;
+}
+
+/* The types' place until they are read: two rows of them, between the one a
+   room shows and the three a whole client's take. */
+.types-pending {
+  height: calc(3rem + 2 * var(--space-3) + 1px);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.5rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.count {
+  color: var(--color-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

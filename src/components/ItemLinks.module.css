@@ -1,0 +1,80 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The ports card: the faceplate with its count beside it, and the way to
+   manage them at the card's end — not three things spread a third of
+   the card apart. */
+.ports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.text {
+  min-width: 0;
+}
+
+.line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ports > .line {
+  margin-inline-end: auto;
+}
+
+.notes {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* A LAG or mirror note beside a link: a muted aside, not a link. */
+.tag {
+  color: var(--color-text-muted);
+}
+
+/* A run too long for its cable type: a warning in words, so it
+   never rests on color alone. */
+.warn {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.port-props {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.port-prop {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.port-prop dt {
+  color: var(--color-text-muted);
+}
+
+.port-prop dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+}
+
+.port-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.clear {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--space-3);
+}

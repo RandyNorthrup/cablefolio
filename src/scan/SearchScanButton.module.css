@@ -1,0 +1,19 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/*
+ * A phone holds a camera and is what goes to site; a desktop beside the
+ * rack does not. Above the phone breakpoint the button is not offered at
+ * all rather than offered and refused.
+ */
+.button {
+  flex: 0 0 auto;
+}
+
+@media (width >= 40rem) {
+  .button {
+    display: none;
+  }
+}

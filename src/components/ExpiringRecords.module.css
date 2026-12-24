@@ -1,0 +1,55 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.records {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detail,
+.expiry,
+.renewal {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.renewal {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chip {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.expired {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.soon {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}

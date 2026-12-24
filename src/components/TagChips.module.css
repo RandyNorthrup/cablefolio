@@ -1,0 +1,65 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* A tag keeps its word on one line: in a table column that the name
+   column had starved, `overflow-wrap: anywhere` let "Critical" break into a
+   column of eight letters. A tag is a word or two; a long one ellipses.
+
+   Its color is a stripe at its start and a faint wash of the same hue, with
+   a hairline of it round the rest: the full-strength text-colored
+   outline it used to wear made every tag the heaviest thing in its row, and
+   a row of tags read as a row of buttons. The word stays in the text color,
+   so it meets AA on the wash in either theme. */
+.tag {
+  --tag-colour: #64748b;
+
+  max-width: 14rem;
+  overflow: hidden;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--tag-colour) 35%, transparent);
+  border-inline-start: 0.25rem solid var(--tag-colour);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--tag-colour) 10%, transparent);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gray {
+  --tag-colour: #64748b;
+}
+
+.red {
+  --tag-colour: #ef4444;
+}
+
+.amber {
+  --tag-colour: #f59e0b;
+}
+
+.green {
+  --tag-colour: #22c55e;
+}
+
+.blue {
+  --tag-colour: #3b82f6;
+}
+
+.violet {
+  --tag-colour: #a78bfa;
+}
+
+.pink {
+  --tag-colour: #f472b6;
+}

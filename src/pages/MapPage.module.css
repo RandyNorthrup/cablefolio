@@ -1,0 +1,21 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.map {
+  margin: 0 0 var(--space-5);
+}
+
+.attribution {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The two directions links, one pair: never one of them left on a line of its own. */
+.directions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}

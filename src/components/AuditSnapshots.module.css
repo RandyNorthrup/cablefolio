@@ -1,0 +1,115 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Point-in-time sealed audit snapshots (SaaS Business).
+   Reuses surfaces.row, surfaces.pill, surfaces.code, and SignOff.module.css
+   pad styling; only card layout, verification result, and signature preview live here. */
+
+.intro {
+  margin-block: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  min-inline-size: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.signoff-box {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-inline-start: 3px solid var(--color-success);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-size: var(--font-size-sm);
+}
+
+.sig-thumb {
+  display: block;
+  max-inline-size: 12rem;
+  max-block-size: 3.5rem;
+  block-size: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.verify-ok,
+.verify-fail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  inline-size: fit-content;
+}
+
+.verify-ok {
+  color: var(--color-text);
+  border: 1px solid var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.verify-ok svg {
+  color: var(--color-success);
+}
+
+.verify-fail {
+  color: var(--color-text);
+  border: 1px solid var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.hash-chip {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}

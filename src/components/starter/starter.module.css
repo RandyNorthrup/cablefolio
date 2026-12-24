@@ -1,0 +1,47 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A form's explanation: clear of the control above it and the field below. */
+.muted {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The set's devices as a short two-column list: the name, then what it is. */
+.devices {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.devices > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
+.device-name {
+  min-width: 5rem;
+  font-family: var(--font-family-mono);
+  font-weight: 600;
+}
+
+/* More units than the rack has free: said in the warning color before the Worker refuses it. */
+.short {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* What a device in the set is, beside its name. */
+.kind {
+  color: var(--color-text-muted);
+}

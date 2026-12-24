@@ -1,0 +1,129 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* What is installed, a row per room (surfaces .fold): the room's name, and how
+   much is in it at the row's end. Opened, its tables run from one edge of the
+   panel to the other, each under its own title. */
+.room + .room {
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* The name, and what is in the room at the row's end; on a phone, under it. */
+.line {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-width: 0;
+}
+
+.name {
+  flex: 1 1 14rem;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+/* The rooms a nested room is inside, before its own name: "Operatory wing › ". */
+.within {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.contents {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A room with nothing in it does not open, so it has no chevron; its name still
+   starts where the others' do. */
+.bare {
+  padding-inline-start: calc(var(--space-4) + 0.65rem + var(--space-3));
+  cursor: default;
+}
+
+.none,
+.bare-rack {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.bare-rack {
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.installed {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.room:last-child .installed {
+  border-block-end: 0;
+}
+
+/* The row already reaches the panel's edges, so its tables do too. */
+.installed .box {
+  margin: 0;
+  border-block-start: 1px solid var(--color-border);
+}
+
+/*
+ * Every devices table has the same columns at the same widths, and so does
+ * every runs table, all from one left edge, so the columns line up down the
+ * page instead of each table sizing itself to its own words.
+ */
+.box table {
+  min-width: 34rem;
+  table-layout: fixed;
+}
+
+.box table td,
+.box table th {
+  overflow-wrap: break-word;
+}
+
+/* On a phone each row is a card (surfaces .stack), so the table needs no
+   readable minimum to scroll sideways at. */
+@media (width < 40rem) {
+  .box table {
+    min-width: 0;
+  }
+}
+
+.box caption {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: start;
+}
+
+/* Make and model takes what the others leave, with or without a Status column. */
+.devices th:nth-child(1) {
+  width: 30%;
+}
+
+.devices th:nth-child(2) {
+  width: 22%;
+}
+
+.devices th:nth-child(4) {
+  width: 16%;
+}
+
+.runs th:nth-child(1) {
+  width: 22%;
+}
+
+.runs th:nth-child(3) {
+  width: 20%;
+}
+
+.runs th:nth-child(4) {
+  width: 18%;
+}

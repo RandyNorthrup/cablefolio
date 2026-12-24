@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole card opens the place: the link in it covers it (.link::after). */
+.card {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.card:hover {
+  background: var(--color-surface-2);
+}
+
+.words {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.words > p {
+  margin: 0;
+}
+
+.name {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--control-font);
+}
+
+.link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.link:hover {
+  text-decoration: underline;
+}

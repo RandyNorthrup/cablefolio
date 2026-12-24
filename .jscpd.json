@@ -1,0 +1,19 @@
+{
+  "threshold": 0,
+  "minLines": 8,
+  "minTokens": 60,
+  "reporters": ["console"],
+  "format": ["typescript", "tsx", "javascript", "css"],
+  "gitignore": true,
+  "absolute": true,
+  "ignorePattern": ["SPDX-[^\\n]*"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/.wrangler/**",
+    "**/package-lock.json",
+    "**/worker-configuration.d.ts",
+    "**/*.md"
+  ]
+}

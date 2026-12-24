@@ -1,0 +1,208 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.editor {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.board {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* The floor switcher and the panels toggle on one row, the toggle at
+   its end, so neither stands on a row of its own. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbar > :first-child {
+  flex: 1 1 auto;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* The plan's settings under the drawing: a row of fields, each the
+   width its choices need rather than the page's, then the keys. */
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 var(--space-5);
+}
+
+.setting {
+  flex: 0 1 20rem;
+  min-width: min(100%, 14rem);
+}
+
+/* The underlay's picker and its image/PDF buttons: buttons stand level with
+   the box on wide screens and wrap cleanly beneath it on phones. */
+.underlay {
+  display: flex;
+  flex-basis: 34rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.underlay > :first-child {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.underlay-actions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+
+@media (width < 40rem) {
+  .setting {
+    flex-basis: 100%;
+  }
+}
+
+/* The capacity key and the cable key, on the line under the fields. */
+.keys {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+}
+
+.scale-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-accent-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+
+.inspector {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.inspector-kind {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-transform: capitalize;
+}
+
+/* Camera field-of-view editor in the selected-shape inspector. */
+.fov-box {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.fov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fov-title {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.fov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  gap: var(--space-2);
+}
+
+.fov-grid > * {
+  margin-block-end: 0;
+}
+
+.fov-presets,
+.fov-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.fov-error {
+  margin: 0;
+  color: var(--status-bad);
+  font-size: var(--font-size-xs);
+}
+
+/* The device tool's two pickers side by side: link an existing device, or
+   choose a type to create on drop. */
+.device-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.device-picks > * {
+  flex: 1 1 12rem;
+}
+
+/* The plan's cable key: a swatch and its cable type, as a real list so
+   the role has the listitems it requires and the labels are text tokens. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* In the color the plan draws the line in: `--line-drawn`, which the canvas's
+   `ink` class lifts on the dark ground. */
+.legend-swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.4rem;
+  border-radius: 2px;
+  background: var(--line-drawn);
+}
+
+.legend-label {
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+}

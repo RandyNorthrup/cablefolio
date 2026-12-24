@@ -1,0 +1,73 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A room's racks side by side. Each rack is a column of the
+   same width, the row scrolls sideways when the racks are wider than the
+   screen (a phone sees one rack and the edge of the next), and the columns
+   share a floor: the drawing sits at the foot of its column, so a short
+   rack stands beside a tall one the way they stand in the room. Every unit is
+   the --u the elevation itself draws with, so the scale is the same in each. */
+
+.row-view {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  list-style: none;
+}
+
+.rack {
+  display: flex;
+  flex: 0 0 min(26rem, 86vw);
+  flex-direction: column;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* The rack's name heads its column and is the way to its page. */
+.title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-md);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.facts {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The drawing takes the space left under the heading, so every rack's foot is on the one floor. */
+.drawing {
+  min-width: 0;
+  margin-block-start: auto;
+}

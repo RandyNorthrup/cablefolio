@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A fact in a definition list: the label, small and muted, over its
+   value. Every node's header card, an item's details, and the VLAN page read
+   their facts this way, laid out in the one grid below. */
+
+.fact dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.fact dd {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The facts' grid: two columns on a phone (a device's eight facts used to
+   stack eight deep there), and from 40rem as many columns of at least 12rem
+   (an address or a serial's width) as the card holds, whether or not there
+   are facts to fill them. Each card
+   drew this grid itself, fitted to its facts, so a few facts shared out the
+   whole card: on a 3440px screen a header's six stood 500px apart, and a
+   gateway's WAN links (two facts wide, in a grid of their own) ran on
+   columns that matched none of the facts under them.
+   Filled rather than fitted, every grid in a card has the same columns, so
+   a radio spanning two lines up with the two facts below it. The facts'
+   own width is what a wide fact asks of, so the grid is a container. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  grid-auto-flow: row dense;
+  gap: var(--space-3) var(--space-4);
+  align-content: start;
+  margin: 0;
+  container-type: inline-size;
+}
+
+/* A fact that reads as a sentence — an address, the way in, the
+   hours, a WAN link — takes the room of two, so it is a line or two rather
+   than a column five words wide; on a grid too narrow for two columns, the
+   row. A fact after it fills the hole a wide one leaves at the end of a row
+   (dense flow) rather than leaving the row a column short. */
+.grid > [data-wide] {
+  grid-column: 1 / -1;
+}
+
+@container (width >= 27rem) {
+  .grid > [data-wide] {
+    grid-column: span 2;
+  }
+
+  /* A fact that is a whole line of its own — a gateway's WAN link, its
+     carrier, addresses, and gateway — takes the row: two columns wrapped it
+     at a third of a wide card. */
+  .grid > [data-wide='row'] {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width >= 40rem) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  }
+}

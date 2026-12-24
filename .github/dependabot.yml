@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# Dependabot's version updates: weekly, a week after a release is published
+# (time for a bad one to be noticed), grouped so that a week is one or two
+# pull requests, and merged by a person once every check has passed.
+# Security updates are separate, and are not held back.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # package.json pins exact versions, and stays that way.
+    versioning-strategy: increase
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # Major versions another package here does not accept yet. Each names what
+    # holds it back; remove the entry once that has moved.
+    ignore:
+      # eslint-plugin-react and eslint-plugin-jsx-a11y accept ESLint 9 at most.
+      - dependency-name: eslint
+        versions: ['>=10.0.0']
+      - dependency-name: '@eslint/js'
+        versions: ['>=10.0.0']
+      # From 66, eslint-plugin-unicorn needs ESLint 10.
+      - dependency-name: eslint-plugin-unicorn
+        versions: ['>=66.0.0']
+      # typescript-eslint accepts TypeScript below 6.1.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # The types follow the runtime: Node 24 is the supported engine.
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

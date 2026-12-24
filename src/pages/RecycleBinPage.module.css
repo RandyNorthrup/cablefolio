@@ -1,0 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A date and time in a row's facts stays on one line: broken, the
+   time sat under the date at the start of the next line. */
+.when {
+  white-space: nowrap;
+}

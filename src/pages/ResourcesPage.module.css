@@ -1,0 +1,303 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The estate-wide Resources view (F1/F2) and the Racks quick page: the
+   generic table, what narrows and arranges it, and the pager, in one panel. */
+
+/* The panel is as wide as a readable page, and wider as far as its table
+   wants to be, up to the page: on a 3440px screen the rows of a five-column
+   table ran the full width with their data in the left third and empty
+   stripes beyond, and what is done with it sat 2000px away. */
+.view {
+  width: fit-content;
+  min-width: min(100%, 104rem);
+  max-width: 100%;
+}
+
+.chosen {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* The table shell (the scrolling box and the cell reset) is reused from
+   surfaces.module.css; only the extras below are this page's own. The shared
+   cell rules carry no specificity, so these classes win wherever they say
+   something different. */
+
+/* The columns are as wide as what they hold, the table as wide as the view,
+   and the text columns share what is left over or give up what is short.
+   Every column used to start at 8rem whatever it held,
+   so a sixteen-column Racks table could not fit even at 1920px ("CREATE",
+   "2026-1", four columns off the edge) while a two-letter region sat in a
+   column of 128px.
+
+   A figure is as wide as its widest figure or its heading and never takes
+   any slack (`width: 1px` is the table's way of saying "no wider than you
+   must be"), its heading's arrow goes before the word so the word ends
+   where the figures do (they ended 17px apart), and it keeps a wider gap
+   before the column after it, so a count does not read into the name
+   beside it ("1 Brightwater…"). */
+.number {
+  width: 1px;
+  padding-inline-end: var(--space-4);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A figure that leads its row (a VLAN's tag) is the row's name: it reads
+   from the start like every other name, with no blank stretch before it. */
+.lead-cell.number {
+  padding-inline-end: var(--space-2);
+  text-align: start;
+}
+
+/* A text value keeps to one line and ellipses, with the whole of it in the
+   cell's tooltip: breaking a cell turned a client called
+   "Annotations desktop-chromium-1789530127516" into five lines. The column
+   still shrinks when the table is short of room. Its value sits in a grid
+   whose one track is `minmax(0, max-content)`, so the column asks for its
+   whole value when there is room and for nothing when there is not; the
+   cell's floor, below, then holds it at a readable width, and only past
+   that does the box scroll. A value longer than 18rem claims no more of
+   the room to share out than one of 18rem does. */
+.text {
+  max-width: 18rem;
+}
+
+/* The floor: a hidden copy of the value (the cell's data-floor) cut at
+   8rem, room for a MAC address, a serial, or a date. A short value ("OR",
+   "PR01") floors at its own width, so its column hugs it; a long one
+   floors at 8rem, so a name is never squeezed to "Bri…". The row's own
+   name, in the leading column, floors at 12rem: it is what the row is,
+   and "CAM-FRONT-D…" named nothing. The floor is set in the weight the
+   value is, a link's bold or plain text's regular, with a hair to spare
+   for rounding: neither weight is always the wider (the system face's bold
+   figures are narrower, so a date floored in bold read "2026-11-…", and a
+   bold name floored in regular lost its last letters). It is zero lines
+   tall and hidden from assistive technology. */
+.text::after {
+  content: attr(data-floor);
+  display: block;
+  max-width: 8rem;
+  height: 0;
+  padding-inline-end: 0.125rem;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.text:has(.cell-link)::after {
+  font-weight: 600;
+}
+
+.lead-cell.text::after {
+  max-width: 12rem;
+}
+
+.fit {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+}
+
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A column heading is a button that sorts by it: its word on one line, from
+   the column's own edge, never centered in a wrapped block. It is a
+   block as wide as its word and arrow, so the cell centers the button
+   itself: as an inline box it sat on a line taller than it, and a figure's
+   heading rode 2px above the words beside it. */
+.sort {
+  display: flex;
+  width: fit-content;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sort-icon {
+  color: var(--color-accent-strong);
+}
+
+.sort-icon-idle {
+  opacity: 0%;
+}
+
+.sort:hover .sort-icon-idle {
+  opacity: 40%;
+}
+
+/* A figure's heading: at the column's end, the arrow before the word
+   (`.number`, above). */
+.number .sort {
+  flex-direction: row-reverse;
+  margin-inline-start: auto;
+}
+
+.lead-cell.number .sort {
+  flex-direction: row;
+  margin-inline-start: 0;
+}
+
+/* The row of filter boxes under the headings: the smallest control height,
+   so the heading block is two slim rows rather than a second toolbar.
+   A box is as wide as its column, and no narrower than a few characters:
+   at 6rem it set the width of every short column. Its
+   `size` of one keeps its own width out of the column's (ResourceTable).
+   Its ground lets a little of the box's edge shade through, so a box cut
+   by the table's edge reads as running on past it like the rest of the
+   heading, not as a solid block sliced off. */
+.table .filter-input {
+  width: 100%;
+  min-width: 4rem;
+  background: color-mix(in srgb, var(--color-surface) 65%, transparent);
+  min-height: var(--control-h-xs);
+  padding: 0 var(--space-2);
+  font-size: var(--control-font);
+}
+
+.cell-link {
+  color: var(--color-accent-strong);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cell-link:hover {
+  text-decoration: underline;
+}
+
+/* The row that stands in for no rows. From the start of the row, at the
+   same inset as every other cell's text (it sat 8px further in), with a
+   little more height than a row of values. */
+.none {
+  padding: var(--space-3) var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: var(--space-3);
+}
+
+.pager > ul {
+  margin: 0;
+}
+
+.count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.pager-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The column of checkboxes that chooses rows for a bulk edit. A
+   box is the tap target a thumb needs and the row stays a row of text. The
+   box is a block, so the cell centers it on the row's text rather than
+   sitting it on the text's baseline a few pixels high; the column is
+   exactly as wide as a box and its padding, which the pinned name column
+   beside it is offset by. */
+.grid {
+  --select-size: 1.25rem;
+  --select-cell: calc(var(--select-size) + var(--space-2) * 2);
+}
+
+@media (pointer: coarse) {
+  .grid {
+    --select-size: 1.75rem;
+  }
+
+  /* A heading is a finger tall, like the filter box under it. */
+  .sort {
+    min-height: var(--control-h-xs);
+  }
+}
+
+.select-cell {
+  width: var(--select-cell);
+  min-width: var(--select-cell);
+}
+
+.select {
+  display: block;
+  width: var(--select-size);
+  height: var(--select-size);
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+/* The table is as tall as its rows and the page is the one thing that
+   scrolls down. Its box used to stop at the window's height and scroll
+   inside the scrolling page: two scrollbars for one list, a sliver of a
+   cut-off row at the box's foot, and "Showing 1–44 of 44" under the 33
+   rows it showed. On a desktop the name column (beside
+   the checkboxes) stays at the left as a wide table scrolls sideways, the
+   way a spreadsheet freezes it; a phone gives none of its narrow width to a
+   frozen column. A frozen cell is solid, in the box's ground and, in the
+   heading rows, the headings' tint over it, so the columns sliding under
+   it never show through. */
+@media (width >= 48rem) {
+  .select-cell,
+  .lead-cell {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  .lead-cell.after-select {
+    left: var(--select-cell);
+  }
+
+  .lead-cell {
+    box-shadow: inset -1px 0 var(--color-border);
+  }
+
+  .grid tbody .select-cell,
+  .grid tbody .lead-cell {
+    background: var(--scroll-ground);
+  }
+
+  .grid thead .select-cell,
+  .grid thead .lead-cell {
+    background: linear-gradient(var(--scroll-head), var(--scroll-head)), var(--scroll-ground);
+  }
+}
+
+/* The Set… sheet: the count done so far, then what went through and what did not. */
+.bulk-progress {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+}
+
+.bulk-result {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bulk-failure {
+  overflow-wrap: anywhere;
+}

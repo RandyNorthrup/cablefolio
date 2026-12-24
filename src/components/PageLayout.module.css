@@ -1,0 +1,189 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* How a node page uses a wide screen. Every page was one column of
+   sections, centered in a 90rem box, which on a 3440px monitor left a third of
+   the screen empty either side of it and ran an empty-state box the width of a
+   desk. The page is a grid now: the main column holds the header and the data
+   the page is for; the aside column takes what every node carries alongside —
+   photos, files, notes, tags, who is responsible, history, the report — once
+   the screen has room for both. Below that width the aside follows the main
+   column in the DOM order the phone always had. */
+
+.page {
+  display: grid;
+  gap: 0 var(--space-5);
+  min-width: 0;
+}
+
+.main,
+.aside {
+  min-width: 0;
+}
+
+.head {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* A settings page, or a page that is one list of rows: one column of a
+   readable width, from the rail, whatever the screen. It has no aside,
+   so it takes no aside column either — unless it is a document with one
+   (an article and its review), which keeps the aside beside it below. */
+.page[data-readable] {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 104rem;
+}
+
+/* Under the main column, the aside's sections stand two abreast where there is
+   room: on a laptop each was as wide as the page with a line of words in it. */
+@media (48rem <= width < 100rem) {
+  .page:not([data-no-rail]) > .aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-5);
+    align-items: start;
+  }
+}
+
+@media (width >= 100rem) {
+  .page:has(> .aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 28rem);
+    align-items: start;
+  }
+
+  /* A readable page with an aside: the aside sits right beside the
+     text, inside the readable width, instead of across a gap the width of
+     whatever the text did not fill. */
+  .page[data-readable]:has(> .aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+  }
+
+  /* The aside keeps step with the page as it scrolls when the whole of it
+     fits the screen (PageLayout's useFitsScreen). Held to the screen's
+     height with a scrollbar of its own, a taller aside left its lower
+     sections cut off below the fold; it scrolls with the
+     page instead. */
+  .aside[data-pinned] {
+    position: sticky;
+    top: calc(3.5rem + var(--space-6));
+  }
+}
+
+/* A page with no navigation rail beside it (the client portal): the room the
+   rail takes is the page's, so the columns sit side by side from 64rem
+   (PageLayout's noRail). The aside is the narrower one a readable page has,
+   beside a main column of tables. */
+@media (width >= 64rem) {
+  .page[data-no-rail]:has(> .aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    align-items: start;
+  }
+
+  .page[data-no-rail] > .aside[data-pinned] {
+    position: sticky;
+    top: calc(3.5rem + var(--space-6));
+  }
+}
+
+/* An aside that comes first on a narrow screen (asideFirst) is still the
+   right-hand column beside the main one. */
+@media (width >= 100rem) {
+  .page[data-aside-first] > .aside {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .page[data-aside-first] > .main {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+
+/* The widest screens (a 3440px monitor is 215rem). The aside grows to a
+   column a photo grid or a notes log can use, and stops there: a third
+   of the screen made it a second page beside the first. A readable page keeps
+   to the rail like every other: set in the middle of the room, its heading
+   stood somewhere else than the page before it, and jumped from one to the
+   next. */
+@media (width >= 150rem) {
+  .page:has(> .aside) {
+    grid-template-columns: minmax(0, 1fr) minmax(26rem, 34rem);
+  }
+}
+
+/* Abreast: neighboring sections side by side once the main column has the
+   room (PageLayout.tsx). The frame is what the room is read from. */
+.abreast {
+  container-type: inline-size;
+}
+
+.abreast-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--space-5);
+  align-items: start;
+}
+
+@container (width >= 80rem) {
+  .abreast-row:not(:has(> :nth-child(3))) {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
+@container (width >= 120rem) {
+  .abreast-row {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
+/* Two stacks of sections (PageLayout.tsx Columns): side by side from the
+   width where each is wide enough for a row of words and its actions. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-5);
+  align-items: start;
+}
+
+@container (width >= 56rem) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* While a page opens, what follows a part still loading waits for it
+   (base.css). What stands beside that part does not: it cannot be pushed. */
+@media (width >= 100rem) {
+  .page > :is(.main, .aside) {
+    visibility: inherit;
+  }
+}
+
+@media (width >= 64rem) {
+  .page[data-no-rail] > :is(.main, .aside) {
+    visibility: inherit;
+  }
+}
+
+@container (width >= 56rem) {
+  .columns > * {
+    visibility: inherit;
+  }
+}
+
+@container (width >= 80rem) {
+  .abreast-row:not(:has(> :nth-child(3))) > * {
+    visibility: inherit;
+  }
+}
+
+@container (width >= 120rem) {
+  .abreast-row > * {
+    visibility: inherit;
+  }
+}

@@ -1,0 +1,19 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A model's product picture drawn where its type icon would be:
+   the same square the icon occupies, the whole product shown rather than
+   cropped, on a faint plate so a picture with a white background still reads
+   against the surface. */
+.picture {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  object-fit: contain;
+  vertical-align: middle;
+}

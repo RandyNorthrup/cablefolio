@@ -1,0 +1,23 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The Share section of a property page. A row is surfaces.row with
+   surfaces.row-text, .row-name, .code, .pill-quiet, and .facts; only what is
+   peculiar to the section itself lives here. */
+
+.note {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The links that no longer open, folded away under the live ones. */
+.history {
+  margin-block-start: var(--space-3);
+}
+
+.history ul {
+  margin-block-start: var(--space-2);
+}

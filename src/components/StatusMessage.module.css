@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.info,
+.error {
+  margin: 0 0 var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+/* A loading or "nothing here" line has no box, so it takes no side padding
+   either: padded, it stood indented from the page's own left edge. */
+.info {
+  padding: var(--space-2) 0;
+  color: var(--color-text-muted);
+}
+
+.error {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}

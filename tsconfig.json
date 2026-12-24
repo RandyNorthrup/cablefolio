@@ -1,0 +1,14 @@
+{
+  // Solution-style root. `tsc -b` walks the references; each project owns its
+  // own include list and lib set so DOM types never leak into the Worker and
+  // Workers types never leak into the client.
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.worker.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.e2e.json" },
+    { "path": "./tsconfig.site.json" },
+    { "path": "./tsconfig.site-worker.json" }
+  ]
+}

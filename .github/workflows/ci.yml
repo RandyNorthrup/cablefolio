@@ -1,0 +1,310 @@
+# SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# The gates in AGENTS.md run here. Each job a pull request runs is a required
+# check on main.
+# A job that prints findings but exits 0 is not a gate, so each step uses the
+# flag that makes its tool fail: --max-warnings=0, --error, coverage
+# thresholds, and so on.
+#
+# The long jobs: the end-to-end suite runs on every change, one runner for
+# each browser; the red drill (each feature's tests must fail on a planted
+# defect) runs the plants a pull request can affect, and all of them, shared out
+# over several runners, once a week and on demand.
+#
+# Third-party actions are pinned to commit SHAs (semgrep's
+# github-actions-mutable-action-tag); the trailing comment records the tag the
+# SHA was taken from. Dependabot proposes the updates (.github/dependabot.yml).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  quality:
+    name: Format, lint, types, dead code, tests, build, audit, duplication
+    runs-on: ubuntu-latest
+    env:
+      # Type-aware ESLint over the whole program (about 1,700 TypeScript files
+      # across six tsconfigs) exhausted Node's default heap on the runner at
+      # 3.0.0 ("Ineffective mark-compacts near heap limit"); the runner has
+      # 16 GB, so the step may use half of it.
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Generate Worker types (worker-configuration.d.ts is gitignored)
+        run: npm run types
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run deadcode
+      - run: npm run test:coverage
+      - run: npm run build
+      - run: npm run security:audit
+      - run: npm run dup
+      # Evidence, not a gate: on 2026-11-11 GitHub's artifact service failed
+      # this upload after every gate above had passed, and turned the job red.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        continue-on-error: true
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  secrets:
+    name: Secret scan (gitleaks, full history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # The gitleaks binary is used directly, pinned by version and SHA-256,
+      # instead of gitleaks-action: the action failed with an octokit API error
+      # on pull_request events (PR #11) and targets the deprecated Node 20
+      # runtime. This also matches the local gate command exactly.
+      - name: Install gitleaks 8.30.1
+        run: |
+          curl -sSL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+      - run: ./gitleaks git --redact --no-banner --exit-code 1
+
+  sast:
+    name: Static analysis (semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install --require-hashes -r .github/requirements-semgrep.txt
+      # Explicit registry rulesets: `--config auto` refuses to run with
+      # metrics disabled, and this project sends no telemetry. p/security-audit
+      # carries the audit-confidence rules (eval, child_process with
+      # interpolation, …) that the curated sets omit; without it a planted
+      # eval() went unreported.
+      - run: semgrep scan --config p/ci --config p/javascript --config p/typescript --config p/react --config p/secrets --config p/security-audit --error --metrics=off
+
+  e2e:
+    name: End-to-end (Playwright, ${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [mobile-chromium, mobile-webkit, desktop-chromium]
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run types
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Generate throwaway local secrets for the dev server
+        run: node scripts/generate-secrets.ts --print-env >> "$GITHUB_ENV"
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        continue-on-error: true
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: playwright-report/
+          retention-days: 14
+
+  site:
+    name: Public website (build, site checks, Playwright with axe, Lighthouse)
+    # cablefolio.com (site/). Its lint, types, dead code, and
+    # unit and workerd tests run in the quality job with everything else; its
+    # build needs a browser (the Open Graph cards are drawn in Chromium), so the
+    # build, the checks over the built files, the Playwright suite, and
+    # Lighthouse run here.
+    runs-on: ubuntu-latest
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The sitemap's lastmod dates come from each page's newest commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run types
+      - run: npx playwright install --with-deps chromium
+      - run: npm run site:build
+      - run: npm run site:check
+      - run: npm run site:e2e
+      - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          configPath: ./site/lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        continue-on-error: true
+        with:
+          name: site-playwright-report
+          path: playwright-report/site/
+          retention-days: 14
+
+  drill:
+    name: Red drill (each feature's tests go red on a planted defect)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A pull request is compared with the branch it is for.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run types
+      - name: Drill what the pull request can affect
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npm run drill -- --changed "origin/$BASE_REF"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        continue-on-error: true
+        with:
+          name: red-drill-evidence
+          path: temp/red-drill-*/
+          retention-days: 14
+
+  full-drill:
+    name: Red drill, every plant (share ${{ matrix.share }} of 6)
+    # One job for all of them would come close to the six hours a hosted runner
+    # may work: they took over four and a half on a twenty-core workstation.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run types
+      - run: npm run drill -- --shard ${{ matrix.share }}/6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        continue-on-error: true
+        with:
+          name: red-drill-evidence-${{ matrix.share }}
+          path: temp/red-drill-*/
+          retention-days: 14
+
+  lighthouse:
+    name: Lighthouse (performance, accessibility, best practices)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run types
+      - run: node scripts/generate-secrets.ts
+      - run: npm run build
+      # Lighthouse CI runs from the action, not from package.json: @lhci/cli
+      # 0.15.1 pins a lighthouse/puppeteer-core tree with open high-severity
+      # advisories, which would fail `npm audit` for a tool that never ships.
+      - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false
+
+  sign-off:
+    name: Sign-off (Developer Certificate of Origin)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Every commit carries a Signed-off-by line (CONTRIBUTING.md)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          missing=$(git log --no-merges --format='%h %s%x09%(trailers:key=Signed-off-by,valueonly,separator=%x2C)' "origin/$BASE_REF..HEAD" | awk -F '\t' '$2 == "" { print $1 }')
+          if [ -n "$missing" ]; then
+            echo "::error::These commits are not signed off; run: git rebase --signoff origin/$BASE_REF"
+            echo "$missing"
+            exit 1
+          fi
+
+  dependencies:
+    name: Dependency review (new advisories and licenses)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # What ships must be licensed so that it can be part of an AGPL-3.0 work.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          fail-on-scopes: runtime, development
+          license-check: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          vulnerability-check: false
+          fail-on-scopes: runtime
+          allow-licenses: >-
+            MIT, MIT-0, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, Zlib,
+            BlueOak-1.0.0, CC0-1.0, Unlicense, MPL-2.0, LGPL-3.0-only,
+            LGPL-3.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only,
+            AGPL-3.0-or-later

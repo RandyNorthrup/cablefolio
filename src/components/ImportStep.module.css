@@ -1,0 +1,134 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Where the person is among the steps: each one's number and name in a row,
+   a line between each two. On a phone the names of the other steps go, and
+   the numbers stay. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.steps li + li::before {
+  width: var(--space-6);
+  height: 1px;
+  margin-inline-end: var(--space-1);
+  background: var(--color-border-strong);
+  content: '';
+}
+
+.steps li[aria-current] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.steps li[aria-current] .number {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.steps li[data-done] .number {
+  border-color: transparent;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+@media (width < 40rem) {
+  .steps li:not([aria-current]) {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .steps li + li::before {
+    width: var(--space-3);
+    margin-inline-end: var(--space-3);
+  }
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.lead {
+  max-width: 48rem;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* The way back and forward: the panel's own foot, a rule over it. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* Two abreast, the pair no wider than a readable page is (PageLayout). */
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-6);
+  align-items: start;
+}
+
+@media (width >= 64rem) {
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 104rem;
+  }
+
+  /* The box to paste into is as tall as the choices beside it. */
+  .choices textarea {
+    min-height: 8.5rem;
+  }
+}
+
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.chosen {
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}

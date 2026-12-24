@@ -1,0 +1,46 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* As wide as the profile's forms around it (40rem): at 44rem its choice
+   and its words ran 60px past every other box and button on the page. */
+.setting {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 40rem;
+}
+
+/* What the digest is, in the quiet small words every other setting's
+   explanation on the page is set in, not the body text. */
+.lead {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Why the control is off: said plainly under it, in a box that reads as a note, not an error. */
+.blocked {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--font-size-sm);
+}
+
+/* What the digest lists, in two columns when there is room. */
+.sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-4);
+  font-size: var(--font-size-sm);
+}

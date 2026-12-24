@@ -1,0 +1,22 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A mapped column's head: the file's name for it over what it fills. */
+.column {
+  padding-block: var(--space-2);
+}
+
+.name {
+  display: block;
+  margin-block-end: var(--space-1);
+}
+
+/* Wide enough for the longest field's name, so what a column fills is never cut short. */
+.select {
+  min-width: 10.5rem;
+  min-height: var(--control-h-sm);
+  font-size: var(--control-font);
+  font-weight: 400;
+}

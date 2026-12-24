@@ -1,0 +1,115 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* What a migration's file holds, and its progress on the way in. A table of
+   logins scrolls in its own box rather than widening a phone. */
+
+.chosen {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each count is the shared inset box. */
+.counts li {
+  padding: var(--space-3);
+}
+
+.counts strong {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--font-size-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid caption {
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+/* The shared table, its cells top-aligned beside a two-line cell, and a word
+   broken only when it cannot fit, so a phone keeps three columns. */
+.grid th,
+.grid td {
+  padding-block: var(--space-2);
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+/* A login's name heads its row in the body's own type, not the header's. */
+.grid tbody th {
+  background: none;
+  color: var(--color-text);
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* The shared table drops the last row's rule from its cells; its row header too. */
+.grid tbody tr:last-child > th {
+  border-block-end: 0;
+}
+
+.under {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+}
+
+.notices {
+  padding: var(--space-3);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  font-size: var(--font-size-sm);
+}
+
+.notices ul {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.mapping {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.progress {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.progress p {
+  margin: 0;
+}
+
+.progress progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--color-accent);
+}
+
+.stopped {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+}

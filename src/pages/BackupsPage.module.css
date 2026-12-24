@@ -1,0 +1,73 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* One destination: its facts and newest run take the room, the buttons wrap beneath on a phone. */
+.destination {
+  align-items: flex-start;
+}
+
+.body {
+  display: grid;
+  flex: 1 1 22rem;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+}
+
+.where {
+  font-family: var(--font-family-mono);
+  overflow-wrap: anywhere;
+}
+
+/* A run: its mark and when on one line, what happened under it. */
+.run {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.run-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.message {
+  max-width: 60rem;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.history {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history > li + li {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}

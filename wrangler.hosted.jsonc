@@ -1,0 +1,193 @@
+// SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// Wrangler configuration for the paid service at app.cablefolio.com. It is
+// wrangler.jsonc with the service's own name, address, and resources, and with
+// the plans; scripts/deploy-config.test.ts holds the two files to each other.
+// A self-hosted installation has no use for it: start from wrangler.jsonc.
+//
+//   CABLEFOLIO_CONFIG=wrangler.hosted.jsonc npm run deploy
+//
+// The public site's pricing and help center are built from the plans below
+// (site/scripts/check.ts, site/src/documents.ts).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cablefolio-app",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-08-31",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "app.cablefolio.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/share/*"],
+  },
+  // The Worker writes its own line for each request, with the secret of a link
+  // cut short (worker/http/request-context.ts). Cloudflare's own line for it
+  // would hold the whole address, so that one is off.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+    },
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"],
+  },
+  // SELF_SIGNUP turns self sign-up on ("on"); each sign-up starts a trial.
+  // It stays off until the service opens.
+  //
+  // PLAN_TIERS is the plan matrix, the one place it is kept:
+  // for each tier, its staff-seat cap paid (null for any number, as Starter,
+  // Pro, and Business take; the Free plan's is always a number) and on trial,
+  // its capture-only field-seat cap paid and on trial (0 where it has none),
+  // the features it includes, its photo and file storage (`gb` a staff seat
+  // pooled across the organization, or `gb` flat), how long its recycle bin
+  // keeps a deletion, the most properties and active share links it holds
+  // (null for no cap), whether its reports carry the "Made with" footer, and
+  // its published support target. The Worker refuses a matrix whose tiers do
+  // not climb (shared/plan-matrix.ts), and the public site's pricing content
+  // is held to this one. PLAN_POLICY is what the service publishes beside
+  // it: the price lock, the money-back days, how long an extended trial
+  // runs, the free migration help (an annual plan of minSeats staff seats or
+  // more, up to hoursCap hours, which the owner sets), and the support
+  // address (null points Billing and the guide at the receipts instead).
+  // Prices are not here: they are the Stripe Prices below, and the app shows
+  // what Stripe returns.
+  //
+  // Billing is off until STRIPE_PRICES is set here —
+  // the Price id of each paid tier and interval sold, and of the field seat
+  // for each interval, e.g.
+  //   "STRIPE_PRICES": { "pro": { "month": "price_…", "year": "price_…" }, …,
+  //                      "field": { "month": "price_…", "year": "price_…" } }
+  // — beside the STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET secrets.
+  // STRIPE_AUTOMATIC_TAX "on" has Stripe Tax calculate and collect tax at
+  // Checkout. Without them the installation bills nobody.
+  "vars": {
+    "APP_NAME": "Cablefolio",
+    "SELF_SIGNUP": "off",
+    "PLAN_TIERS": {
+      "free": {
+        "seats": 1,
+        "trialSeats": 1,
+        "fieldSeats": 0,
+        "fieldTrialSeats": 0,
+        "features": ["share_links"],
+        "storage": { "gb": 2, "perSeat": false },
+        "recycleBinDays": 30,
+        "maxProperties": 3,
+        "maxShareLinks": 1,
+        "madeWithFooter": true,
+        "support": { "response": "community", "namedContact": false },
+      },
+      "starter": {
+        "seats": null,
+        "trialSeats": 5,
+        "fieldSeats": 0,
+        "fieldTrialSeats": 0,
+        "features": ["share_links", "competitor_imports", "scheduled_backups"],
+        "storage": { "gb": 10, "perSeat": true },
+        "recycleBinDays": 30,
+        "maxProperties": null,
+        "maxShareLinks": 1,
+        "madeWithFooter": false,
+        "support": { "response": "one_business_day", "namedContact": false },
+      },
+      "pro": {
+        "seats": null,
+        "trialSeats": 5,
+        "fieldSeats": 100,
+        "fieldTrialSeats": 5,
+        "features": [
+          "client_portal",
+          "share_links",
+          "secret_links",
+          "credential_requests",
+          "api_tokens",
+          "webhooks",
+          "mcp_server",
+          "competitor_imports",
+          "scheduled_backups",
+          "field_seats",
+          "report_branding",
+          "custom_types",
+          "checklist_templates",
+        ],
+        "storage": { "gb": 50, "perSeat": true },
+        "recycleBinDays": 30,
+        "maxProperties": null,
+        "maxShareLinks": null,
+        "madeWithFooter": false,
+        "support": { "response": "same_business_day", "namedContact": false },
+      },
+      "business": {
+        "seats": null,
+        "trialSeats": 5,
+        "fieldSeats": 1000,
+        "fieldTrialSeats": 5,
+        "features": [
+          "client_portal",
+          "share_links",
+          "secret_links",
+          "credential_requests",
+          "api_tokens",
+          "webhooks",
+          "mcp_server",
+          "competitor_imports",
+          "scheduled_backups",
+          "field_seats",
+          "report_branding",
+          "custom_types",
+          "checklist_templates",
+          "audit_export",
+          "exposure_reports",
+          "provider_mfa_trust",
+          "guest_contributors",
+          "audit_snapshots",
+        ],
+        "storage": { "gb": 150, "perSeat": true },
+        "recycleBinDays": 90,
+        "maxProperties": null,
+        "maxShareLinks": null,
+        "madeWithFooter": false,
+        "support": { "response": "four_business_hours", "namedContact": true },
+      },
+    },
+    "PLAN_POLICY": {
+      "priceLockMonths": 24,
+      "priceRiseMaxPercent": 5,
+      "priceRiseNoticeDays": 90,
+      "foundingOrganizations": 100,
+      "moneyBackDays": 60,
+      "trialExtensionDays": 30,
+      "migrationHelp": { "minSeats": 5, "hoursCap": 4 },
+      "supportEmail": "support@cablefolio.com",
+    },
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cablefolio-app-db",
+      // The id `npx wrangler d1 create cablefolio-app-db` prints. Local development
+      // and the tests use a local database and ignore it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "PHOTOS",
+      "bucket_name": "cablefolio-app-photos",
+    },
+  ],
+  "browser": {
+    "binding": "BROWSER",
+  },
+  "send_email": [
+    {
+      "name": "EMAIL",
+    },
+  ],
+}

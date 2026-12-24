@@ -1,0 +1,131 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The plan's facts: a term and its value a line, the terms in a column of
+   their own on a wide screen and above their values on a phone. */
+.facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, max-content) 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* A date's term and value, kept together in the grid. */
+.pair {
+  display: contents;
+}
+
+@media (width <= 30rem) {
+  .facts {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .facts dd {
+    margin-block-end: var(--space-2);
+  }
+}
+
+/* The trial's one extension: a line of words and its button, wrapping. */
+.extension {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0 0 var(--space-3);
+}
+
+.extension > p {
+  flex: 0 1 auto;
+  margin: 0;
+}
+
+/* Every plan side by side: one column on a phone, two on a tablet, four
+   on a wide screen, the cards sharing the row with no empty track (the
+   page's own column holds the whole on an ultrawide). */
+.catalogue {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+/* The organization's own plan stands out by its border, as a chosen row does. */
+.plan[aria-current='true'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.plan-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.plan-lines {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.plan-adds {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* The promises: a term and its sentence, the terms in a column beside the
+   sentences on a wide screen and above them on a phone. */
+.promises {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 48rem);
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.promises dt {
+  font-weight: 600;
+}
+
+.promises dd {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (width <= 30rem) {
+  .promises {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .promises dd {
+    margin-block-end: var(--space-2);
+  }
+}

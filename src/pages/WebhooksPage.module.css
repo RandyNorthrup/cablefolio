@@ -1,0 +1,23 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* One webhook: the address and its facts take the room, the buttons wrap beneath on a phone. */
+.hook {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.url {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.failing {
+  color: var(--color-danger);
+  font-weight: 600;
+}

@@ -1,0 +1,151 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The guide, About, and the trust pages. A document reads in
+   a column a line's length wide; the guide index is a grid of cards that
+   fills a wide screen. */
+
+.reading {
+  max-width: 48rem;
+}
+
+.pages {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (width >= 64rem) {
+  .pages {
+    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  }
+}
+
+.page-name {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-lg);
+}
+
+.page-link,
+.section-link {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.page-link:hover,
+.page-link:focus-visible,
+.section-link:hover,
+.section-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* A link inside a sentence, written by hand rather than from a document:
+   underlined like a document's own links (ArticleBody), so it is told from
+   the words around it without relying on color (WCAG 1.4.1). */
+.prose-link {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.prose-link:hover {
+  color: var(--color-accent-strong);
+}
+
+.section-link[aria-current='page'] {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.sections {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.aside-block {
+  margin-block-end: var(--space-6);
+}
+
+.aside-title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.aside-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-start: var(--space-8);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.pager-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h);
+  color: var(--color-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pager-link:hover {
+  text-decoration: underline;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.version {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.release:not(:last-child) {
+  margin-block-end: var(--space-5);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.release-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.release-date {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}

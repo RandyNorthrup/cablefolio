@@ -1,0 +1,52 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The keyboard shortcut list inside a Sheet: each row is the keys on
+   the left and what they do on the right. */
+
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.keys {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 9rem;
+  margin: 0;
+}
+
+.key-group {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.plus {
+  color: var(--color-text-muted);
+}
+
+.kbd {
+  padding: 0.1rem var(--space-1);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.label {
+  margin: 0;
+}

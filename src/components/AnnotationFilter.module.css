@@ -1,0 +1,28 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A node's tags and the person answerable for it, under its name in a row or
+   a table cell: their own line (a flex box is a block, so it starts below
+   whatever inline name came before it), the chips and the person spaced
+   apart and wrapping, in the small muted face a row's second line wears. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-block-start: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.responsible {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}

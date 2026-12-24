@@ -1,0 +1,11 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A locked feature's note (PlanFeature.tsx) stands apart from the list or
+   the empty box below it by the gap the rows of a list keep, rather than
+   touching it: two dashed boxes edge to edge read as one. */
+.note {
+  margin-block-end: var(--space-2);
+}

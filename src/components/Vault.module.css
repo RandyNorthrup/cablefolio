@@ -1,0 +1,36 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* What a reveal shows, under the entry it belongs to and as wide as its row. */
+.opened {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* On a phone the worded buttons go without their pictures, so Reveal, Send
+   once, and the three glyphs keep to one line. */
+@media (width < 40rem) {
+  .actions > button:not([data-kind]) > svg {
+    display: none;
+  }
+}
+
+.code {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-lg);
+  letter-spacing: 0.15em;
+}
+
+.countdown {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The chip on a login an import brought and no one has verified: a link to its review. */
+.imported {
+  display: inline-flex;
+  text-decoration: none;
+}

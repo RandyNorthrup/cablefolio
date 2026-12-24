@@ -1,0 +1,64 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--color-surface-2);
+}
+
+/* The units the device takes, a column wide enough for "U25–22" so every
+   picture and name starts on one line down the list. */
+.position {
+  flex: none;
+  width: 3.5rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+/* A row's name over its type and model. Each wraps rather than ending in an
+   ellipsis: the row grows a line, and "Patch panel · CP-24 Cat6" or
+   "Receiver / processor · …" reads whole on a phone. */
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  padding-inline-end: var(--space-2);
+}

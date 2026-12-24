@@ -1,0 +1,42 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* Pinned to the very top, above the sticky header (z 10) and sheets (z 20). */
+.bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 30;
+  height: 3px;
+  overflow: hidden;
+  background: var(--color-accent-soft);
+  pointer-events: none;
+}
+
+.sweep {
+  width: 40%;
+  height: 100%;
+  background: var(--color-accent);
+  animation: sweep 1.2s var(--ease-out) infinite;
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* No sweep for reduced motion: a still bar says "working" just as well. */
+@media (prefers-reduced-motion: reduce) {
+  .sweep {
+    width: 100%;
+    animation: none;
+  }
+}

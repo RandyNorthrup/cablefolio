@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* What a short ID is and what a change does, beside the form that changes it:
+   the paragraphs spaced apart rather than run together. */
+.guidance {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 48rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

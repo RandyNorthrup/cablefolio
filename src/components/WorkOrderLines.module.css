@@ -1,0 +1,12 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The shared checkbox (fields.module.css), its label a whole control-sized
+   target around the box: 44px under a thumb, the mouse height on a desk. */
+.tick {
+  justify-content: center;
+  min-width: var(--control-h-sm);
+  margin: 0;
+}

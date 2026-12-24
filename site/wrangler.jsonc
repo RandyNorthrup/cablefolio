@@ -1,0 +1,86 @@
+// SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// Wrangler configuration for the public website, cablefolio.com. One small Worker in front of the pre-rendered pages:
+//
+//   - every page, the markdown twins, the feeds, sitemap.xml, robots.txt and
+//     llms.txt are static files in ./dist, written by `npm run site:build`;
+//   - the Worker runs first for every request (run_worker_first) so that it
+//     can redirect www to the apex, set the security headers and the CSP on
+//     every reply, fill in the Turnstile site key and the analytics beacon
+//     from its vars (so neither needs a rebuild), and answer the three form
+//     routes under /api/ (site/worker/index.ts);
+//   - submissions are rows in D1 (SITE_DB) and a mail to the owner through
+//     the send_email binding (EMAIL).
+//
+// Vars below are public by nature. Secrets are NOT configured here; set each
+// with `npx wrangler secret put <NAME> -c site/wrangler.jsonc`:
+//
+//   TURNSTILE_SECRET  the Turnstile widget's secret key. Without it both
+//                     forms answer 503 "forms_unavailable" and say so.
+//   MAIL_FROM         "Cablefolio <no-reply@cablefolio.com>", an address on a
+//                     domain onboarded to Cloudflare Email Service. Without
+//                     it (or NOTIFY_TO) submissions are stored, not mailed,
+//                     and the Worker logs a config warning on each one.
+//   NOTIFY_TO         the owner's inbox that receives each submission.
+//
+// Locally, `wrangler dev -c site/wrangler.jsonc` reads site/.dev.vars
+// (gitignored) for the same names. site/README.md is the deploy runbook.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "cablefolio-site",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-08-31",
+  // The apex is canonical; www is a second custom domain on the same Worker,
+  // which answers it with a 301 to the apex (site/worker/hosts.ts). The
+  // first deploy creates both. workers.dev and preview
+  // URLs are off, as for the app, so the site has exactly one origin.
+  "routes": [
+    { "pattern": "cablefolio.com", "custom_domain": true },
+    { "pattern": "www.cablefolio.com", "custom_domain": true },
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    // dist/404.html, with a 404 status, for any path that is not a page.
+    "not_found_handling": "404-page",
+    // /features/racks redirects to /features/racks/: one URL per page.
+    "html_handling": "auto-trailing-slash",
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "vars": {
+    // The canonical origin; a form post whose Origin is anything else is refused.
+    "SITE_ORIGIN": "https://cablefolio.com",
+    // Turnstile's site key is public (it is written into the page). Empty:
+    // the forms say that spam protection is not set up and offer the
+    // support address instead.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGAa_yIuw3CsuKg4",
+    // Cloudflare Web Analytics beacon token (cookieless). Empty: no beacon
+    // and no analytics origin in the CSP.
+    "CF_ANALYTICS_TOKEN": "9e6f6adf5bf44ee68126a4d1fd660b22",
+  },
+  "d1_databases": [
+    {
+      "binding": "SITE_DB",
+      "database_name": "cablefolio-site-db",
+      // The database of cablefolio.com. Deploying a website of your own needs
+      // the id `npx wrangler d1 create cablefolio-site-db` prints
+      // (site/README.md, step 2). Local development and the tests use a local
+      // database and ignore it.
+      "database_id": "df686f4e-d78d-4b4b-96a4-80e481fe1d05",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // The owner's notification of each submission, through Cloudflare Email
+  // Service (Workers Paid, and a sender domain onboarded to it).
+  "send_email": [
+    {
+      "name": "EMAIL",
+    },
+  ],
+}

@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+
+# A push runs `npm audit` in the main gate, but an advisory published
+# between pushes would go unnoticed until the next change. This runs the
+# same audit every Monday (and on demand) so a new advisory turns the
+# workflow red within a week even when nothing was pushed. It changes no
+# code: Dependabot raises the alerts and the update pull requests
+# (.github/dependabot.yml). Third-party actions are pinned to the same commit
+# SHAs as ci.yml.
+#
+# A red scheduled run once went unread for five weeks (2026-10-12 to
+# 2026-11-09), so a failure now opens a "dependency-audit" issue — or
+# comments on the one already open — with the audit's report, and the next
+# green run closes it. An issue notifies the owner like any other.
+
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  audit:
+    name: npm audit (moderate and above fails)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The tracking issue it opens and closes.
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # bash, not the default shell, so the pipe keeps the audit's exit code.
+      - name: npm audit
+        shell: bash
+        run: npm run security:audit 2>&1 | tee audit.log
+      - name: Open or update the tracking issue
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create dependency-audit --color B60205 --description "The weekly npm audit found an advisory" --force
+          {
+            echo "The dependency audit failed: $RUN_URL"
+            echo
+            echo '```'
+            tail -n 60 audit.log 2>/dev/null || echo "(no audit output; an earlier step failed)"
+            echo '```'
+          } > issue.md
+          open=$(gh issue list --label dependency-audit --state open --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file issue.md
+          else
+            gh issue create --title "Dependency audit failing" --label dependency-audit --body-file issue.md
+          fi
+      - name: Close the tracking issue
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for number in $(gh issue list --label dependency-audit --state open --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "The audit passes again: $RUN_URL"
+          done
+      # Informational: what has a newer version, for the owner's next bump.
+      - run: npm outdated || true

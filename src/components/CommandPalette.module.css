@@ -1,0 +1,130 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The command palette body inside a Sheet: a search box over a
+   keyboard-navigable list of results, pages, and actions. */
+
+/* One column no wider than the sheet: an auto track grows to its rows'
+   min-content, and a row's one-line hint counts at full length there, so
+   long hints pushed the box and the list past the sheet's right edge. */
+.palette,
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.palette {
+  --fade-h: 2rem;
+
+  gap: var(--space-3);
+}
+
+/* More below says so (the rack palette's fade, RackPalette.module.css): the
+   rows fade into the ground at the sheet's foot. The fade is the last thing
+   in the palette, held to the foot while the list runs on past it (sticky),
+   and in its own strip of empty ground once the end is reached or everything
+   fits, where a fade of the ground over the ground draws nothing. The strip
+   is the palette's bottom margin; the sheet gives it no padding of its own
+   (Sheet.module.css, data-sticky-foot). */
+.palette::after {
+  position: sticky;
+  bottom: 0;
+  height: var(--fade-h);
+  margin-block-start: calc(-1 * var(--space-3));
+  background: linear-gradient(to top, var(--color-surface) 25%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.input {
+  width: 100%;
+  font-size: var(--font-size-md);
+}
+
+.list {
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.option,
+.option-active {
+  border-radius: var(--radius-sm);
+}
+
+.option-active {
+  background: var(--color-accent-soft);
+}
+
+.option-button {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--control-h);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.option-icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.option-active .option-icon {
+  color: var(--color-accent-strong);
+}
+
+/* The name keeps its width (a long one wraps inside 70 % of the row) and
+   the hint gives way: shrinking both broke short names at their hyphens. */
+.option-label {
+  flex-shrink: 0;
+  max-width: 70%;
+  font-weight: 600;
+}
+
+/* The hint at the row's far end, where a list of names and their kinds reads
+   as two columns rather than a ragged run of words after each name. */
+.option-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone: a hint that does not fit beside its name drops to a line of its
+   own under it, still at the row's end, and wraps there, rather than being
+   cut to "How to do things, ta…". One that fits stays
+   on the name's line. */
+@media (width < 40rem) {
+  .option-button {
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+  }
+
+  .option-hint {
+    flex: 1 0 auto;
+    max-width: 100%;
+    overflow: visible;
+    white-space: normal;
+  }
+}

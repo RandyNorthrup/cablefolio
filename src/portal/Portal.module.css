@@ -1,0 +1,329 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-bg);
+}
+
+/*
+ * The bar is the staff bar (src/styles/bar.module.css), so the portal's
+ * account menu hangs where the staff one does: the mark, the client's name
+ * taking the room between, and the avatar's menu at the end.
+ */
+
+/* The staff bar's mark: the glyph on an accent tile, the same size. */
+.brand > svg {
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.325rem;
+  border-radius: 0.5rem;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  box-shadow: var(--shadow-sm);
+}
+
+/* On a phone the mark alone stands for the app, so the client's name keeps the room. */
+.brand > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.client {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/*
+ * The page starts under the bar's mark and takes the screen, as a staff page
+ * does from its rail: set in the middle, it stood away from the bar over it.
+ * Each page lays its sections out in that width (PageLayout).
+ */
+.main {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-4) var(--space-4) var(--space-10);
+}
+
+@media (width >= 40rem) {
+  .brand > span {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  /* The client's name, set off from the product's by a rule. */
+  .client {
+    padding-inline-start: var(--space-3);
+    border-inline-start: 1px solid var(--color-border-strong);
+  }
+
+  .main {
+    padding: var(--space-6) var(--space-6) var(--space-10);
+  }
+}
+
+@media (width >= 64rem) {
+  .main {
+    padding: var(--space-8) var(--space-8) var(--space-10);
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.entry {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.entry:last-child {
+  border-block-end: 0;
+}
+
+.entry-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--control-h);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.entry-link:hover {
+  background: var(--color-surface-2);
+}
+
+.entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.entry-subtitle,
+.muted,
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.muted {
+  margin: 0 0 var(--space-3);
+}
+
+.meta {
+  flex: none;
+  white-space: nowrap;
+}
+
+.photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}
+
+.photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.caption {
+  display: block;
+  margin-block-start: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+/* Where a photo on a property's timeline hangs: "Core switch · Riser". */
+.place {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * A checklist's steps as one panel of rows: a mark in a circle — a check on the
+ * success color for a step done, a dash for one set aside, an empty ring for
+ * one still to do — then the step's words. A done step is not struck through:
+ * what was done is the thing the client is reading.
+ */
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.step:last-child {
+  border-block-end: 0;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin-block-start: 0.0625rem;
+
+  /* The ring of a step still to do is the muted text color, over 3:1 on
+     the card in both themes; the border color it was drew it at about
+     1.4:1, an outline the eye barely found. */
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mark[data-state='done'] {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.step-text {
+  min-width: 0;
+}
+
+/* The photo a checklist step recorded, under its words. */
+.step-photo {
+  display: block;
+  width: fit-content;
+  margin-block-start: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+
+.step-photo img {
+  display: block;
+  width: 6rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+/* The customer's own sign-off under the steps. */
+.signed {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block-start: var(--space-6);
+}
+
+.signed-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.signature {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
+  height: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.typed {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-style: italic;
+}
+
+/*
+ * The foot: the guide, what is new, and the accessibility and privacy pages,
+ * and the theme, in one centered row that wraps on a phone.
+ */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.docs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.docs-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  color: var(--color-accent-strong);
+  text-decoration: none;
+}
+
+.docs-link:hover,
+.docs-link:focus-visible {
+  text-decoration: underline;
+}
+
+/* Printed, a portal page is its content alone, like a staff page. */
+@media print {
+  .foot {
+    display: none;
+  }
+
+  .main {
+    max-width: none;
+    padding: 0;
+  }
+}

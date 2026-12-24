@@ -1,0 +1,11 @@
+{
+  // Playwright project: runs under Node but its page.evaluate callbacks
+  // execute in the browser, so DOM types are legitimately needed here.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["playwright.config.ts", "e2e"]
+}

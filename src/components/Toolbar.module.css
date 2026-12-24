@@ -1,0 +1,190 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The one toolbar. A row of compact controls above a list, a table, or
+   a drawing — a view picker, a search, a filter or two, an action at the end —
+   every control the small height, wrapping onto a second row on a phone. The
+   pages used to draw this six different ways (a stacked pair of full-width
+   fields above every list, a flex row here, a grid there); this is the row
+   they all draw now. */
+
+.bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-block-end: var(--space-3);
+}
+
+/* Controls pushed to the row's end: an add button, an export, a clear-all. */
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* A search box with its glyph inside it: the small height, a readable width,
+   growing to the row on a phone. Its name is spoken, not shown. */
+.search {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  max-width: 20rem;
+  min-width: 0;
+}
+
+.search-icon {
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+/* Every field on the row is the small height, whether or not it has a word
+   beside it: the "Save as…" box in Resources sat outside a labeled field and
+   stood a size taller than everything around it. */
+.bar .input,
+.field .input,
+.search .input {
+  min-height: var(--control-h-sm);
+  font-size: var(--control-font);
+}
+
+.search .input {
+  padding-inline-start: calc(var(--space-2) + 1.4rem);
+}
+
+/* A labeled control on the row: the word, then the control beside it. */
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.field-label {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+/* A field is as wide as what it holds, and no wider than 16rem: a select
+   is as wide as its longest option unless held, and the audit log's "Any
+   action" stood 300px wide for the sake of options a filter seldom holds,
+   pushing the row's other fields onto a second line. Held, a long choice
+   ends in an ellipsis (fields .select) and opens in full. */
+.field .input {
+  width: auto;
+  min-width: 7rem;
+  max-width: 16rem;
+}
+
+/* A phone: the search box and every labeled control take a row of
+   their own, full width, with each control's word in a column of one width so
+   the controls line up under each other. Left to wrap as they fell, a filter
+   stopped at 20rem with a gap beside it, and a run of date, select, and text
+   fields started wherever its word happened to end. A long word ("Credential
+   exposure of") wraps within its column rather than widening it. A bar
+   whose longest word wants more sets --toolbar-label-width for all of its
+   fields at once, so they still line up (Resources' "Saved questions"). */
+@media (width < 40rem) {
+  .search {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  /* What is not a field shares its row out to both edges, so a button left
+     over from one row does not stand short under the box above it, nor a pair
+     of buttons hang from the far end. */
+  .end,
+  .bar > :not(.field, .search, [data-help]),
+  .end > :not([data-help]) {
+    flex: 1 1 auto;
+  }
+
+  .end {
+    margin-inline-start: 0;
+  }
+
+  .field {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: var(--toolbar-label-width, 6.5rem) minmax(0, 1fr);
+  }
+
+  .field-label {
+    white-space: normal;
+  }
+
+  .field .input {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+/* An aligned bar (Toolbar `aligned`, the change log's filters): each
+   labeled control a column of one width, its word in a column of its own
+   so every control starts on the same edge, as many abreast as the room
+   holds. Where all of them fit one row there is nothing to line up, so there
+   each word stands right beside its control. */
+.aligned-frame {
+  container-type: inline-size;
+  margin-block-end: var(--space-3);
+}
+
+.aligned {
+  display: grid;
+  margin-block-end: 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-2) var(--space-4);
+
+  --toolbar-label-width: 4.75rem;
+}
+
+.aligned .field {
+  display: grid;
+  grid-template-columns: var(--toolbar-label-width, 6.5rem) minmax(0, 1fr);
+}
+
+.aligned .field-label {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.aligned .field .input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* What ends the bar (clear the filters, an export) has a row of its own, at its end. */
+.aligned .end {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+@container (width >= 84rem) {
+  .aligned {
+    display: flex;
+  }
+
+  .aligned .field {
+    display: inline-flex;
+  }
+
+  .aligned .field .input {
+    width: 11rem;
+  }
+
+  .aligned .end {
+    flex: none;
+  }
+}

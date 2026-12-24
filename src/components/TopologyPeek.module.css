@@ -1,0 +1,104 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The one hover card, wherever it appears. It takes no pointer events, so it
+   can never sit between the pointer and the thing it describes. It stands just
+   below the node, at the pixels `peekPlaceAt` worked out, inside a surface that
+   is `position: relative` itself, and never past that surface's sides. */
+.card {
+  /* One width for every card. The facts in it are a size container, which
+     has no width of its own to give: fitted to its words, the card was as wide
+     as its title and broke an address over two lines. */
+  --card-w: 21rem;
+
+  position: absolute;
+  z-index: 2;
+  left: clamp(var(--card-w) / 2, var(--peek-x), 100% - var(--card-w) / 2);
+  width: var(--card-w);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+
+  /* Its own text color, never its surface's: the rack and the ports' bezel are
+     charcoal, whose text is light, and a card that inherited that read
+     light-on-white. */
+  color: var(--color-text);
+  text-align: start;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+  transform: translate(-50%, var(--space-2));
+}
+
+.card-title {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.peek {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.kind {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+/* One fact per row: the peek is narrow, and a fact's value can be long. */
+.facts > dl {
+  grid-template-columns: 1fr;
+}
+
+/* At a glance, a fact is one line: its label, and its value beside it. */
+.card .facts > dl {
+  gap: var(--space-1);
+}
+
+.card .facts > dl > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.card .facts dd {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.links {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* When a history line happened, beside what happened. */
+.when {
+  margin-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}

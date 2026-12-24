@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The tools as a matrix of equal cells — four across the desktop's
+   palette column, as many as fit across a phone — rather than a ragged run
+   of buttons each the width of its word. */
+.palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+
+  /* Every row as tall as the tallest: a row holding a two-line name ("Access
+     point") was taller than its neighbors, so the tiles came in two heights. */
+  grid-auto-rows: 1fr;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* Touch-first: every tool is at least a 44px target, the glyph over its word. */
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--control-h);
+  padding: var(--space-1) 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tool:focus-visible {
+  background: var(--color-surface-2);
+}
+
+.tool[aria-pressed='true'] {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+
+.tool:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 60%;
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--color-surface-2);
+}
+
+/* A two-word tool ("Access point", "Revision cloud") breaks between its
+   words inside its cell rather than widening it. */
+.label {
+  max-width: 100%;
+  line-height: 1.15;
+  text-align: center;
+}

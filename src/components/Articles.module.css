@@ -1,0 +1,80 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.articles {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.open {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--control-h-xs);
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.open:hover {
+  text-decoration: underline;
+}
+
+.open > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.title {
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.tag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+}
+
+/* A folder of articles: its name and count, then its list. */
+.folder {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.folder-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-md);
+}
+
+/* How many the folder holds, as a quiet pill beside its name: the section
+   count's tint (Section.module.css), which reads on any ground. */
+.count {
+  min-width: 1.5rem;
+  padding: 0.1rem var(--space-2);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-text-muted) 16%, transparent);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}

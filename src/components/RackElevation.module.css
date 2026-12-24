@@ -1,0 +1,749 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The rack elevation drawn as a rack: a dark cabinet interior between
+   two punched rails, the U scale beside it, and every mounted device a
+   charcoal chassis the height of its units with its ports drawn on it. The
+   label sits on the chassis at its left the way a product's own badge does,
+   the ports run from the right, and a block is still the drag handle, the
+   link, and the select control it always was. */
+
+.elevation {
+  --u: 2.5rem;
+  --rail: 1.1rem;
+  --label-zone: min(13rem, 42%);
+
+  /* One front for every device: a unit's face height times the 19-inch ratio
+     (--face-ratio, from shared/rack-svg.ts on this element), the same box
+     in every row; only its height grows with the device's units. The 8px
+     are a block's margin, its border, and the face's own inset. */
+  --face-h: calc(var(--u) - 8px);
+  --face-w: calc(var(--face-h) * var(--face-ratio, 10.857));
+
+  /* The shared hover card is placed against this box. */
+  position: relative;
+
+  /* As wide as a block needs and no wider: the scale, the rails, the label,
+     the 19-inch face, and the settings control. A wider rack left a band of
+     empty chassis between every label and its face. It is a width of its
+     own, held to the room there is: the editor's column fits its
+     drawing, and nothing else in the elevation is that wide. That width once
+     came from the palette's single long strip of chips. */
+  width: calc(
+    2.25rem + var(--space-2) + 2 * var(--rail) + 10px + 13rem + var(--face-w) +
+      var(--control-h-sm) + var(--space-1)
+  );
+  max-width: 100%;
+  margin-block-end: var(--space-3);
+}
+
+/* A desktop gives each unit a little more height, so a 1U face's ports read. */
+@media (width >= 64rem) {
+  .elevation {
+    --u: 2.75rem;
+  }
+}
+
+/* The Front/Back switcher, shown when a rack has a rear device. */
+.faces {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-block-end: var(--space-2);
+}
+
+.rack {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  gap: var(--space-2);
+}
+
+.numbers {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline-end: var(--space-1);
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+/* The cabinet: the rails on either side, punched three holes a unit, and the
+   dark interior the blocks sit in. Two grid rows per rack unit,
+   so a half-U block is half a row tall and may start on a half-unit boundary;
+   the whole-unit guide lines fall every --u. */
+.slots {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(var(--half-rows), calc(var(--u) / 2));
+  grid-template-columns: 1fr;
+  padding: 0 var(--rail);
+  border: 2px solid var(--rack-rail-edge);
+  border-radius: var(--radius-sm);
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--u) - 1px),
+      rgb(255 255 255 / 7%) calc(var(--u) - 1px),
+      rgb(255 255 255 / 7%) var(--u)
+    ),
+    var(--rack-interior);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 40%);
+}
+
+/* The rails: a strip of rack metal either side with a square hole every
+   third of a unit, drawn as one tile per hole. */
+.slots::before,
+.slots::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--rail);
+  background:
+    linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(50% - 3px),
+        var(--rack-hole) calc(50% - 3px),
+        var(--rack-hole) calc(50% + 3px),
+        transparent calc(50% + 3px)
+      )
+      center top / 6px calc(var(--u) / 3) repeat-y,
+    var(--rack-rail);
+  pointer-events: none;
+}
+
+.slots::before {
+  left: 0;
+  border-inline-end: 1px solid var(--rack-rail-edge);
+}
+
+.slots::after {
+  right: 0;
+  border-inline-start: 1px solid var(--rack-rail-edge);
+}
+
+.rack[data-overflow] .slots {
+  border-color: var(--color-danger);
+}
+
+/* A mounted device: its chassis. The ports fill it from the right; the label
+   sits on it at the left; the whole block is the hover, drag, and select
+   target it always was. */
+.slot {
+  /* The face box (below): the same width in every row, right of the label. */
+  --face-right: var(--space-2);
+  --face-box-w: min(var(--face-w), calc(100% - var(--label-zone) - var(--face-right)));
+
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  min-width: 0;
+  margin: 1px 2px;
+  overflow: hidden;
+  border: 1px solid var(--device-bezel-edge);
+  border-radius: 3px;
+  background:
+    linear-gradient(to bottom, var(--device-bezel-sheen), transparent 40%), var(--device-bezel);
+  color: var(--device-text);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 1px 2px rgb(0 0 0 / 50%);
+}
+
+/* Every device's face sits in the same box: right of the label, the same
+   left and right edges in every row, no wider than the room the label and
+   the settings control leave (a phone). A port device draws its ports on a
+   plate the size of that box, centered, so a patch panel lines up with the
+   cable manager above it; a picture fills the same box (`.slot::after`). */
+.slot:has(> .settings) {
+  --face-right: calc(var(--control-h-sm) + var(--space-1));
+}
+
+.face-wrap {
+  position: absolute;
+  top: 2px;
+  right: var(--face-right);
+  bottom: 2px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--face-box-w);
+  padding: 2px calc(var(--face-box-w) * 0.06);
+}
+
+/* The face box is a 19-inch front as tall as the block's units allow:
+   its width as above, its height from the 19-inch ratio and the
+   block's units (`--units`, set on the block), centered in the block. A
+   picture and a plate drawn in it then keep their shape. It used to fill
+   the block's height, which is a unit's row times the units plus the gaps
+   the rows keep, so a 2U to 4U plate drawn edge to edge stood 11 to 17 per
+   cent too tall, and on a phone, where the face is narrower than a true
+   19-inch front, a Blank 2U stood two and a half times its height beside a
+   2U UPS kept to its proportions. Never shorter than a 1U face (a 1U plate
+   is nine-sliced and fills it, and its ports stay readable), never taller
+   than the block. */
+.face-wrap,
+.slot::after {
+  min-height: min(var(--face-h), 100% - 4px);
+  max-height: calc(100% - 4px);
+  margin-block: auto;
+  aspect-ratio: var(--face-ratio) / var(--units, 1);
+}
+
+/* The plate the ports are on: the blank plate's picture nine-sliced, so its
+   ears keep their screw holes at any height. */
+.face-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 0 solid transparent;
+  border-image-source: url('/device-art/blank_panel-1u.webp');
+  border-image-slice: 40 45 fill;
+  border-image-width: calc(var(--face-h) * 0.4) 4.144%;
+  border-image-repeat: stretch;
+}
+
+.face-wrap > svg {
+  min-width: 0;
+}
+
+/* The device's label, on the chassis at its left: the grip, then its name
+   over its place, its height, and its type. */
+.header {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: var(--label-zone);
+  min-width: 0;
+  padding: 0 var(--space-1) 0 0;
+  container-type: inline-size;
+}
+
+.slot:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.slot[data-dragging] {
+  z-index: 2;
+  box-shadow: var(--shadow-md);
+  cursor: grabbing;
+  opacity: 90%;
+}
+
+/* A device whose height was never set: drawn as 1U, its edge dashed. */
+.slot[data-unsized] {
+  border-style: dashed;
+}
+
+/* A drop target while a block is reordered or a palette device is dragged in. */
+.slot[data-over] {
+  border-color: var(--color-focus);
+  box-shadow: inset 0 3px 0 var(--color-focus);
+}
+
+.slot[data-selected] {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 2px var(--color-focus);
+}
+
+/* A reserved unit range: drawn behind the blocks, hatched and
+   dashed so it never reads as a real device. Its tag, range, and purpose
+   share one baseline, centered in the band as a line; the band's own ground
+   hides the unit lines the cabinet draws behind it, which ran through the
+   middle of a 2U band's words. */
+.reservation {
+  z-index: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: var(--space-2);
+  grid-column: 1;
+  min-width: 0;
+  margin: 1px 2px;
+  padding: 2px var(--space-2);
+  border: 1px dashed var(--rack-rail-edge);
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgb(255 255 255 / 8%) 0,
+      rgb(255 255 255 / 8%) 6px,
+      transparent 6px,
+      transparent 12px
+    ),
+    var(--rack-interior);
+  color: var(--device-text);
+  overflow: hidden;
+}
+
+/* "Reserved" reads at the band's own text color on a lighter chip: muted
+   gray on a faint one was all but lost on the hatching. */
+.reservation-tag {
+  flex: none;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 18%);
+  color: var(--device-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.reservation-range {
+  flex: none;
+  color: var(--device-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.reservation-label {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-inline-end: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0;
+  background: rgb(0 0 0 / 25%);
+  color: var(--device-text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip:disabled {
+  color: var(--device-led-off);
+  cursor: default;
+}
+
+.grip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.kind {
+  flex: none;
+  color: var(--device-text-muted);
+}
+
+/* The name over its facts, stacked; each line keeps to one row of the
+   chassis. Each line clips what runs past its end, so each is tall enough
+   for its descenders: at 1.2 a 1U block's "Cable manager" read "manaqer". */
+.identity {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--device-text);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:hover,
+.name:focus-visible {
+  text-decoration: underline;
+}
+
+.facts {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--device-text-muted);
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.units,
+.position {
+  flex: none;
+  font-family: var(--font-family-mono);
+}
+
+.type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* On a phone the label is a few words wide and a tall device's place
+   ("U33–32") left its type one clipped letter, so there the type leaves the
+   line and is only read out (the header is the container). The kind icon
+   goes too and gives its room to the name, which it cut to "SW-STUD…":
+   the face drawn beside the label shows the kit. */
+@container (width < 10rem) {
+  .type {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .kind {
+    display: none;
+  }
+}
+
+/* A stacked switch's badge: its stack and its place in it. */
+.stack {
+  flex: none;
+  padding: 0 0.3em;
+  border: 1px solid var(--device-text-muted);
+  border-radius: var(--radius-sm);
+  color: var(--device-text);
+}
+
+/* The select control, at the chassis's right edge. */
+.settings {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  z-index: 2;
+  color: var(--device-text-muted);
+  transform: translateY(-50%);
+}
+
+.settings:hover,
+.settings[aria-pressed='true'] {
+  background: rgb(255 255 255 / 12%);
+  color: var(--device-text);
+}
+
+/* What a shelf or drawer holds, laid along its face where a port row would be. */
+.contents {
+  position: absolute;
+  z-index: 1;
+  inset: 0 var(--space-6) 0 var(--label-zone);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-content: center;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+/* A shelf or drawer with something in it: the tray is drawn along the lower
+   half of the block and what it holds sits on it in the upper half, so a
+   chip never lies across the tray's drawing (it did on a phone, where a 2U
+   shelf's tray ran through the middle of the block, under the chip). */
+.slot[data-holds] .contents {
+  bottom: 50%;
+  align-content: flex-end;
+  padding-block-end: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 var(--space-2);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 10%);
+  color: var(--device-text);
+  font-size: var(--font-size-xs);
+  text-decoration: none;
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* The free space at the bottom of a rack that can be added to:
+   the empty interior with one control, opening the palette's choices in a sheet. */
+.free {
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-column: 1;
+  min-width: 0;
+  margin: 1px 2px;
+  border: 1px dashed rgb(255 255 255 / 25%);
+  border-radius: 3px;
+  color: var(--device-text);
+}
+
+.free > button {
+  color: var(--device-text);
+}
+
+.free > button:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+/* What a device with no port face shows: the
+   kit itself, a photoreal front drawn for this app, one picture per height
+   the kit is racked at (`public/device-art/<type>-<N>u.webp`, 1086 px wide
+   and 100 px a unit: a true 19-inch front). Every picture comes from one
+   prompt and one style reference (the flow-skill playbook's rack-art and
+   rack-art-qc flows, `scripts/device-art/audit.py`), so the rack reads as
+   one family. A type's 1U picture is its fallback; a height with its own
+   picture uses it. Network gear whose ports are not recorded yet, and kit
+   with no face of its own, shows the plain appliance. */
+
+.slot::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: var(--face-right);
+  bottom: 2px;
+  z-index: 0;
+  box-sizing: border-box;
+  width: var(--face-box-w);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  pointer-events: none;
+}
+
+.slot:not([data-face])[data-type='shelf']::after {
+  background-image: url('/device-art/shelf-1u.webp');
+}
+
+.slot:not([data-face])[data-type='shelf'][data-units='2']::after {
+  background-image: url('/device-art/shelf-2u.webp');
+}
+
+.slot:not([data-face])[data-type='drawer']::after {
+  background-image: url('/device-art/drawer-1u.webp');
+}
+
+.slot:not([data-face])[data-type='drawer'][data-units='2']::after {
+  background-image: url('/device-art/drawer-2u.webp');
+}
+
+.slot:not([data-face])[data-type='drawer'][data-units='3']::after {
+  background-image: url('/device-art/drawer-3u.webp');
+}
+
+.slot:not([data-face])[data-type='drawer'][data-units='4']::after {
+  background-image: url('/device-art/drawer-4u.webp');
+}
+
+.slot:not([data-face])[data-type='cable_manager']::after {
+  background-image: url('/device-art/cable_manager-1u.webp');
+}
+
+.slot:not([data-face])[data-type='cable_manager'][data-units='2']::after {
+  background-image: url('/device-art/cable_manager-2u.webp');
+}
+
+.slot:not([data-face])[data-type='power_strip']::after {
+  background-image: url('/device-art/power_strip-1u.webp');
+}
+
+.slot:not([data-face])[data-type='pdu']::after {
+  background-image: url('/device-art/pdu-1u.webp');
+}
+
+.slot:not([data-face])[data-type='pdu'][data-units='2']::after {
+  background-image: url('/device-art/pdu-2u.webp');
+}
+
+.slot:not([data-face])[data-type='ups']::after {
+  background-image: url('/device-art/ups-1u.webp');
+}
+
+.slot:not([data-face])[data-type='ups'][data-units='2']::after {
+  background-image: url('/device-art/ups-2u.webp');
+}
+
+.slot:not([data-face])[data-type='ups'][data-units='3']::after {
+  background-image: url('/device-art/ups-3u.webp');
+}
+
+.slot:not([data-face])[data-type='server_nas']::after {
+  background-image: url('/device-art/server_nas-1u.webp');
+}
+
+.slot:not([data-face])[data-type='server_nas'][data-units='2']::after {
+  background-image: url('/device-art/server_nas-2u.webp');
+}
+
+.slot:not([data-face])[data-type='server_nas'][data-units='3']::after {
+  background-image: url('/device-art/server_nas-2u.webp');
+}
+
+.slot:not([data-face])[data-type='server_nas'][data-units='4']::after {
+  background-image: url('/device-art/server_nas-4u.webp');
+}
+
+.slot:not([data-face])[data-type='computer']::after {
+  background-image: url('/device-art/server_nas-1u.webp');
+}
+
+.slot:not([data-face])[data-type='computer'][data-units='2']::after {
+  background-image: url('/device-art/server_nas-2u.webp');
+}
+
+.slot:not([data-face])[data-type='computer'][data-units='3']::after {
+  background-image: url('/device-art/server_nas-2u.webp');
+}
+
+.slot:not([data-face])[data-type='computer'][data-units='4']::after {
+  background-image: url('/device-art/server_nas-4u.webp');
+}
+
+.slot:not([data-face])[data-type='nvr']::after {
+  background-image: url('/device-art/nvr-1u.webp');
+}
+
+.slot:not([data-face])[data-type='nvr'][data-units='2']::after {
+  background-image: url('/device-art/nvr-2u.webp');
+}
+
+.slot:not([data-face])[data-type='nvr'][data-units='3']::after {
+  background-image: url('/device-art/nvr-2u.webp');
+}
+
+.slot:not([data-face])[data-type='nvr'][data-units='4']::after {
+  background-image: url('/device-art/nvr-4u.webp');
+}
+
+.slot:not([data-face])[data-type='amplifier']::after {
+  background-image: url('/device-art/amplifier-1u.webp');
+}
+
+.slot:not([data-face])[data-type='amplifier'][data-units='2']::after {
+  background-image: url('/device-art/amplifier-2u.webp');
+}
+
+.slot:not([data-face])[data-type='amplifier'][data-units='3']::after {
+  background-image: url('/device-art/amplifier-3u.webp');
+}
+
+.slot:not([data-face])[data-type='receiver']::after {
+  background-image: url('/device-art/receiver-1u.webp');
+}
+
+.slot:not([data-face])[data-type='receiver'][data-units='2']::after {
+  background-image: url('/device-art/receiver-2u.webp');
+}
+
+.slot:not([data-face])[data-type='screen']::after {
+  background-image: url('/device-art/screen-1u.webp');
+}
+
+.slot:not([data-face])[data-type='switch']::after,
+.slot:not([data-face])[data-type='router']::after,
+.slot:not([data-face])[data-type='firewall']::after,
+.slot:not([data-face])[data-type='controller']::after,
+.slot:not([data-face])[data-type='modem_ont']::after,
+.slot:not([data-face])[data-type='media_converter']::after,
+.slot:not([data-face])[data-type='splitter']::after,
+.slot:not([data-face])[data-type='other']::after {
+  background-image: url('/device-art/appliance-1u.webp');
+}
+
+.slot:not([data-face])[data-type='switch'][data-units='2']::after,
+.slot:not([data-face])[data-type='router'][data-units='2']::after,
+.slot:not([data-face])[data-type='firewall'][data-units='2']::after,
+.slot:not([data-face])[data-type='controller'][data-units='2']::after,
+.slot:not([data-face])[data-type='modem_ont'][data-units='2']::after,
+.slot:not([data-face])[data-type='media_converter'][data-units='2']::after,
+.slot:not([data-face])[data-type='splitter'][data-units='2']::after,
+.slot:not([data-face])[data-type='other'][data-units='2']::after {
+  background-image: url('/device-art/appliance-2u.webp');
+}
+
+/* A blank of any height is one plate: the 1U plate nine-sliced, so its
+   ears' corners and screw holes keep their size and the plain middle
+   stretches. Stacked 1U plates read as two blanks, and repeated from the
+   middle they were cut in half. */
+.slot:not([data-face])[data-type='blank_panel']::after,
+.slot:not([data-face])[data-type='patch_panel']::after {
+  border: 0 solid transparent;
+  border-image-source: url('/device-art/blank_panel-1u.webp');
+  border-image-slice: 40 45 fill;
+  border-image-width: calc(var(--face-h) * 0.4) 4.144%;
+  border-image-repeat: stretch;
+  background: none;
+}
+
+/* A blank 2U to 4U tall is the plate drawn for that height: nine-slicing the
+   1U plate stretched its brushed grain into mottling. The sliced plate stays
+   as the fallback for anything taller. The plate behind a tall port device's
+   ports is the same picture. */
+
+.slot:not([data-face])[data-type='blank_panel'][data-units='2']::after,
+.slot:not([data-face])[data-type='patch_panel'][data-units='2']::after,
+.slot[data-units='2'] .face-wrap::before {
+  border-image-source: none;
+  background: url('/device-art/blank_panel-2u.webp') center / 100% 100% no-repeat;
+}
+
+.slot:not([data-face])[data-type='blank_panel'][data-units='3']::after,
+.slot:not([data-face])[data-type='patch_panel'][data-units='3']::after,
+.slot[data-units='3'] .face-wrap::before {
+  border-image-source: none;
+  background: url('/device-art/blank_panel-3u.webp') center / 100% 100% no-repeat;
+}
+
+.slot:not([data-face])[data-type='blank_panel'][data-units='4']::after,
+.slot:not([data-face])[data-type='patch_panel'][data-units='4']::after,
+.slot[data-units='4'] .face-wrap::before {
+  border-image-source: none;
+  background: url('/device-art/blank_panel-4u.webp') center / 100% 100% no-repeat;
+}
+
+/* The tray of a shelf or drawer that holds something, along the lower half
+   of its block under what sits on it (see `.slot[data-holds] .contents`).
+   Last, so it follows the per-type art above at the same specificity. */
+.slot:not([data-face])[data-holds]::after {
+  top: 50%;
+  min-height: 0;
+  margin-block: 0;
+  background-position: center bottom;
+  aspect-ratio: auto;
+}
+
+.slot:not([data-face])[data-holds][data-type='shelf']::after {
+  background-image: url('/device-art/shelf-1u.webp');
+}
+
+.slot:not([data-face])[data-holds][data-type='drawer']::after {
+  background-image: url('/device-art/drawer-1u.webp');
+}

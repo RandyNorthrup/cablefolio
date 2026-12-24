@@ -1,0 +1,186 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The list is the surface its rows' hover card is placed against,
+   so it positions the card and nothing else. */
+.peekable {
+  position: relative;
+}
+
+/* Under a sentence or a toolbar the list is ruled off from it instead of
+   reaching up to the section's heading (surfaces .scroll, .panel). */
+.peekable:not(:first-child) > .lists > :first-child {
+  margin-block-start: 0;
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* The list ends the section when its frame does. */
+.peekable:not(:last-child) > .lists > :last-child {
+  margin-block-end: 0;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.list {
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+}
+
+.item + .item {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.row:hover {
+  background: var(--color-surface-2);
+}
+
+.row:active {
+  background: var(--color-accent-soft);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* A row's name reads in full: cut to one line, a phone showed
+   "Re-terminate the lot …" for every work order and checklist on a
+   property, and nothing told one from the next. It wraps between words, and
+   a word longer than the row breaks rather than pushing the row wider. */
+.title {
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+/* The line under the name wraps for as many lines as it takes: one
+   line on a phone held "Planned · Nov 18, …" and lost who the order is for
+   and who made it, and two still cut a device's place short ("Fifth Avenu…", "by Jordan…"). Its lines are evened out so a
+   place's short ID is not left as a letter on a line of its own ("IDF-"
+   above "B"). */
+.subtitle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+/* One phrase of a table cell (CellText): a line breaks before it rather
+   than inside it, unless the phrase is wider than the whole column. */
+.phrase {
+  display: inline-block;
+}
+
+/* A day in a row's text is read whole: "2026-12-" above "03" was a
+   warranty's end in the Needs attention table. */
+.day {
+  white-space: nowrap;
+}
+
+/* A row's own action, beside the link that opens it. */
+.action {
+  flex: none;
+  padding-inline-end: var(--space-3);
+}
+
+.meta {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* A phone: a row's figures ("9 rooms · 30 devices", "0 of 3 done") go under
+   its words, in line with them, rather than holding 140px of a 360px row
+   beside them and squeezing the name to two words a line. */
+@media (width < 40rem) {
+  /* An action too wide to stand beside the words (the map page's two map
+     links) goes under them; a glyph keeps its place at the end. */
+  .item {
+    flex-wrap: wrap;
+  }
+
+  .row {
+    flex: 1 1 14rem;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .action {
+    margin-inline-start: auto;
+    padding-block: var(--space-1) var(--space-2);
+    padding-inline-end: var(--space-4);
+  }
+
+  .chevron {
+    order: 1;
+  }
+
+  .meta {
+    flex-basis: 100%;
+    order: 2;
+    padding-inline-start: calc(2.25rem + var(--space-3));
+  }
+}
+
+/* On a desktop a list is set in the type a table is, beside which it stands. */
+@media (width >= 64rem) {
+  .list {
+    font-size: var(--font-size-sm);
+  }
+}
+
+/* The same list as a table on a desktop — a row per node, a column
+   per fact. The layout is the shared table in surfaces.module.css, and so is
+   the name cell's link; only the width floor and where a cell's first line
+   sits belong here. */
+.table {
+  min-width: 34rem;
+}
+
+/* Every cell starts at the top, and beside a row's tile the first line of
+   each is level with the name, which sits in the middle of the tile. Centered
+   in a row made tall by the name's tags or a wrapped path, the facts floated
+   halfway down while the name kept to the top. */
+.table td {
+  vertical-align: top;
+}
+
+.table tr[data-badge] > td:not(:first-child) {
+  padding-block-start: calc(var(--space-1) + (2.25rem - 1lh) / 2);
+}
+
+/* So is a row's own button, which is taller than a line of words. */
+.table tr[data-badge] > .act:last-child {
+  padding-block-start: calc(var(--space-1) + (2.25rem - var(--control-h-sm)) / 2);
+}
+
+/* A table row's tags and responsible person, lined up under its name rather
+   than under the badge in front of it (the badge's width and the link's gap). */
+.under-name {
+  padding-inline-start: calc(2.25rem + var(--space-2));
+}

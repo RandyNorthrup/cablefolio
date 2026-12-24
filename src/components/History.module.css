@@ -1,0 +1,90 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The changes, then the way to more of them, with room between the two. */
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.list > button {
+  justify-self: start;
+}
+
+.entry {
+  display: flex;
+  flex: 1 1 100%;
+  gap: var(--space-2);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.entry > svg {
+  flex-shrink: 0;
+  margin-block-start: 0.2rem;
+  color: var(--color-text-muted);
+}
+
+.body {
+  min-width: 0;
+  flex: 1;
+}
+
+/* What happened, and where and when at the row's end; under it where the column
+   is too narrow for both. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+}
+
+.line {
+  flex: 1 1 24rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.node {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.summary {
+  color: var(--color-text-muted);
+}
+
+.fields {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.field-label {
+  color: var(--color-text-muted);
+}
+
+.before {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.empty,
+.more {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

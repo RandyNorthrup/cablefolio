@@ -1,0 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* A group of sections under its label, set off from the one above. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+
+/* "Settings" heads the rail as a client's name heads the tree. */
+.title {
+  font-size: var(--font-size-lg);
+}

@@ -1,0 +1,108 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The More button and its panel (MoreActions.tsx). On a phone the panel
+   opens under the whole strip of actions the button sits in, as wide as the
+   strip, so it never runs off either edge whichever place in the wrapped
+   strip More landed in; from 40rem it hangs from More itself, right-aligned
+   under it. Nothing inside, no More. */
+
+/* The button is as wide as its wrapper, so a strip that shares a phone's
+   row out among its buttons (a page header's, EntityHeader) widens More
+   with the rest rather than leaving it short inside a wide box. */
+.more {
+  display: flex;
+}
+
+.more > button {
+  flex: 1 1 auto;
+}
+
+.more:has(> .panel:empty) {
+  display: none;
+}
+
+/* The room of a More with nothing behind it, held for a row (holdPlace) so its
+   buttons stand under the ones of the row above. On a phone a row's buttons
+   have a line of their own, and there the gap only pushed the last one in. */
+.held {
+  visibility: hidden;
+}
+
+@media (width < 40rem) {
+  .held {
+    display: none;
+  }
+}
+
+.panel:not([hidden]) {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  z-index: 20;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Each action is a row of the menu: the whole width, its icon and words at
+   the start, no outline of its own (a danger action keeps its color). The
+   buttons come from the pages, so the panel squares them up here. */
+.panel > :is(a, button) {
+  justify-content: flex-start;
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The page's other pages first, then what changes the record (move,
+   archive, delete), with a rule between the two; and a rule again before
+   what destroys something, which every menu marks with the trash glyph
+   (Remove sat in a row's menu as one more line under Send a test). Every entry of a menu carries its glyph, so the words of
+   all of them start at one edge. */
+.panel > a + button,
+.panel > :not(:first-child):has(> [data-icon='trash']) {
+  position: relative;
+  margin-block-start: var(--space-2);
+}
+
+.panel > a + button::before,
+.panel > :not(:first-child):has(> [data-icon='trash'])::before {
+  position: absolute;
+  top: calc(-0.5 * (var(--space-1) + var(--space-2)) - 1px);
+  right: 0;
+  left: 0;
+  border-block-start: 1px solid var(--color-border);
+  content: '';
+}
+
+@media (width >= 40rem) {
+  .more {
+    position: relative;
+  }
+
+  .panel:not([hidden]) {
+    left: auto;
+    min-width: 15rem;
+  }
+}
+
+/* A row's actions ending in More (ActionStrip): the panel's positioned
+   ancestor on a phone. */
+.strip {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
