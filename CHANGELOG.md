@@ -10,7 +10,7 @@ until then.
 
 ## [4.2.0] - 2026-12-25
 
-No migrations.
+Updating needs no migration.
 
 ### Added
 

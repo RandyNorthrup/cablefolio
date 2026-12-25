@@ -1,6 +1,6 @@
 {
   "name": "cablefolio",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "private": true,
   "description": "Phone-first documentation for the networks you install: clients, properties, rooms, racks, devices, cable runs, photos, and reports.",
   "type": "module",
