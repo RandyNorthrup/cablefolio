@@ -1606,6 +1606,7 @@ export const APP_EN = {
   'plan_view.earlier_revisions': 'Earlier revisions',
   'plan_view.edit_pins': 'Edit pins',
   'plan_view.loading_the_floor_plan': 'Loading the floor plan…',
+  'plan_view.move_pin': 'Move pin',
   'plan_view.no_floor_plan_yet': 'No floor plan yet.',
   'plan_view.no_floor_plan_yet_upload':
     'No floor plan yet. Upload a picture of the floor and pin the devices onto it.',
@@ -1973,9 +1974,10 @@ export const APP_EN = {
   'radios_editor.radio': 'Radio',
   'read_text_panel.camera_preview': 'Camera preview',
   'read_text_panel.fit_the_label_s_text':
-    'Fit the label’s text inside the box, or drag a new box over it, then read. Nothing is',
+    'Fit the label’s text inside the box: hold the camera to it, drag a new box over it, or use the arrows. Then read. Nothing is',
   'read_text_panel.getting_the_reader_ready': 'Getting the reader ready…',
   'read_text_panel.in_what_was_read': 'in what was read: “',
+  'read_text_panel.move_the_box': 'Move the box',
   'read_text_panel.no': 'No',
   'read_text_panel.no_signal_matched_against_the':
     'No signal: matched against the properties kept on this phone.',

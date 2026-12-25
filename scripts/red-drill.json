@@ -15680,6 +15680,62 @@
     }
   },
   {
+    "gap": "W24-touch-and-keys",
+    "label": "label frame: the box leaves the picture",
+    "file": "src/scan/ocr-image.ts",
+    "find": "Math.min(1 - crop.width, Math.max(0, crop.x + dx * OCR_CROP_STEP))",
+    "replace": "Math.max(0, crop.x + dx * OCR_CROP_STEP)",
+    "project": "client",
+    "tests": ["src/scan/ocr-image.test.ts"],
+    "expectedFailure": {
+      "file": "src/scan/ocr-image.test.ts",
+      "test": "moveCrop and stretchCrop moves the box a step at a time and stops it whole at the edge",
+      "diagnostic": "to be close to 1"
+    }
+  },
+  {
+    "gap": "W24-touch-and-keys",
+    "label": "label frame: the arrow buttons do not size the box",
+    "file": "src/scan/ReadTextPanel.tsx",
+    "find": "setCrop((current) => stretchCrop(current, dx, dy));",
+    "replace": "setCrop((current) => moveCrop(current, dx, dy));",
+    "project": "client",
+    "tests": ["src/scan/ReadTextPanel.test.tsx"],
+    "expectedFailure": {
+      "file": "src/scan/ReadTextPanel.test.tsx",
+      "test": "ReadTextPanel framing the text moves and sizes the box with buttons alone",
+      "diagnostic": "expected [ 5, 45, 80, 20 ] to deeply equal [ 10, 40, 75, 25 ]"
+    }
+  },
+  {
+    "gap": "W24-touch-and-keys",
+    "label": "pins: a quick press starts from where the server has the pin",
+    "file": "src/components/PlanView.tsx",
+    "find": "{ ...pin, ...held.points[0] } : pin",
+    "replace": "{ ...pin } : pin",
+    "project": "client",
+    "tests": ["src/components/PlanView.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanView.test.tsx",
+      "test": "PlanView moves the selected pin with buttons alone",
+      "diagnostic": "left: 23%"
+    }
+  },
+  {
+    "gap": "W24-touch-and-keys",
+    "label": "phone cards: a test\u2019s date falls under the label",
+    "file": "src/components/RackConnections.tsx",
+    "find": "<span>\n                      <RowText text={cableText(view)} />\n                    </span>",
+    "replace": "<RowText text={cableText(view)} />",
+    "project": "client",
+    "tests": ["src/components/RackConnections.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/RackConnections.test.tsx",
+      "test": "RackConnections keeps a test’s date with the cable it is of",
+      "diagnostic": "to deeply equal []"
+    }
+  },
+  {
     "gap": "W24-plan-keys",
     "label": "plan keys: a move into two rooms is lost when the floor is left",
     "file": "src/components/PlanEditor.tsx",

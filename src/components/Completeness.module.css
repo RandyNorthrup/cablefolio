@@ -75,3 +75,7 @@
   gap: var(--space-1) var(--space-3);
   color: var(--color-text-muted);
 }
+
+.nodes a {
+  padding-block: var(--link-reach);
+}

@@ -408,6 +408,18 @@ details[open] > .fold {
     padding-block: 0;
   }
 
+  /* A value in several pieces stays in the value's column. Loose words among
+     them cannot be placed, so a cell that mixes the two wraps them in one. */
+  :where(.stack) td[data-label] > * {
+    grid-column: 2;
+  }
+
+  /* A link fills its line and no more: the next line may hold one too. */
+  :where(.stack) td a {
+    margin-block: calc(-1 * var(--space-1));
+    padding-block: var(--space-1);
+  }
+
   :where(.stack) td::before {
     content: attr(data-label);
     color: var(--color-text-muted);
@@ -682,7 +694,8 @@ details[open] > .fold {
 /* A row taller than a name and its facts (a list under them) keeps its
    buttons level with the name, the line they act on. Centered on the whole
    row, a template's Edit and Remove floated half way down beside its tenth
-   step. The name line is a small button's height, so the two share a center;
+   step. The name line is a small button's height, so the two share a center,
+   and what follows closes the room that leaves under the name;
    a row with no buttons (a customer's, on the portal) has nothing to share it
    with, and its facts follow its name. */
 .row:has(> .row-lines > :nth-child(3)) {
@@ -691,7 +704,7 @@ details[open] > .fold {
 
 .row:has(> .row-lines:not(:last-child) > :nth-child(3)) {
   --name-h: var(--control-h-sm);
-  --name-trim: calc(-1 * var(--space-1));
+  --name-trim: calc((1lh - var(--control-h-sm)) / 2);
 }
 
 .row-lines > .row-name:first-child {

@@ -13,6 +13,7 @@ import { midSentence } from '../../shared/mid-sentence.ts';
 import { nodeHref } from '../../shared/navigation.ts';
 import { describeApiFailure } from '../api/http.ts';
 import { findLabelMatches, type LabelMatchSource } from '../api/label-match.ts';
+import { NudgePad } from '../components/NudgePad.tsx';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
 import { StatusMessage } from '../components/StatusMessage.tsx';
 import { OCR_BLOCK_CROP, OCR_LINE_CROP } from '../constants.ts';
@@ -23,7 +24,9 @@ import {
   type Crop,
   cropBetween,
   frameCrop,
+  moveCrop,
   prepareLabel,
+  stretchCrop,
   textReadingSupported,
 } from './ocr-image.ts';
 import { startOcr, type OcrReader, type TextShape } from './ocr.ts';
@@ -32,8 +35,8 @@ import { TypeIt } from './TypeIt.tsx';
 import type { ScanPurpose } from './ScanSheet.tsx';
 
 // "Read text" in the camera sheet: the technician frames the label — a band for
-// one line, a box for a sticker, or a rectangle dragged over the preview — and
-// taps Read. The frame is cropped, enlarged, and cut to black and white, and
+// one line, a box for a sticker, or a rectangle of their own, dragged over the
+// preview or set with the arrow buttons — and taps Read. The frame is cropped, enlarged, and cut to black and white, and
 // the on-device OCR engine reads it (src/scan/ocr.ts, loaded with this panel
 // and nowhere else). Filling a field, the panel shows the value the label gives
 // that field; finding a record, it shows the record the text names, a pick list
@@ -214,6 +217,15 @@ export function ReadTextPanel({ purpose, label, onUse }: ReadTextPanelProps) {
     }
   };
 
+  /** The box follows the finger from where it went down; a tap leaves it as it was. */
+  const dragTo = (element: HTMLElement, clientX: number, clientY: number) => {
+    const start = dragStart.current;
+    const dragged = start === null ? null : cropBetween(start, pointIn(element, clientX, clientY));
+    if (dragged !== null) {
+      setCrop(dragged);
+    }
+  };
+
   const open = (match: LabelMatch) => {
     onUse(`${window.location.origin}${nodeHref(match.candidate.type, match.candidate.id)}`);
   };
@@ -256,18 +268,20 @@ export function ReadTextPanel({ purpose, label, onUse }: ReadTextPanelProps) {
         onPointerDown={(event) => {
           dragStart.current = pointIn(event.currentTarget, event.clientX, event.clientY);
         }}
+        onPointerMove={(event) => {
+          dragTo(event.currentTarget, event.clientX, event.clientY);
+        }}
         onPointerUp={(event) => {
-          const start = dragStart.current;
+          dragTo(event.currentTarget, event.clientX, event.clientY);
           dragStart.current = null;
-          if (start !== null) {
-            const dragged = cropBetween(
-              start,
-              pointIn(event.currentTarget, event.clientX, event.clientY),
-            );
-            if (dragged !== null) {
-              setCrop(dragged);
-            }
-          }
+        }}
+        // Dragged off the preview: the box ends at its edge.
+        onPointerLeave={(event) => {
+          dragTo(event.currentTarget, event.clientX, event.clientY);
+          dragStart.current = null;
+        }}
+        onPointerCancel={() => {
+          dragStart.current = null;
         }}
       >
         {/* Muted and inline: an autoplaying preview, never a recording. */}
@@ -286,6 +300,20 @@ export function ReadTextPanel({ purpose, label, onUse }: ReadTextPanelProps) {
             top: percent(crop.y),
             width: percent(crop.width),
             height: percent(crop.height),
+          }}
+        />
+      </div>
+      <div className={styles['pads']}>
+        <NudgePad
+          label={t('read_text_panel.move_the_box')}
+          onMove={(dx, dy) => {
+            setCrop((current) => moveCrop(current, dx, dy));
+          }}
+        />
+        <NudgePad
+          label={t('photo_annotator.move_the_boxs_corner')}
+          onMove={(dx, dy) => {
+            setCrop((current) => stretchCrop(current, dx, dy));
           }}
         />
       </div>

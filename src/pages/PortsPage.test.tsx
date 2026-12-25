@@ -592,7 +592,7 @@ describe('PortsPage list of ports to read', () => {
         ['2', '', '', '', '', '', 'Link'],
         ['3', 'Uplink', 'Carrier box', '20 Cameras, tagged 10, 40', '10G', '', 'Link'],
         // A tag the property's table does not know stands as it was typed.
-        ['4', 'Old cameraDisabled', '', '999', '', '', 'Link'],
+        ['4', 'Old camera Disabled', '', '999', '', '', 'Link'],
       ]);
     });
     expect(bodyCells(table)).toHaveLength(24);

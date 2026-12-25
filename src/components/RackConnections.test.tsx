@@ -69,6 +69,15 @@ describe('RackConnections', () => {
     expectCardPerRowOnPhone(table);
   });
 
+  it('keeps a test’s date with the cable it is of', () => {
+    renderConnections(
+      [switchItem, panel],
+      [{ ...connection, cableType: 'cat6', testResult: 'pass', testedOn: '2026-11-23' }],
+    );
+    expect(rows()[0]?.[4]).toContain('Nov 23, 2026');
+    expectCardPerRowOnPhone(screen.getByRole('table', { name: 'Connections' }));
+  });
+
   it('reads a link that comes in from outside from the rack’s own end', () => {
     const inbound: Connection = {
       ...connection,

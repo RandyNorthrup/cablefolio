@@ -172,7 +172,14 @@
   font-size: var(--control-font);
 }
 
+/* The value is cut at its own box, so the box reaches as far as its link. */
+.clip:has(.cell-link) {
+  margin-block: calc(-1 * var(--link-reach));
+  padding-block: var(--link-reach);
+}
+
 .cell-link {
+  padding-block: var(--link-reach);
   color: var(--color-accent-strong);
   font-weight: 600;
   text-decoration: none;

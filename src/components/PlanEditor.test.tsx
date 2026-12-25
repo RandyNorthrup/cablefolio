@@ -1645,7 +1645,8 @@ describe('PlanEditor from the keyboard (WCAG 2.1.1)', () => {
     });
   });
 
-  it('puts a marker back when nobody says which of two rooms it is in', async () => {
+  /** A camera beside two rooms drawn over each other, moved into both of them. */
+  async function moveIntoTwoRooms() {
     const first = shape({ ...square, nodeType: 'room', nodeId: FRONT_CLOSET_ID });
     const over = shape({ ...first, id: NOOK_ID, nodeId: NOOK_ID });
     const pin = shape({
@@ -1663,6 +1664,11 @@ describe('PlanEditor from the keyboard (WCAG 2.1.1)', () => {
       camera.focus();
     });
     press('ArrowRight', 2);
+    return { api, camera };
+  }
+
+  it('puts a marker back when nobody says which of two rooms it is in', async () => {
+    const { api, camera } = await moveIntoTwoRooms();
     const sheet = await screen.findByRole('dialog', { name: 'Which room?' });
     fireEvent.click(within(sheet).getByRole('button', { name: /^Close/u }));
     await waitFor(() => {
@@ -1672,29 +1678,13 @@ describe('PlanEditor from the keyboard (WCAG 2.1.1)', () => {
   });
 
   it('saves a marker moved into two rooms when the floor is left before anyone is asked', async () => {
-    const first = shape({ ...square, nodeType: 'room', nodeId: FRONT_CLOSET_ID });
-    const over = shape({ ...first, id: NOOK_ID, nodeId: NOOK_ID });
-    const pin = shape({
-      id: PUNCH_ID,
-      kind: 'marker',
-      markerKind: 'camera',
-      label: 'Door camera',
-      points: [{ x: 396, y: 600 }],
-    });
-    const api = renderEditor({
-      [SHAPES]: { status: HTTP_STATUS.OK, body: { shapes: [first, over, pin] } },
-    });
-    const camera = await screen.findByRole('button', { name: 'Camera: Door camera' });
-    act(() => {
-      camera.focus();
-    });
-    press('ArrowRight', 2);
+    const { api } = await moveIntoTwoRooms();
     cleanup();
     await waitFor(() => {
       expect(patches(api.calls)).toBe(1);
     });
     // No room is named: the server files it in the topmost one.
-    expect(bodyOf(api.calls, 'PATCH', `/api/shapes/${pin.id}`)).toEqual({
+    expect(bodyOf(api.calls, 'PATCH', `/api/shapes/${PUNCH_ID}`)).toEqual({
       points: [{ x: 412, y: 600 }],
     });
   });

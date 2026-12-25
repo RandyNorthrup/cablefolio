@@ -35,6 +35,8 @@
 
 .name {
   min-width: 0;
+  margin-block: calc(-1 * var(--link-reach));
+  padding-block: var(--link-reach);
   font-weight: 600;
   overflow-wrap: anywhere;
 }

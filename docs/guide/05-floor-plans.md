@@ -81,7 +81,7 @@ The **Floor plan** part of a room's page is a simpler surface: a picture with pi
 
 1. Press **Add a plan** and choose a photo or scan of the floor.
 2. Press **Edit pins**, choose a record in **What to place**, and tap the picture where it is.
-3. Drag a pin to move it, or focus it and nudge it with the arrow keys.
+3. Drag a pin to move it. Or select it, and use the arrow keys or the **Move pin** buttons.
 
 Tap a pin to open its record. While **Edit pins** is on, a tap selects it instead: its name and a **Photo** button appear, so you can file a photo on that device while standing in front of it. **New revision** uploads an updated picture and carries the pins over; earlier revisions are listed under it.
 

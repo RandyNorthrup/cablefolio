@@ -18,8 +18,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--control-h);
+  height: var(--control-h);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
   background: var(--color-surface);
@@ -92,6 +92,8 @@
 }
 
 .link {
+  margin-block: calc(-1 * var(--link-reach));
+  padding-block: var(--link-reach);
   color: var(--color-text-muted);
   text-decoration: none;
 }
@@ -119,13 +121,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.25rem;
-  min-height: 2.25rem;
+  min-width: var(--control-h);
+  min-height: var(--control-h);
 
-  /* The target stays 2.25rem, but it reaches out over the chevrons either
-     side, so the "…" stands as close to them as every crumb's words do:
-     centered in its own width it sat 18-24px from them, the other crumbs 4px. */
-  margin-inline: -0.625rem;
+  /* The target is a whole control, but it reaches out over the chevrons
+     either side, so the "…" stands as close to them as every crumb's words
+     do: centered in its own width it sat 18-24px from them, the other crumbs
+     4px. The "…" is about a rem wide. */
+  margin-inline: calc((1rem - var(--control-h)) / 2);
   padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);

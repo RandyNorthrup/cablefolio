@@ -221,6 +221,8 @@ export const OCR_LINE_CROP = { x: 0.1, y: 0.4, width: 0.8, height: 0.2 } as cons
 export const OCR_BLOCK_CROP = { x: 0.1, y: 0.25, width: 0.8, height: 0.5 } as const;
 /** A dragged crop smaller than this fraction of the frame on either side is a tap, kept as it was. */
 export const OCR_MIN_CROP = 0.05;
+/** How far one press of an arrow button moves the crop, or its corner, as a fraction of the frame. */
+export const OCR_CROP_STEP = 0.05;
 /** The characters a field's label holds, for OCR to choose among (upper and lower case alike). */
 export const OCR_SERIAL_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:';
 export const OCR_MAC_CHARACTERS = '0123456789ABCDEFabcdef:-.';

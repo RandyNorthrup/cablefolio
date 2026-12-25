@@ -43,13 +43,19 @@
   /* Control heights. A control — a button, a field, a chip, a row that
      is tapped — is the tap target on a touch screen, and a denser 36px where a
      pointer is fine and the screen is wide, which is what Hudu, UniFi, and
-     Patchdocs draw on a desktop. Three steps: the control itself, the small
-     one for toolbars and table rows, and the smallest for chips and steppers.
+     Patchdocs draw on a desktop. Three steps there: the control itself, the
+     small one for toolbars and table rows, and the smallest for chips and
+     steppers. A finger is the same size whatever it presses, so on a touch
+     screen the three are one.
      Everything that used to say --tap-target for its height says one of these
      now; --tap-target stays the touch constant for what must stay 44px. */
   --control-h: var(--tap-target);
-  --control-h-sm: 2.5rem;
-  --control-h-xs: 2rem;
+  --control-h-sm: var(--tap-target);
+  --control-h-xs: var(--tap-target);
+
+  /* How far a text link in a row reaches above and below its own line, so a
+     finger has a whole tap target there too: padding that takes no room. */
+  --link-reach: calc((var(--tap-target) - 1lh) / 2);
 
   /* A table's row, tall enough for the small control in it. */
   --row-h: calc(var(--control-h-sm) + 2 * var(--space-1));
@@ -226,6 +232,7 @@
     --control-h: 2.25rem;
     --control-h-sm: 2rem;
     --control-h-xs: 1.75rem;
+    --link-reach: calc(0 * var(--space-1));
     --control-font: var(--font-size-sm);
   }
 }

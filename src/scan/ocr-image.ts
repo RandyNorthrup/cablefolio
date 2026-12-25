@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { OCR_MIN_CROP, OCR_UPSCALE } from '../constants.ts';
+import { OCR_CROP_STEP, OCR_MIN_CROP, OCR_UPSCALE } from '../constants.ts';
 
 // Getting a label ready to be read: the part of the camera frame the technician
 // framed, enlarged, turned gray, and cut to black and white. Tesseract reads
@@ -41,6 +41,24 @@ export function cropBetween(
   const width = clamp01(Math.max(start.x, end.x)) - left;
   const height = clamp01(Math.max(start.y, end.y)) - top;
   return width < OCR_MIN_CROP || height < OCR_MIN_CROP ? null : { x: left, y: top, width, height };
+}
+
+/** The crop one step along, kept whole inside the frame: the arrow buttons that stand in for a drag. */
+export function moveCrop(crop: Crop, dx: number, dy: number): Crop {
+  return {
+    ...crop,
+    x: Math.min(1 - crop.width, Math.max(0, crop.x + dx * OCR_CROP_STEP)),
+    y: Math.min(1 - crop.height, Math.max(0, crop.y + dy * OCR_CROP_STEP)),
+  };
+}
+
+/** The crop with its bottom right corner one step along, never smaller than a drag may draw it. */
+export function stretchCrop(crop: Crop, dx: number, dy: number): Crop {
+  return {
+    ...crop,
+    width: Math.min(1 - crop.x, Math.max(OCR_MIN_CROP, crop.width + dx * OCR_CROP_STEP)),
+    height: Math.min(1 - crop.y, Math.max(OCR_MIN_CROP, crop.height + dy * OCR_CROP_STEP)),
+  };
 }
 
 /** A width and a height. */
