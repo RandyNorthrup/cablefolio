@@ -97,6 +97,8 @@ export const stripeSubscriptionSchema = z.object({
   id: z.string(),
   customer: z.string(),
   status: subscriptionStatusSchema,
+  /** When it began: its anniversaries are a monthly plan's yearly marks. */
+  start_date: z.int(),
   cancel_at_period_end: z.boolean(),
   cancel_at: z.optional(z.nullable(z.int())),
   ended_at: z.optional(z.nullable(z.int())),

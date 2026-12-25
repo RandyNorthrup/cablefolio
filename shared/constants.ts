@@ -264,6 +264,13 @@ export const BILLING_INTERVALS = ['month', 'year'] as const;
 /** A past-due subscription keeps everything working this long before the organization is read-only. */
 export const BILLING_GRACE_DAYS = 14;
 export const BILLING_GRACE_SECONDS = BILLING_GRACE_DAYS * 24 * 60 * 60;
+/**
+ * How far ahead of a yearly renewal its reminder is mailed. US renewal laws ask
+ * for one between 25 and 40 days before; the nightly run sends it on the first
+ * night inside this, which leaves three more nights should the mail fail.
+ */
+export const RENEWAL_REMINDER_DAYS = 28;
+export const RENEWAL_REMINDER_SECONDS = RENEWAL_REMINDER_DAYS * 24 * 60 * 60;
 /** A canceled organization stays read-only this long before deletion after notice. */
 export const BILLING_CANCELLED_KEEP_DAYS = 30;
 export const BILLING_CANCELLED_KEEP_SECONDS = BILLING_CANCELLED_KEEP_DAYS * 24 * 60 * 60;

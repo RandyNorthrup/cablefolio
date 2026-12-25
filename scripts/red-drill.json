@@ -14815,8 +14815,8 @@
     "gap": "W23-billing",
     "label": "plan change: a subscription set to end is moved to another plan",
     "file": "worker/routes/billing.ts",
-    "find": "  if (organization.cancelAtPeriodEnd) {\n    throw conflict(",
-    "replace": "  if (organization.graceEndsAt !== null) {\n    throw conflict(",
+    "find": "  if (organization.cancelAtPeriodEnd) {\n    throw conflict(\n",
+    "replace": "  if (organization.graceEndsAt !== null) {\n    throw conflict(\n",
     "project": "worker",
     "tests": ["test/plan-change.test.ts"],
     "expectedFailure": {
@@ -15443,10 +15443,10 @@
   },
   {
     "gap": "W23-terms",
-    "label": "terms: an admin of one client accepts them for the organization",
+    "label": "terms: a member accepts them for the organization",
     "file": "worker/routes/organizations.ts",
     "find": "  if (!canManageUsers(actor.role) || actor.clientScope !== null) {\n    throw forbidden(\n      'Only the owner, or an admin not limited to one client, agrees",
-    "replace": "  if (!canManageUsers(actor.role)) {\n    throw forbidden(\n      'Only the owner, or an admin not limited to one client, agrees",
+    "replace": "  if (actor.clientScope !== null) {\n    throw forbidden(\n      'Only the owner, or an admin not limited to one client, agrees",
     "project": "worker",
     "tests": ["test/terms.test.ts"],
     "expectedFailure": {
@@ -15508,7 +15508,7 @@
     "expectedFailure": {
       "file": "src/auth/TermsGate.test.tsx",
       "test": "the terms gate holds an owner at the terms, the box empty, until they are accepted, and then opens the app",
-      "diagnostic": "not to be checked"
+      "diagnostic": "Received element is checked"
     }
   },
   {
@@ -15523,6 +15523,76 @@
       "file": "src/auth/TermsGate.test.tsx",
       "test": "the terms gate holds nobody offline, where nothing could be accepted",
       "diagnostic": "Unable to find role"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: the day is not kept, so every night sends it again",
+    "file": "worker/routes/billing.ts",
+    "find": "  await setRenewalReminded(db, organization.id, day);\n",
+    "replace": "  await setRenewalReminded(db, '', day);\n",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder tells the owner and the organization-wide admins, at confirmed addresses, once for two nights",
+      "diagnostic": "to be '2031-06-12'"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: a night whose every mail was refused counts as sent",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (sent === 0) {\n    return;\n  }\n  await setRenewalReminded",
+    "replace": "  if (sent < 0) {\n    return;\n  }\n  await setRenewalReminded",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder writes nothing while no mail goes out, and tries again the next night",
+      "diagnostic": "to be null"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: a subscription that is ending is said to renew",
+    "file": "worker/billing/state.ts",
+    "find": "  if (state.status !== 'active' || state.cancelAtPeriodEnd) {\n    return null;\n  }\n  const mark",
+    "replace": "  if (state.status !== 'active') {\n    return null;\n  }\n  const mark",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder says nothing of a subscription that is ending, has ended, or is not paid up",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: a monthly plan is never told of its year",
+    "file": "worker/billing/state.ts",
+    "find": "  if (state.interval !== 'month') {\n    return null;\n  }\n  const began",
+    "replace": "  if (state.interval !== null) {\n    return null;\n  }\n  const began",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder counts a monthly plan’s years from the day it began",
+      "diagnostic": "to have a length of 1 but got"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: what is paid is mailed to an address nobody confirmed",
+    "file": "worker/db/users.ts",
+    "find": "    claim === null || claim.verifiedAt === null ? [] : [claim.email],",
+    "replace": "    claim === null ? [] : [claim.email],",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder tells the owner and the organization-wide admins, at confirmed addresses, once for two nights",
+      "diagnostic": "to deeply equal"
     }
   }
 ]

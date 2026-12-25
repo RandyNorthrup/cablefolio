@@ -131,6 +131,9 @@ export const AUDIT_ACTIONS = [
   'billing_reconciled',
   'billing_seats_changed',
   'billing_plan_changed',
+  // The managers were mailed that a yearly renewal is near (the app is the
+  // actor): the detail names the day it renews and how many were told.
+  'renewal_reminder_sent',
   // The packaging: the trial extended once by an owner or admin, and an ended
   // trial moved to the Free plan (the app is the actor).
   'trial_extended',
@@ -310,6 +313,7 @@ export const AUDIT_LABELS: Readonly<Record<AuditAction, string>> = commonRecord(
   billing_reconciled: 'label.audit.billing_reconciled',
   billing_seats_changed: 'label.audit.billing_seats_changed',
   billing_plan_changed: 'label.audit.billing_plan_changed',
+  renewal_reminder_sent: 'label.audit.renewal_reminder_sent',
   trial_extended: 'label.audit.trial_extended',
   plan_fell_to_free: 'label.audit.plan_fell_to_free',
   backup_destination_added: 'label.audit.backup_destination_added',

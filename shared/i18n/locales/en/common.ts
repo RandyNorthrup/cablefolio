@@ -107,6 +107,7 @@ export const COMMON_EN = {
   'label.audit.provider_sign_in_refused': 'was refused a Google or Microsoft sign-in',
   'label.audit.recovery_code_used': 'signed in with a recovery code',
   'label.audit.recovery_codes_reset': 'issued new recovery codes',
+  'label.audit.renewal_reminder_sent': 'mailed a reminder that the plan renews',
   'label.audit.report_settings_updated': 'updated the report settings',
   'label.audit.sample_client_added': 'added the sample client',
   'label.audit.sample_client_removed': 'removed the sample client',

@@ -7,12 +7,13 @@ import { logEvent } from '../log.ts';
 // (wrangler.jsonc `send_email`), which needs the Workers Paid plan and a sender
 // domain onboarded to Email Service (docs/self-hosting.md). What it sends — reset
 // links, sign-up and address links, invitations, the note to the managers that
-// a nightly backup failed, the operator's notices about the service, and the
-// expiry digest a person opted in to (worker/digest/compose.ts) — is written in
-// worker/email/templates.ts, each in plain text and HTML. Mail is optional:
-// without MAIL_FROM every flow that needs it says so (503 mail_unavailable)
-// before doing anything, as the reset-by-email flow always has; a failed backup
-// shows on the attention list alone, and the digest setting says why it is off.
+// a nightly backup failed, the operator's notices about the service, the reminder
+// that a plan goes on for another year, and the expiry digest a person opted in
+// to (worker/digest/compose.ts) — is written in worker/email/templates.ts, each
+// in plain text and HTML. Mail is optional: without MAIL_FROM every flow that
+// needs it says so (503 mail_unavailable) before doing anything, as the
+// reset-by-email flow always has; a failed backup shows on the attention list
+// alone, and the digest setting says why it is off.
 
 export interface MailConfig {
   /** The EMAIL binding. */
@@ -50,6 +51,33 @@ export async function sendMail(config: MailConfig, mail: Mail): Promise<void> {
     html: mail.html,
     ...(mail.headers === undefined ? {} : { headers: { ...mail.headers } }),
   });
+}
+
+/**
+ * Send each of `recipients` a mail of their own, so that one bad address costs
+ * nobody else theirs: how many went. One that did not is logged as `failed`.
+ */
+export async function sendToEach(
+  config: MailConfig,
+  recipients: readonly string[],
+  mailFor: (to: string) => Mail,
+  failed: string,
+): Promise<number> {
+  let sent = 0;
+  for (const to of recipients) {
+    try {
+      await sendMail(config, mailFor(to));
+      sent += 1;
+    } catch (error) {
+      logEvent({
+        level: 'warn',
+        event: 'mail',
+        message: failed,
+        detail: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return sent;
 }
 
 /**

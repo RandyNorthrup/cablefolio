@@ -28,6 +28,8 @@ export interface IdentityWorker {
   readonly call: (path: string, init?: IdentityInit) => Promise<Response>;
   /** Every mail sent so far, oldest first. */
   readonly mails: SentMail[];
+  /** The env it runs in, for the runs no request starts (worker/index.ts `scheduledFor`). */
+  readonly env: Env;
 }
 
 export interface IdentityInit {
@@ -41,9 +43,9 @@ export interface IdentityInit {
 /** The Worker with sign-up, both providers, and mail on, beside `overrides`. */
 export function identityWorker(overrides: Readonly<Record<string, unknown>> = {}): IdentityWorker {
   const mails: SentMail[] = [];
-  const recorder = {
-    send: async (message: SentMail) => {
-      mails.push(message);
+  const recorder: SendEmail = {
+    send: async (message: EmailMessage | EmailMessageBuilder) => {
+      mails.push(message as SentMail);
       return await Promise.resolve({ messageId: `m-${String(mails.length)}` });
     },
   };
@@ -83,7 +85,8 @@ export function identityWorker(overrides: Readonly<Record<string, unknown>> = {}
     await waitOnExecutionContext(context);
     return response;
   };
-  return { call, mails };
+  // `wrangler types` writes each var as the one value wrangler.jsonc gives it.
+  return { call, mails, env: identityEnv as unknown as Env };
 }
 
 /** An address no account has yet. */

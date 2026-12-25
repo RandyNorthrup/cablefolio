@@ -8,7 +8,7 @@ until then.
 
 ## [Unreleased]
 
-Updating needs migration 0142.
+Updating needs migrations 0142 and 0143.
 
 ### Added
 
@@ -40,6 +40,9 @@ Updating needs migration 0142.
 - **Billing** says before you pay that a plan renews by itself, for how much, and
   how to cancel, and has a **Cancel subscription** button that opens Stripe at the
   page that cancels.
+- Owners and admins are emailed 28 days before a subscription goes on for another
+  year, yearly or monthly, with the day, what it costs before tax, and how to
+  cancel. A subscription that is ending sends none.
 
 ### Changed
 

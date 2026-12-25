@@ -11,9 +11,8 @@ import {
 } from '../../shared/constants.ts';
 import { plural } from '../../shared/plural.ts';
 import { keptUntil, standingOf } from '../billing/state.ts';
-import { sendMail } from '../email/send.ts';
+import { sendToEach } from '../email/send.ts';
 import { deletionCancelledMail, deletionNoticeMail } from '../email/templates.ts';
-import { logEvent } from '../log.ts';
 import { recordAuditEvent } from './audit.ts';
 import { shredOrganizationKey } from './organization-keys.ts';
 import { getOrganization, type OrganizationRecord } from './organizations.ts';
@@ -218,31 +217,21 @@ export async function notifyManagersOfDeletion(
   if (config.mail === null) {
     return true;
   }
-  let sent = 0;
   const managers = await listManagerEmails(db, organization.id);
-  for (const to of managers) {
-    try {
-      await sendMail(
-        config.mail,
-        deletionNoticeMail('en', {
-          to,
-          app: config.appName,
-          organization: organization.name,
-          scheduledFor,
-          reason,
-          link,
-        }),
-      );
-      sent += 1;
-    } catch (error) {
-      logEvent({
-        level: 'warn',
-        event: 'mail',
-        message: 'organization deletion notice mail not sent',
-        detail: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
+  const sent = await sendToEach(
+    config.mail,
+    managers,
+    (to) =>
+      deletionNoticeMail('en', {
+        to,
+        app: config.appName,
+        organization: organization.name,
+        scheduledFor,
+        reason,
+        link,
+      }),
+    'organization deletion notice mail not sent',
+  );
   return sent > 0 || managers.length === 0;
 }
 
@@ -256,29 +245,18 @@ export async function notifyManagersOfCancellation(
   if (config.mail === null) {
     return 0;
   }
-  let sent = 0;
-  for (const to of await listManagerEmails(db, organization.id)) {
-    try {
-      await sendMail(
-        config.mail,
-        deletionCancelledMail('en', {
-          to,
-          app: config.appName,
-          organization: organization.name,
-          link,
-        }),
-      );
-      sent += 1;
-    } catch (error) {
-      logEvent({
-        level: 'warn',
-        event: 'mail',
-        message: 'organization deletion cancellation mail not sent',
-        detail: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-  return sent;
+  return await sendToEach(
+    config.mail,
+    await listManagerEmails(db, organization.id),
+    (to) =>
+      deletionCancelledMail('en', {
+        to,
+        app: config.appName,
+        organization: organization.name,
+        link,
+      }),
+    'organization deletion cancellation mail not sent',
+  );
 }
 
 async function listPrefixKeys(bucket: R2Bucket, prefix: string): Promise<string[]> {

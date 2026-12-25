@@ -2,9 +2,8 @@
 
 What turns an installation into a paid service: plans, terms, billing, and self
 sign-up, and how to email its customers. [cablefolio.com](https://cablefolio.com)
-runs with these. A
-self-hosted installation leaves them out and has every feature
-([Self-hosting](self-hosting.md)).
+runs with these. A self-hosted installation leaves them out and has every
+feature ([Self-hosting](self-hosting.md)).
 
 `wrangler.hosted.jsonc` holds the service's own configuration, plans included.
 Deploy it by naming it:
@@ -83,6 +82,29 @@ app changes the plan itself, after showing what it costs. Canceling must stay on
 
 The Worker calls Stripe at a pinned API version. The tests never call Stripe:
 they answer it with a stand-in (`test/billing/fake-stripe.ts`).
+
+### The renewal reminder
+
+US renewal laws ask for a reminder 25 to 40 days before a subscription goes on
+for another year. The nightly run sends one 28 days before, when it reads the
+subscription back from Stripe:
+
+- It goes to each owner and organization-wide admin who has confirmed an email
+  address, once for each renewal. It says the plan and how it is billed, the day,
+  what it costs before tax for the seats paid for now, and how to cancel. The
+  support address comes from `PLAN_POLICY`.
+- For a yearly plan the day is the end of the period. For a monthly plan it is
+  the anniversary of the day the subscription began.
+- A subscription that is ending, on its trial, or not paid up gets none.
+- It needs mail (`MAIL_FROM`). While no mail goes out nothing is recorded and
+  each night tries again, up to the renewal itself. A mail that could not be sent
+  is in the Worker's log as `renewal reminder mail not sent`; mend it within
+  three days to stay ahead of the 25.
+- One that went is in the organization's audit log as `renewal_reminder_sent`,
+  with the day and how many people were told.
+
+The link in it opens **Billing** at the address the organization's manager last
+went to Stripe from.
 
 ## Service notices
 

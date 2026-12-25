@@ -8,6 +8,7 @@ import {
   BILLING_RECONCILE_HOUR_UTC,
   CRON_INTERVAL_SECONDS,
   MILLISECONDS_PER_SECOND,
+  RENEWAL_REMINDER_SECONDS,
   SECONDS_PER_DAY,
   SECONDS_PER_HOUR,
 } from '../../shared/constants.ts';
@@ -27,8 +28,8 @@ import type { StripeSubscription } from './stripe.ts';
 // here reading a request, the database, or Stripe: the Price a tier and
 // interval is sold at and back (and the field seat's), the state a Stripe
 // subscription object says, where an organization stands (on the Free plan,
-// paid up, in its grace period, read-only), and when the nightly reconciliation
-// runs.
+// paid up, in its grace period, read-only), which renewal its managers are to be
+// reminded of, and when the nightly reconciliation runs.
 
 /** What the organizations table holds of a subscription (migration 0110). */
 export interface SubscriptionState {
@@ -142,6 +143,11 @@ export function planOfPrice(prices: StripePrices, priceId: string): PricedPlan |
 /** A Unix second as the ISO text the columns hold. */
 function isoOf(seconds: number): string {
   return new Date(seconds * MILLISECONDS_PER_SECOND).toISOString();
+}
+
+/** The day a Unix second falls on in UTC, YYYY-MM-DD. */
+function isoDayOf(seconds: number): string {
+  return isoOf(seconds).slice(0, 'YYYY-MM-DD'.length);
 }
 
 /**
@@ -298,6 +304,62 @@ export function keptUntil(ends: Ends): string | null {
       .map((moment) => Date.parse(moment)),
   );
   return isoOf(last / MILLISECONDS_PER_SECOND + BILLING_CANCELLED_KEEP_SECONDS);
+}
+
+/** `moment`'s day and time in another year, in UTC: February 29 is the 28th where there is none, as Stripe has it. */
+function inYear(moment: Date, year: number): number {
+  const month = moment.getUTCMonth();
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const moved = new Date(moment);
+  moved.setUTCFullYear(year, month, Math.min(moment.getUTCDate(), lastDay));
+  return moved.getTime() / MILLISECONDS_PER_SECOND;
+}
+
+/**
+ * The next yearly mark of a subscription after `now` (Unix seconds): for one
+ * billed yearly the end of its period; for one billed monthly the anniversary
+ * of `startDate`, when it goes on for another year. Null where neither can be
+ * said.
+ */
+function nextYearlyMark(
+  state: Pick<SubscriptionState, 'interval' | 'periodEnd'>,
+  startDate: number,
+  now: number,
+): number | null {
+  if (state.interval === 'year' && state.periodEnd !== null) {
+    const end = Date.parse(state.periodEnd) / MILLISECONDS_PER_SECOND;
+    return end > now ? end : null;
+  }
+  if (state.interval !== 'month') {
+    return null;
+  }
+  const began = new Date(startDate * MILLISECONDS_PER_SECOND);
+  const thisYear = new Date(now * MILLISECONDS_PER_SECOND).getUTCFullYear();
+  const mark = inYear(began, thisYear);
+  return mark > now ? mark : inYear(began, thisYear + 1);
+}
+
+/**
+ * The renewal day (YYYY-MM-DD) the managers are to be reminded of at `now`, or
+ * null: only a subscription that is paid up and goes on by itself has one, from
+ * RENEWAL_REMINDER_SECONDS before its next yearly mark, and each is told once
+ * (`remindedFor` is the last one told).
+ */
+export function renewalToRemindOf(
+  state: Pick<SubscriptionState, 'status' | 'interval' | 'periodEnd' | 'cancelAtPeriodEnd'>,
+  startDate: number,
+  remindedFor: string | null,
+  now: number,
+): string | null {
+  if (state.status !== 'active' || state.cancelAtPeriodEnd) {
+    return null;
+  }
+  const mark = nextYearlyMark(state, startDate, now);
+  if (mark === null || mark - now > RENEWAL_REMINDER_SECONDS) {
+    return null;
+  }
+  const day = isoDayOf(mark);
+  return day === remindedFor ? null : day;
 }
 
 /**

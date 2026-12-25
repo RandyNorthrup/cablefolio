@@ -23,7 +23,7 @@ import {
 } from './memberships.ts';
 import { selectAll, selectOne } from './sql.ts';
 import { nowIso } from './time.ts';
-import { foldEmail, setEmailStatements } from './user-emails.ts';
+import { emailHolder, foldEmail, setEmailStatements } from './user-emails.ts';
 import type { Role, User } from '../../shared/schemas/user.ts';
 
 // Accounts (migration 0005) and the people in an organization (0106). An
@@ -563,4 +563,19 @@ export async function listManagerEmails(db: D1Database, organizationId: string):
       .bind(organizationId),
   );
   return rows.map((row) => row.email);
+}
+
+/**
+ * Of those, each person's address once they have proven it is theirs: where
+ * what an organization pays is mailed, which a mistyped address must not get.
+ */
+export async function listConfirmedManagerEmails(
+  db: D1Database,
+  organizationId: string,
+): Promise<string[]> {
+  const emails = await listManagerEmails(db, organizationId);
+  const claims = await Promise.all(emails.map(async (email) => await emailHolder(db, email)));
+  return claims.flatMap((claim) =>
+    claim === null || claim.verifiedAt === null ? [] : [claim.email],
+  );
 }

@@ -53,6 +53,7 @@ export interface FakeSubscription {
   object: 'subscription';
   customer: string;
   status: string;
+  start_date: number;
   cancel_at_period_end: boolean;
   cancel_at: number | null;
   ended_at: number | null;

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { formatLongDay } from '../../shared/date-format.ts';
 import {
   type AppLocale,
   baseLocaleOf,
@@ -11,6 +12,7 @@ import { MAIL_EN, type MailMessageId } from '../../shared/i18n/locales/en/mail.t
 import { formatList } from '../../shared/number-format.ts';
 import { formatGeneratedAt } from '../report/html.ts';
 import { linkHtml, type MailLocale, mailDocument, paragraphHtml, STYLE } from './document.ts';
+import type { BillingInterval } from '../../shared/schemas/organization.ts';
 import type { ServiceNoticeKind } from '../../shared/schemas/service-notice.ts';
 import type { Mail } from './send.ts';
 
@@ -19,7 +21,8 @@ import type { Mail } from './send.ts';
 // that confirms a sign-up's address, the link that confirms a new address on an
 // existing account, an invitation, the note a sign-up for an address that
 // already has an account gets instead of a link, the notes to an organization's
-// managers that a backup failed or a deletion is scheduled, and the operator's
+// managers that a backup failed, that the organization is to be deleted or no
+// longer is, and that its plan renews for another year, and the operator's
 // notice to the managers of every organization. The expiry digest
 // (worker/digest/compose.ts) is drawn in the same document (`mailDocument`).
 // Every template takes the recipient's locale. English is the only one so far.
@@ -275,6 +278,64 @@ export function backupFailedMail(
         ? null
         : { href: input.link, text: message(locale, 'backup_failed.action', values) },
     after: [message(locale, 'backup_failed.untouched', values)],
+  });
+}
+
+/**
+ * The reminder that a plan renews for another year: which plan and how it is
+ * billed, the day, what it costs before tax (left out when `amount` is null),
+ * that it happens by itself, how to stop it, and whom to ask.
+ */
+export function renewalReminderMail(
+  locale: MailLocale,
+  input: {
+    readonly to: string;
+    readonly app: string;
+    readonly organization: string;
+    readonly plan: string;
+    readonly interval: BillingInterval;
+    /** The day it renews, YYYY-MM-DD. */
+    readonly day: string;
+    /** What one billing costs before tax, written out, or null where it cannot be said. */
+    readonly amount: string | null;
+    readonly staffSeats: number;
+    readonly fieldSeats: number;
+    readonly support: string | null;
+    readonly link: string;
+  },
+): Mail {
+  const values = {
+    app: input.app,
+    organization: input.organization,
+    plan: input.plan,
+    date: formatLongDay(input.day, locale),
+  };
+  return compose(locale, {
+    to: input.to,
+    subject: message(locale, 'renewal_reminder.subject', values),
+    heading: message(locale, 'renewal_reminder.heading', values),
+    before: [
+      message(locale, `renewal_reminder.${input.interval}`, values),
+      ...(input.amount === null
+        ? []
+        : [
+            message(locale, 'renewal_reminder.amount', {
+              amount: input.amount,
+              interval: input.interval,
+              staff: input.staffSeats,
+              field: input.fieldSeats,
+            }),
+          ]),
+      message(locale, 'renewal_reminder.cancel', values),
+    ],
+    link:
+      input.link === ''
+        ? null
+        : { href: input.link, text: message(locale, 'renewal_reminder.action', values) },
+    after:
+      input.support === null
+        ? []
+        : [message(locale, 'renewal_reminder.support', { support: input.support })],
   });
 }
 
