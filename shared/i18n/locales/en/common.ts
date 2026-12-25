@@ -134,6 +134,7 @@ export const COMMON_EN = {
   'label.audit.support_access_viewed': 'viewed organization data under a support grant',
   'label.audit.support_grant_created': 'granted temporary support access',
   'label.audit.support_grant_revoked': 'revoked support access',
+  'label.audit.terms_accepted': 'agreed to the terms of service',
   'label.audit.token_created': 'created an API token',
   'label.audit.token_rejected': 'presented an API token that was refused',
   'label.audit.token_revoked': 'revoked an API token',

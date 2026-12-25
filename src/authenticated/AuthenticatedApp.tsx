@@ -6,6 +6,7 @@ import { Route, Switch, useLocation } from 'wouter';
 import { isPortalAccount } from '../../shared/roles.ts';
 import { PasswordChangeGate } from '../auth/PasswordChangeGate.tsx';
 import { useSession } from '../auth/session.ts';
+import { TermsGate } from '../auth/TermsGate.tsx';
 import { AppShell } from '../components/AppShell.tsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx';
 import { PageLayout } from '../components/PageLayout.tsx';
@@ -132,6 +133,11 @@ const TemplateEditorPage = lazy(async () => {
 const BillingPage = lazy(async () => {
   const module = await import('../pages/BillingPage.tsx');
   return { default: module.BillingPage };
+});
+// The service's terms, opened from the banner when they change.
+const TermsPage = lazy(async () => {
+  const module = await import('../pages/TermsPage.tsx');
+  return { default: module.TermsPage };
 });
 const OrganizationPage = lazy(async () => {
   const module = await import('../pages/OrganizationPage.tsx');
@@ -403,6 +409,13 @@ function Pages() {
             </Suspense>
           </PageLayout>
         </Route>
+        <Route path="/terms">
+          <PageLayout readable>
+            <Suspense fallback={<StatusMessage>{t('app_routes.loading')}</StatusMessage>}>
+              <TermsPage />
+            </Suspense>
+          </PageLayout>
+        </Route>
         <Route path="/recycle-bin">
           <PageLayout readable>
             <Suspense fallback={<StatusMessage>{t('app_routes.loading')}</StatusMessage>}>
@@ -578,11 +591,13 @@ function Pages() {
 
 /**
  * The shell, pages, and rail; SessionGate has already admitted the user. An
- * account still on a handover password sees only the screen that replaces it.
+ * account still on a handover password sees only the screen that replaces it,
+ * and one whose organization has yet to agree to the service's terms only the
+ * page that asks for it.
  * The offline copy is opened here, under the signed-in account's id, because
  * this is the first place the app knows whose it is. A client's portal account
  * gets the portal instead of the shell, and no offline copy: the portal is
- * online-only.
+ * online-only. Nobody there is asked about terms, which are the organization's.
  */
 export function AuthenticatedApp() {
   const session = useSession();
@@ -600,12 +615,14 @@ export function AuthenticatedApp() {
   }
   return (
     <PasswordChangeGate>
-      <CurrentClientProvider>
-        <AppShell sidebar={<Sidebar />}>
-          <PlanBanner />
-          <Pages />
-        </AppShell>
-      </CurrentClientProvider>
+      <TermsGate>
+        <CurrentClientProvider>
+          <AppShell sidebar={<Sidebar />}>
+            <PlanBanner />
+            <Pages />
+          </AppShell>
+        </CurrentClientProvider>
+      </TermsGate>
     </PasswordChangeGate>
   );
 }

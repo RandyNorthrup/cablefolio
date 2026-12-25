@@ -63,6 +63,7 @@ import { auditAs } from './audit.ts';
 import { acceptRecoveryCode, acceptTotp, looksLikeRecoveryCode } from './mfa.ts';
 import { keysOf } from './sealed.ts';
 import { assertAllowed, countedCheck, signInOrganization } from './sign-in-attempts.ts';
+import type { TermsConfig, TermsLinks } from '../../shared/schemas/terms.ts';
 import type { AppEnv } from '../app-env.ts';
 import type { AccountRecord } from '../db/users.ts';
 import type { AppConfig } from '../env.ts';
@@ -305,6 +306,13 @@ authRoutes.post('/logout', async (c) => {
   return c.body(null, HTTP_STATUS.NO_CONTENT);
 });
 
+/** Where the service's terms are read; the version matters only once an organization agrees. */
+function termsLinks(terms: TermsConfig | null): TermsLinks | null {
+  return terms === null
+    ? null
+    : { termsUrl: terms.termsUrl, dpaUrl: terms.dpaUrl, privacyUrl: terms.privacyUrl };
+}
+
 authRoutes.get('/session', async (c) => {
   const config = c.get('config');
   const mail = config.mail !== null;
@@ -325,6 +333,7 @@ authRoutes.get('/session', async (c) => {
   const memberships = live === null ? [] : await listMemberships(c.env.DB, live.user.id);
   // The installation's own organization, whose managers run it for the others.
   const runs = organization?.id === DEFAULT_ORGANIZATION_ID;
+  const terms = termsLinks(config.terms);
   const status: SessionStatus =
     live === null || organization === null
       ? {
@@ -343,6 +352,7 @@ authRoutes.get('/session', async (c) => {
           organizations: [],
           billing: config.billing !== null,
           tenants: false,
+          terms,
         }
       : {
           authenticated: true,
@@ -377,6 +387,7 @@ authRoutes.get('/session', async (c) => {
             canManageUsers(live.user.role) &&
             live.user.clientScope === null &&
             (await hasTenants(c.env.DB)),
+          terms,
         };
   return c.json(status);
 });

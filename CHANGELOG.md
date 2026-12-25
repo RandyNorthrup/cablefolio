@@ -30,6 +30,16 @@ Updating needs migration 0142.
   people it reaches, and the page shows how many mails were sent, are waiting,
   or failed. Nobody gets the same notice twice.
   ([The hosted service's settings](docs/hosted-service.md#service-notices))
+- The hosted service asks each organization to accept its terms of service and
+  data processing agreement. An owner or admin accepts once for everybody, on a
+  page that takes the place of the app until then; the audit log records who
+  accepted which version. When the terms change, owners and admins are told and
+  nothing stops working. The sign-up, sign-in, and Stripe Checkout pages link the
+  terms too. This is the new `TERMS` setting, which a self-hosted installation
+  leaves out and then sees none of it.
+- **Billing** says before you pay that a plan renews by itself, for how much, and
+  how to cancel, and has a **Cancel subscription** button that opens Stripe at the
+  page that cancels.
 
 ### Changed
 

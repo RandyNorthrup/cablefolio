@@ -86,6 +86,7 @@ describe('bearerRefused', () => {
     '/api/organization/billing/plan/preview',
     '/api/organization/billing/portal',
     '/api/organization/billing/prices',
+    '/api/organization/terms',
     '/api/billing/stripe',
   ])('refuses %s, read or written', (path) => {
     expect(bearerRefused('GET', path)).toBe(true);

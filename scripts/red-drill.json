@@ -7815,8 +7815,8 @@
     "gap": "S3-6",
     "label": "S3-READ-ONLY-PORTAL: a lapsed organization's client portal can no longer raise a request",
     "file": "worker/http/plan.ts",
-    "find": "  const open =\n    portal ||\n    OWN_ACCOUNT.test(path) ||",
-    "replace": "  const open =\n    OWN_ACCOUNT.test(path) ||",
+    "find": "  const open = portal || OWN_ACCOUNT.test(path) || opens(OPEN_WHEN_READ_ONLY, method, path);",
+    "replace": "  const open = OWN_ACCOUNT.test(path) || opens(OPEN_WHEN_READ_ONLY, method, path);",
     "project": "worker",
     "tests": ["test/entitlements.test.ts"],
     "expectedFailure": {
@@ -15369,6 +15369,160 @@
       "file": "site/test/forms.test.ts",
       "test": "the daily run deletes what the privacy policy says is no longer kept, and nothing newer",
       "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: an organization that never accepted them changes its map",
+    "file": "worker/http/plan.ts",
+    "find": "    assertTermsAccepted(organization, config.terms);\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service refuse every write until they are accepted, naming why, whatever the route",
+      "diagnostic": "to deeply equal []"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: a client's portal sign-in is held to the organization's terms",
+    "file": "worker/http/plan.ts",
+    "find": "  if (writes && !portal && !OWN_ACCOUNT",
+    "replace": "  if (writes && !OWN_ACCOUNT",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service do not hold back a client’s portal sign-in, whose terms they are not",
+      "diagnostic": "expected 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: whoever does not agree cannot have the organization deleted",
+    "file": "worker/http/plan.ts",
+    "find": "[ACCEPT_TERMS, ...DELETION_ROUTES];",
+    "replace": "[ACCEPT_TERMS];",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service let whoever does not agree have the organization deleted, and think better of it",
+      "diagnostic": "expected 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: a later version stops the work of an organization that agreed to an earlier one",
+    "file": "worker/http/plan.ts",
+    "find": "  if (termsOf(organization, terms)?.state === 'needed') {",
+    "replace": "  if ((termsOf(organization, terms)?.state ?? 'accepted') !== 'accepted') {",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service once changed are told of and refuse nothing, and both versions stay on the record",
+      "diagnostic": "expected 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the installation's own organization is asked to agree",
+    "file": "worker/http/plan.ts",
+    "find": "  if (terms === null || organization.tier === null) {",
+    "replace": "  if (terms === null) {",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service are never asked of the installation’s own organization",
+      "diagnostic": "to be null"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: an admin of one client accepts them for the organization",
+    "file": "worker/routes/organizations.ts",
+    "find": "  if (!canManageUsers(actor.role) || actor.clientScope !== null) {\n    throw forbidden(\n      'Only the owner, or an admin not limited to one client, agrees",
+    "replace": "  if (!canManageUsers(actor.role)) {\n    throw forbidden(\n      'Only the owner, or an admin not limited to one client, agrees",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service are not a member’s to accept, nor an admin’s who is limited to one client; an admin’s they are",
+      "diagnostic": "to be 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: a version nobody was shown is accepted",
+    "file": "worker/routes/organizations.ts",
+    "find": "  if (version !== terms.version) {",
+    "replace": "  if (version > terms.version) {",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service are accepted only in the version in force, not one a page left open still shows",
+      "diagnostic": "to be 409"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: Checkout asks for no agreement to the terms and the renewal",
+    "file": "worker/routes/billing.ts",
+    "find": "        ...checkoutConsent(c.get('config').terms, interval),\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "Checkout under terms of service asks for agreement to them, and says the plan renews every month until it is canceled",
+      "diagnostic": "to be 'required'"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "billing: a subscription already set to end is canceled again",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (organization.cancelAtPeriodEnd) {\n    throw conflict('The subscription is already",
+    "replace": "  if (organization.cancelAtPeriodEnd && organization.paidSeats === null) {\n    throw conflict('The subscription is already",
+    "project": "worker",
+    "tests": ["test/billing.test.ts"],
+    "expectedFailure": {
+      "file": "test/billing.test.ts",
+      "test": "Checkout and the Billing Portal open no cancellation where there is nothing to cancel, or it is canceled already",
+      "diagnostic": "to be 409"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the box that agrees to them starts ticked",
+    "file": "src/components/forms/TermsForm.tsx",
+    "find": "useState(false)",
+    "replace": "useState(true)",
+    "project": "client",
+    "tests": ["src/auth/TermsGate.test.tsx"],
+    "expectedFailure": {
+      "file": "src/auth/TermsGate.test.tsx",
+      "test": "the terms gate holds an owner at the terms, the box empty, until they are accepted, and then opens the app",
+      "diagnostic": "not to be checked"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: nobody can work offline before they are accepted",
+    "file": "src/auth/TermsGate.tsx",
+    "find": "    !online ||\n",
+    "replace": "",
+    "project": "client",
+    "tests": ["src/auth/TermsGate.test.tsx"],
+    "expectedFailure": {
+      "file": "src/auth/TermsGate.test.tsx",
+      "test": "the terms gate holds nobody offline, where nothing could be accepted",
+      "diagnostic": "Unable to find role"
     }
   }
 ]

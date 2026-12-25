@@ -404,6 +404,7 @@ describe('a bearer token', () => {
     ['POST', '/api/users/me/organizations/switch'],
     ['DELETE', '/api/users/me/organizations/:id'],
     ['PUT', '/api/organization/sign-in'],
+    ['POST', '/api/organization/terms'],
     ['GET', '/api/organization/keys'],
     ['POST', '/api/organization/keys/rotate'],
     ['GET', '/api/organization/export'],

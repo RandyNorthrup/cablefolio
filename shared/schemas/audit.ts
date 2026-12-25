@@ -114,6 +114,10 @@ export const AUDIT_ACTIONS = [
   'organization_left',
   'organization_sign_in_updated',
   'organization_preferences_updated',
+  // An owner or admin agreed to the service's terms for the organization. The
+  // detail names the version, and the row says who and from where: with every
+  // earlier one it is the record of the agreement (migration 0143).
+  'terms_accepted',
   // Billing: a manager sent to Stripe's Checkout or Billing Portal, the
   // subscription as Stripe's verified events and the nightly reconciliation
   // wrote it, payments failed and received, and seats bought and given back.
@@ -297,6 +301,7 @@ export const AUDIT_LABELS: Readonly<Record<AuditAction, string>> = commonRecord(
   organization_left: 'label.audit.organization_left',
   organization_sign_in_updated: 'label.audit.organization_sign_in_updated',
   organization_preferences_updated: 'label.audit.organization_preferences_updated',
+  terms_accepted: 'label.audit.terms_accepted',
   billing_checkout_started: 'label.audit.billing_checkout_started',
   billing_portal_opened: 'label.audit.billing_portal_opened',
   billing_subscription_updated: 'label.audit.billing_subscription_updated',

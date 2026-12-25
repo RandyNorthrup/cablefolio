@@ -105,6 +105,9 @@ function workerProject(name: string, include: string[], mapboxToken: string, mai
             // The paid service's plans (wrangler.hosted.jsonc).
             PLAN_TIERS: JSON.stringify(PLANS.tiers),
             PLAN_POLICY: JSON.stringify(PLANS.policy),
+            // No terms to agree to, whatever .dev.vars says; test/terms.test.ts
+            // sets them in an env of its own.
+            TERMS: '',
             // Billing is off under test whatever .dev.vars says; the billing
             // tests turn it on in an env of their own (test/billing/worker.ts),
             // and Stripe is answered by its test double

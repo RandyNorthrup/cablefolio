@@ -26,6 +26,35 @@ export interface FormParams {
   readonly [key: string]: FormValue | undefined;
 }
 
+/**
+ * What Checkout is asked for. `consent_collection` has it ask for agreement to
+ * the terms of service with a box to tick before paying, and `custom_text` says
+ * what that box stands for: Markdown links, at most 1,200 characters.
+ */
+export interface CheckoutParams extends FormParams {
+  readonly consent_collection?: { readonly terms_of_service: 'required' };
+  readonly custom_text?: {
+    readonly terms_of_service_acceptance: { readonly message: string };
+  };
+}
+
+/**
+ * What the Billing Portal is asked for: its front page, or with `flow_data`
+ * the one page that cancels a subscription, then back to `return_url`.
+ */
+export interface PortalParams extends FormParams {
+  readonly customer: string;
+  readonly return_url?: string;
+  readonly flow_data?: {
+    readonly type: 'subscription_cancel';
+    readonly subscription_cancel: { readonly subscription: string };
+    readonly after_completion: {
+      readonly type: 'redirect';
+      readonly redirect: { readonly return_url: string };
+    };
+  };
+}
+
 function isList(value: FormValue): value is readonly FormValue[] {
   return Array.isArray(value);
 }
@@ -112,9 +141,9 @@ export class StripeFailure extends Error {
 
 export interface StripeClient {
   /** POST /v1/checkout/sessions: where to send the browser to subscribe. */
-  readonly createCheckoutSession: (params: FormParams) => Promise<{ id: string; url: string }>;
+  readonly createCheckoutSession: (params: CheckoutParams) => Promise<{ id: string; url: string }>;
   /** POST /v1/billing_portal/sessions: where to send the browser to manage the subscription. */
-  readonly createPortalSession: (params: FormParams) => Promise<{ id: string; url: string }>;
+  readonly createPortalSession: (params: PortalParams) => Promise<{ id: string; url: string }>;
   /** GET /v1/subscriptions/:id. */
   readonly getSubscription: (id: string) => Promise<StripeSubscription>;
   /** GET /v1/prices/:id: what a tier costs a seat, shown before Checkout. */

@@ -55,6 +55,9 @@ export interface OrganizationRecord extends SubscriptionState {
   readonly trialExtendedAt: string | null;
   /** The organization's place among those that have subscribed, from its first paid-up subscription. */
   readonly subscriberNumber: number | null;
+  /** The version of the service's terms it agreed to last, and when (0143); null for none. */
+  readonly termsVersion: string | null;
+  readonly termsAcceptedAt: string | null;
   readonly trustProviderMfa: boolean;
   /** Default locale for the organization's interface, emails, and reports (0112). */
   readonly locale: AppLocale;
@@ -74,6 +77,8 @@ interface OrganizationRow {
   trial_ends_at: string | null;
   trial_extended_at: string | null;
   subscriber_number: number | null;
+  terms_version: string | null;
+  terms_accepted_at: string | null;
   trust_provider_mfa: number;
   locale: string;
   currency: string;
@@ -96,7 +101,8 @@ const COLUMNS =
   'id, name, slug, plan_tier, trial_ends_at, trust_provider_mfa, locale, currency, created_at, updated_at';
 const BILLING_COLUMNS =
   'stripe_customer_id, stripe_subscription_id, subscription_status, subscription_interval, paid_seats, paid_field_seats, current_period_end, cancel_at_period_end, grace_ends_at, subscription_ended_at, billing_synced_at, trial_extended_at, subscriber_number';
-const SELECTED = `${COLUMNS}, ${BILLING_COLUMNS}`;
+const TERMS_COLUMNS = 'terms_version, terms_accepted_at';
+const SELECTED = `${COLUMNS}, ${BILLING_COLUMNS}, ${TERMS_COLUMNS}`;
 
 function storedOrgLocale(raw: string): AppLocale {
   const matched = normalizeLocale(raw, { allowPseudo: false });
@@ -112,6 +118,8 @@ function toOrganization(row: OrganizationRow): OrganizationRecord {
     trialEndsAt: row.trial_ends_at,
     trialExtendedAt: row.trial_extended_at,
     subscriberNumber: row.subscriber_number,
+    termsVersion: row.terms_version,
+    termsAcceptedAt: row.terms_accepted_at,
     trustProviderMfa: row.trust_provider_mfa === 1,
     locale: storedOrgLocale(row.locale),
     currency: row.currency || DEFAULT_CURRENCY,
@@ -404,6 +412,27 @@ export async function extendTrial(
          AND stripe_subscription_id IS NULL`,
     )
     .bind(id, tier, endsAt, now)
+    .run();
+  return result.meta.changes > 0;
+}
+
+/**
+ * Record that the organization agreed to a version of the service's terms
+ * (0143). Only a later version than the one it holds is written, so two people
+ * agreeing at once leave one moment, the first; false when nothing was.
+ */
+export async function acceptTerms(
+  db: D1Database,
+  id: string,
+  version: string,
+  at: string,
+): Promise<boolean> {
+  const result = await db
+    .prepare(
+      `UPDATE organizations SET terms_version = ?2, terms_accepted_at = ?3, updated_at = ?3
+       WHERE id = ?1 AND plan_tier IS NOT NULL AND (terms_version IS NULL OR terms_version < ?2)`,
+    )
+    .bind(id, version, at)
     .run();
   return result.meta.changes > 0;
 }

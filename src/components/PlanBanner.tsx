@@ -7,7 +7,7 @@ import { READ_ONLY_STANDINGS, type Organization } from '../../shared/schemas/org
 import { useOrganization } from '../api/identity.ts';
 import { useManages } from '../auth/session.ts';
 import { t } from '../i18n/index.ts';
-import { BILLING_HREF } from '../settings/sections.ts';
+import { BILLING_HREF, TERMS_HREF } from '../settings/sections.ts';
 import { BannerLine } from './OfflineBanner.tsx';
 import styles from './PlanBanner.module.css';
 
@@ -16,13 +16,30 @@ import styles from './PlanBanner.module.css';
 // when; once the organization is read-only (the grace period over, the trial
 // ended unsubscribed, or the subscription canceled), that it is, why, and that
 // reading and exporting go on. An owner or admin gets the way to Billing
-// (except on Billing itself); anyone else, whom to ask. Nothing is drawn while
-// the organization is in good standing. It sits at the top of the page's
+// (except on Billing itself); anyone else, whom to ask. A second line is for
+// those who manage it alone: that the service's terms changed, on which day, and
+// the way to the page that accepts them. Nothing is drawn while the organization
+// is in good standing and has agreed to the terms in force. It sits at the top of the page's
 // column, with the page's own gap below it before the heading.
 
 /** A day the banner names, or "soon" before the Worker has said which. */
 function day(iso: string | null): string {
   return iso === null ? 'soon' : formatDay(iso);
+}
+
+/**
+ * What a manager is told of the service's terms, or null when they are agreed
+ * to. An organization that never agreed to any is held at the page that asks
+ * (auth/TermsGate.tsx), except on the Organization page, where this line says
+ * why nothing else opens.
+ */
+function termsText({ terms }: Organization): string | null {
+  if (terms === null || terms.state === 'accepted') {
+    return null;
+  }
+  return terms.state === 'needed'
+    ? t('plan_banner.terms_needed')
+    : t('plan_banner.terms_changed', { day: formatDay(terms.version) });
 }
 
 /** What the banner says, or null when there is nothing to say. */
@@ -48,6 +65,10 @@ export function PlanBanner() {
   const manages = useManages();
   const [location] = useLocation();
   const text = organization === undefined ? null : bannerText(organization);
+  const terms =
+    organization === undefined || !manages || location === TERMS_HREF
+      ? null
+      : termsText(organization);
   return (
     // Always in the document (empty until there is something to say) so the
     // announcement lands, as the offline banner's does.
@@ -63,6 +84,13 @@ export function PlanBanner() {
             ) : (
               'Ask an owner or admin to see to it.'
             )}
+          </span>
+        </BannerLine>
+      )}
+      {terms === null ? null : (
+        <BannerLine tone="info">
+          <span>
+            {terms} <Link href={TERMS_HREF}>{t('plan_banner.read_and_accept_them')}</Link>
           </span>
         </BannerLine>
       )}

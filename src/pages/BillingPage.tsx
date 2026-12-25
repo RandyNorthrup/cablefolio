@@ -57,8 +57,9 @@ import { QueryState } from './query-state.tsx';
 // Billing, an owner's or admin's section of Settings: the organization's tier
 // and where it stands, its staff and field seats in use and paid for, when its
 // trial or paid period ends (and the trial's one extension), its support
-// target, the two ways to Stripe — Checkout to subscribe and the Billing Portal
-// to manage the card, the invoices, or canceling — moving to another plan once
+// target, the two ways to Stripe — Checkout to subscribe, under what renewing
+// and canceling mean, and the Billing Portal to manage the card and the
+// invoices, or opened straight at canceling — moving to another plan once
 // subscribed, which the app does itself after showing what it costs (Stripe's
 // portal cannot move a subscription that has field seats too), every plan
 // compared, and the policies the service publishes (price lock, money-back,
@@ -291,7 +292,11 @@ function PlanOffers({ organization, action, disabled, onChoose }: PlanOffersProp
   );
 }
 
-/** Subscribe: each plan's buttons go to Stripe's Checkout. */
+/**
+ * Subscribe: each plan's buttons go to Stripe's Checkout. That a plan renews by
+ * itself, for how much, and how it is canceled is said before them and set off
+ * from the rest, where it cannot be missed on the way to paying.
+ */
 function Subscribe({ organization }: { readonly organization: Organization }) {
   const checkout = useStartCheckout();
   return (
@@ -301,6 +306,9 @@ function Subscribe({ organization }: { readonly organization: Organization }) {
         {organization.trialEndsAt === null
           ? null
           : ' The rest of your trial carries over, and no card is needed until it ends.'}
+      </p>
+      <p className={surfaces['page-note']} role="note">
+        <strong>{t('billing_page.renews_automatically')}</strong> {t('billing_page.renewal_terms')}
       </p>
       <PlanOffers
         organization={organization}
@@ -457,8 +465,14 @@ function canChangePlan(organization: Organization): boolean {
   return (status === 'active' || status === 'trialing') && !cancelAtPeriodEnd;
 }
 
+/**
+ * The Billing Portal, at its front page or straight at canceling. Canceling has
+ * a button of its own while a subscription runs on (its interval says one
+ * does): whoever subscribed in one click finds the way out as easily.
+ */
 function Manage({ billing }: { readonly billing: Organization['billing'] }) {
   const portal = useOpenBillingPortal();
+  const canceling = portal.isPending && portal.variables.cancel === true;
   return (
     <Section title={t('billing_page.payment_and_invoices')}>
       <p className={surfaces['lead']}>
@@ -466,16 +480,32 @@ function Manage({ billing }: { readonly billing: Organization['billing'] }) {
           ? t('billing_page.set_to_end', { day: formatDay(billing.periodEnd) })
           : t('billing_page.change_the_card_read_and')}
       </p>
-      <button
-        className={buttons['primary']}
-        type="button"
-        disabled={portal.isPending}
-        onClick={() => {
-          portal.mutate();
-        }}
-      >
-        {portal.isPending ? 'Opening…' : 'Manage billing'}
-      </button>
+      <div className={styles['actions']}>
+        <button
+          className={buttons['primary']}
+          type="button"
+          disabled={portal.isPending}
+          onClick={() => {
+            portal.mutate({});
+          }}
+        >
+          {portal.isPending && !canceling
+            ? t('billing_page.opening')
+            : t('billing_page.manage_billing')}
+        </button>
+        {billing.interval === null || billing.cancelAtPeriodEnd ? null : (
+          <button
+            className={buttons['secondary']}
+            type="button"
+            disabled={portal.isPending}
+            onClick={() => {
+              portal.mutate({ cancel: true });
+            }}
+          >
+            {canceling ? t('billing_page.opening') : t('billing_page.cancel_subscription')}
+          </button>
+        )}
+      </div>
       {portal.isError ? (
         <StatusMessage tone="error">{describeApiFailure(portal.error)}</StatusMessage>
       ) : null}

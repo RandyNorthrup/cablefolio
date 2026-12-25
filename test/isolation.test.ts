@@ -21,7 +21,15 @@ import { S3_ACCESS_KEY, S3_ORIGIN, S3_SECRET } from './backups/fake-s3.ts';
 import { type ApiInit, call } from './helpers.ts';
 import { pngHeader } from './images.ts';
 import { attachmentForm, DEVICE, photoForm } from './site.ts';
-import { buildEstate, createTenant, type Estate, estateIds, type Tenant } from './tenancy.ts';
+import {
+  ALTERNATIVES,
+  buildEstate,
+  createTenant,
+  type Estate,
+  estateIds,
+  pathsOf,
+  type Tenant,
+} from './tenancy.ts';
 import type { AppEnv } from '../worker/app-env.ts';
 
 // The isolation suite. Two organizations hold the same shapes — one of every
@@ -542,6 +550,7 @@ const SESSION_ROUTE_PREFIXES = [
   '/api/users/me/email',
   '/api/organization/sign-in',
   '/api/organization/preferences',
+  '/api/organization/terms',
   '/api/organization/keys',
   '/api/organization/export',
   '/api/organization/deletion',
@@ -675,6 +684,11 @@ const SESSION_CASES: Readonly<Record<string, Case>> = {
   ),
   'PUT /api/organization/preferences': writeCase('/api/organization', () =>
     jsonRequest('PUT', '/api/organization/preferences', { locale: 'en', currency: 'USD' }),
+  ),
+  // No terms are set in this suite's Worker, so there are none to agree to;
+  // test/terms.test.ts holds one organization's agreement apart from another's.
+  'POST /api/organization/terms': ownCase(() =>
+    jsonRequest('POST', '/api/organization/terms', { version: '2026-12-25' }),
   ),
   'GET /api/organization/keys': ownCase(() => ({
     method: 'GET',
@@ -1126,102 +1140,6 @@ const BODY_CASES: Readonly<Record<string, BodyCase>> = {
     HTTP_STATUS.CONFLICT,
   ),
 };
-
-/** The record a route group's `:id` names, of an estate. */
-const GROUP_RECORD: Readonly<Record<string, keyof Omit<Estate, 'marker' | 'hookPath'>>> = {
-  clients: 'client',
-  properties: 'property',
-  rooms: 'room',
-  racks: 'rack',
-  items: 'item',
-  drops: 'drop',
-  pathways: 'pathway',
-  contacts: 'contact',
-  articles: 'article',
-  records: 'record',
-  service: 'serviceEntry',
-  connections: 'connection',
-  'port-groups': 'portGroup',
-  stacks: 'stack',
-  power: 'feed',
-  vlans: 'vlan',
-  'ip-reservations': 'ipReservation',
-  circuits: 'circuit',
-  wlans: 'wlan',
-  photos: 'photo',
-  attachments: 'plan',
-  floors: 'floor',
-  shapes: 'shape',
-  checklists: 'checklist',
-  'checklist-items': 'checklistItem',
-  'work-orders': 'workOrder',
-  'work-order-lines': 'workOrderLine',
-  signoffs: 'signoff',
-  snapshots: 'snapshot',
-  'dante-routes': 'danteRoute',
-  'service-requests': 'serviceRequest',
-  views: 'view',
-  reservations: 'rackReservation',
-  notes: 'note',
-  presets: 'preset',
-  'custom-types': 'customType',
-  'checklist-templates': 'template',
-  'stock-places': 'stockPlace',
-  webhooks: 'webhook',
-  users: 'member',
-  invitations: 'invitation',
-  'recycle-bin': 'binEntry',
-  changes: 'change',
-  annotations: 'item',
-  imports: 'importBatch',
-  backups: 'backup',
-};
-/** The other parameters a route path names, of an estate. */
-const PARAM_RECORD: Readonly<Record<string, keyof Omit<Estate, 'marker' | 'hookPath'>>> = {
-  tagId: 'tag',
-  relationshipId: 'relationship',
-  readingId: 'reading',
-  dropId: 'drop',
-  nodeId: 'item',
-};
-/** The kinds a typed parameter is filled with. */
-const PARAM_WORD: Readonly<Record<string, string>> = { type: 'item', nodeType: 'item' };
-const ALTERNATIVES = /^:(?<name>\w+)\{(?<options>[\w|-]+)\}$/u;
-const PARAMETER = /^:(?<name>\w+)$/u;
-
-/** Every concrete path of a route pattern, its ids taken from `estate`: one per alternative it allows. */
-function pathsOf(pattern: string, estate: Estate): string[] {
-  let paths = [''];
-  let group = '';
-  for (const segment of pattern.split('/').slice(1)) {
-    const choice = ALTERNATIVES.exec(segment)?.groups;
-    if (choice !== undefined) {
-      const options = (choice['options'] ?? '').split('|');
-      paths = paths.flatMap((path) => options.map((option) => `${path}/${option}`));
-      continue;
-    }
-    const name = PARAMETER.exec(segment)?.groups?.['name'];
-    if (name === undefined) {
-      group = segment;
-      paths = paths.map((path) => `${path}/${segment}`);
-      continue;
-    }
-    paths = paths.map((path) => {
-      const kind = path.split('/').at(-1) ?? group;
-      const word = PARAM_WORD[name];
-      if (word !== undefined) {
-        return `${path}/${word}`;
-      }
-      const record =
-        name === 'id' ? (GROUP_RECORD[kind] ?? GROUP_RECORD[group]) : PARAM_RECORD[name];
-      if (record === undefined) {
-        throw new Error(`No record fills :${name} in ${pattern}`);
-      }
-      return `${path}/${estate[record]}`;
-    });
-  }
-  return paths;
-}
 
 /** The reads a LIST route answers with, the queries it needs filled in. */
 function listPaths(pattern: string, other: Estate): string[] {

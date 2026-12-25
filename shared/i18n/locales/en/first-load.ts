@@ -64,13 +64,21 @@ export const FIRST_LOAD_EN = {
     'Could not reach the server to check your session. Reload to try again.',
   'signup_page.accounts_here_are_made_by':
     'Accounts here are made by invitation. Ask your organization’s owner or an admin to invite you.',
+  'signup_page.and': 'and',
   'signup_page.check_your_inbox_a_link': 'Check your inbox: a link to',
   'signup_page.confirms_the_address_and_creates':
     'confirms the address and creates your account. It works for',
+  'signup_page.explains_what_you_enter': 'explains how we use what you enter here.',
   'signup_page.organisation_name': 'Organization name',
   'signup_page.start_on': 'Start on',
   'signup_page.start_your_organisation': 'Start your organization.',
+  'signup_page.stop_the': '. The',
+  'signup_page.you_will_be_asked_to_agree':
+    'Before your organization opens you will be asked to agree to the',
   'status_message.checking_your_account': 'Checking your account…',
+  'terms.data_processing_agreement': 'Data processing agreement',
+  'terms.privacy_policy': 'Privacy policy',
+  'terms.terms_of_service': 'Terms of service',
   'user_form.email': 'Email',
   'vault.password': 'Password',
   'verify_page.confirm_that_this_address_is': 'Confirm that this address is yours.',

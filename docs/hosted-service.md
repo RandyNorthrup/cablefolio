@@ -1,7 +1,8 @@
 # The hosted service's settings
 
-What turns an installation into a paid service: plans, billing, and self
-sign-up, and how to email its customers. [cablefolio.com](https://cablefolio.com) runs with these. A
+What turns an installation into a paid service: plans, terms, billing, and self
+sign-up, and how to email its customers. [cablefolio.com](https://cablefolio.com)
+runs with these. A
 self-hosted installation leaves them out and has every feature
 ([Self-hosting](self-hosting.md)).
 
@@ -28,6 +29,34 @@ Both are set, or neither.
 The installation's own organization, the one the first owner belongs to, has
 no plan and no limits whatever these say.
 
+## Terms of service
+
+| Setting | What it holds                                                                                                                                                                                                                                                                                                                                       |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TERMS` | What the service is offered under: `{"version":"2026-12-25","termsUrl":"https://…","dpaUrl":"https://…","privacyUrl":"https://…"}`. `version` is the day the terms in force are dated; the addresses are the terms of service, the data processing agreement, and the privacy policy, each `https://`. Unset, nobody is asked to agree to anything. |
+
+With it set, each organization that has a plan agrees once, through an owner or
+an admin who sees every client:
+
+- Until then a page takes the place of the app, and the Worker refuses every
+  change with `403 terms_required`. Reading, the client portal, a person's own
+  account, and exporting and deleting the organization stay open, so that whoever
+  does not agree can leave. The installation's own organization is never asked.
+- When you publish new terms, set `version` to their date. Every owner and admin
+  then sees a line above each page with the way to accept them. Nothing is
+  refused meanwhile.
+- The sign-up page says that the terms are asked for next, and the sign-in page
+  links them.
+- Checkout asks again, with a box to tick, and says that the plan renews until it
+  is canceled. Stripe refuses that box until your account has a **Terms of
+  service** address: set it in the Stripe Dashboard, in the public details of
+  your business, before you set `TERMS` here.
+
+Which version an organization accepted, and when, is on the organization. Who
+accepted it, and from which address, is in its audit log as `terms_accepted`,
+with every earlier version. The audit log is kept as long as the organization
+is; deleting an organization deletes both.
+
 ## Self sign-up
 
 | Setting       | What it does                                                                                                                                                                                     |
@@ -49,7 +78,8 @@ stop the Worker from starting.
 Set the Customer Portal up in Stripe to change the card, show invoices, and
 cancel at the end of the period, and turn **switching plans** off there: the
 portal cannot move a subscription that has field seats too, so **Billing** in the
-app changes the plan itself, after showing what it costs.
+app changes the plan itself, after showing what it costs. Canceling must stay on:
+**Cancel subscription** in the app opens the portal at that page.
 
 The Worker calls Stripe at a pinned API version. The tests never call Stripe:
 they answer it with a stand-in (`test/billing/fake-stripe.ts`).

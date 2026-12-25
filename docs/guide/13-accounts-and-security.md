@@ -14,9 +14,24 @@ Where this server lets anyone sign up, the sign-in page has **Create an account*
 
 1. <!--plans-->Under **Start on**, choose the **{{TRIAL_DAYS}}-day Pro trial** or the **Free plan** (see [Plans and support](/help/plans-and-support)). <!--/plans-->Type your **Email**, your **Organization name**, **Your name**, and a **Password**, and press **Create account**.
 2. Open the link mailed to you within {{VERIFY_TOKEN_TTL_MINUTES}} minutes and press **Confirm my address**. Nothing is made until you do.
-3. Sign in. You are the owner of your new organization<!--plans-->, on the plan you chose<!--/plans-->, with the commissioning, handover, and annual service checklists ready to use.
+3. Sign in. You are the owner of your new organization<!--plans-->, on the plan you chose<!--/plans-->, with the commissioning, handover, and annual service checklists ready to use.<!--plans--> Where the service has terms, you are asked to accept them first (see [Accept the terms of service](/help/accounts-and-security#accept-the-terms-of-service)).<!--/plans-->
 
 **Continue with Google** or **Continue with Microsoft** on the same page signs you up with that account instead<!--plans-->, on the plan chosen under **Start on**<!--/plans-->. If the address already has an account, the mail says so instead of sending a link.
+
+<!--plans-->
+
+## Accept the terms of service
+
+Where the service has terms, an owner or an admin who sees every client accepts them once for the whole organization. Until then the app shows a page that asks for it in place of everything else.
+
+1. Read the **Terms of service**, the **Data processing agreement**, and the **Privacy policy**. Each opens in a new tab.
+2. Tick the box that says you agree for your organization, and press **Continue**.
+
+Anyone else sees that an owner or admin has to accept first. The client portal goes on as before. If you do not agree, follow the link to the **Organization page**: you can still export everything there, and the owner can have the organization deleted. If you belong to other organizations, **Go to** takes you to one of them.
+
+When the terms change, owners and admins see a line above every page with the date and **Read and accept them**. Everything keeps working meanwhile. The audit log says who accepted which version.
+
+<!--/plans-->
 
 ## Accept an invitation
 
@@ -155,9 +170,10 @@ An owner or admin who sees every client opens **Settings**, then **Organization*
 
 Where this server takes payment, an owner or admin opens **Settings**, then **Billing**. **Plan** shows the organization's plan and how it is billed, its **Status**, its **Seats** and **Field seats** (used, of those paid for), its **Support**, and the dates that matter: when the trial ends, when the subscription renews or ends, while a payment is overdue when the organization becomes read-only, and once it is canceled how long its data is kept. Once you subscribe, the trial shown is the subscription's own (until its first payment), and once you have paid there is no trial left to show; a subscription that has ended shows no billing period.
 
-- To subscribe, press the plan and how often to pay under **Subscribe**. Each plan shows its price per seat for each way to pay, read from Stripe; if Stripe cannot be reached the prices are left out and the buttons still work. Stripe's page shows the total, any tax, and what is due today, and takes the card. During a trial, the rest of the trial carries over to its last minute and no card is needed until it ends (with less than two days left, Stripe's trial runs about two days, the shortest Stripe allows). Stripe brings you back to a page that says what happened, with **Back to Billing**.
+- To subscribe, press the plan and how often to pay under **Subscribe**. The note above the plans says how it renews and how to cancel. Each plan shows its price per seat for each way to pay, read from Stripe; if Stripe cannot be reached the prices are left out and the buttons still work. Stripe's page shows the total, any tax, and what is due today, asks you to agree to the terms and the renewal where the service has terms, and takes the card. During a trial, the rest of the trial carries over to its last minute and no card is needed until it ends (with less than two days left, Stripe's trial runs about two days, the shortest Stripe allows). Stripe brings you back to a page that says what happened, with **Back to Billing**.
 - To move to another plan, or pay monthly instead of yearly (or the other way round), press it under **Change plan**. What is due today, what each renewal will be, and the seats you keep are shown first; nothing changes until you confirm, and if your seats or the price have changed by then, you are shown the new figures instead of being charged. A plan with fewer seats than you use is refused until you remove some. A larger plan costs the difference for the rest of the period. A smaller one leaves a credit that pays your next bills. Another way to pay starts a new period today.
-- To change the card, read and download invoices, or cancel, press **Manage billing**: Stripe's billing portal opens, and returns you to **Billing**. A canceled subscription runs to the end of the period you paid for, and **Billing** shows when it ends. Reactivate it there before then to keep it.
+- To change the card, or read and download invoices, press **Manage billing**: Stripe's billing portal opens, and returns you to **Billing**.
+- To cancel, press **Cancel subscription**: Stripe opens at the page that cancels, and returns you to **Billing**. A canceled subscription runs to the end of the period you paid for, and **Billing** shows when it ends. Reactivate it in **Manage billing** before then to keep it.
 - Before you subscribe, **Extend the trial** under **Plan** extends the trial once (see [Plans and support](/help/plans-and-support#start-free-or-on-a-trial)).
 - **Compare the plans** shows every plan side by side, your own marked **Your plan**, and **What we promise** states the price lock, the money-back guarantee, and the free help moving in.
 
@@ -171,7 +187,7 @@ An installation's own organization has every feature and nothing to pay, so **Bi
 
 ## API tokens
 
-A personal API token lets a script or another system read (or read and write) the map as you, without your password. Open **Settings**, then **API tokens**, press **Create token**, give it a **Name**, an **Access** level, and an expiry in **Expires in**, and copy the token straight away — it is shown once. A **Read only** token sees what you see, and one that may also write can change what you can change. The page lists, under **What a token can never do**, what stays out of reach of both: device logins, access codes, vault entries, and encryption keys; adding, changing, or removing accounts and invitations; your own profile, sign-in, and digest settings; tokens themselves; share links, guest links, one-time links, and credential requests; the organization's sign-in, billing, support access, full archive, and deletion; and backups and the **Imports** page. What a script can ask for is described in the [API reference](/api-reference), also under **Settings**.
+A personal API token lets a script or another system read (or read and write) the map as you, without your password. Open **Settings**, then **API tokens**, press **Create token**, give it a **Name**, an **Access** level, and an expiry in **Expires in**, and copy the token straight away — it is shown once. A **Read only** token sees what you see, and one that may also write can change what you can change. The page lists, under **What a token can never do**, what stays out of reach of both: device logins, access codes, vault entries, and encryption keys; adding, changing, or removing accounts and invitations; your own profile, sign-in, and digest settings; tokens themselves; share links, guest links, one-time links, and credential requests; the organization's sign-in, terms, billing, support access, full archive, and deletion; and backups and the **Imports** page. What a script can ask for is described in the [API reference](/api-reference), also under **Settings**.
 
 ## Connect an AI client
 

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useLocation } from 'wouter';
 import { useChangePassword } from '../api/users.ts';
 import { errorsFromApi } from '../components/form/validation.ts';
 import { PasswordForm } from '../components/forms/PasswordForm.tsx';
@@ -9,7 +8,8 @@ import { useDocumentTitle } from '../hooks/use-document-title.ts';
 import { t } from '../i18n/index.ts';
 import { AuthBrand } from '../pages/AuthBrand.tsx';
 import styles from '../pages/LoginPage.module.css';
-import { useLogout, useSession } from './session.ts';
+import { useSession } from './session.ts';
+import { SignOutLink } from './SignOutLink.tsx';
 import type { ReactNode } from 'react';
 
 // An account whose password someone else set (a new account, or one an
@@ -24,8 +24,6 @@ interface PasswordChangeGateProps {
 
 function SetOwnPassword({ username }: { readonly username: string }) {
   const change = useChangePassword();
-  const logout = useLogout();
-  const [, navigate] = useLocation();
   useDocumentTitle('Set your password');
 
   return (
@@ -47,22 +45,7 @@ function SetOwnPassword({ username }: { readonly username: string }) {
             change.mutate({ currentPassword: current, newPassword: next });
           }}
         />
-        <p className={styles['foot']}>
-          <button
-            className={styles['link-button']}
-            type="button"
-            disabled={logout.isPending}
-            onClick={() => {
-              logout.mutate(undefined, {
-                onSuccess: () => {
-                  navigate('/login', { replace: true });
-                },
-              });
-            }}
-          >
-            {t('password_change_gate.sign_out')}
-          </button>
-        </p>
+        <SignOutLink />
       </div>
     </main>
   );

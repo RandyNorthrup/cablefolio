@@ -24,6 +24,7 @@ import {
   supportGrantInputSchema,
   switchOrganizationSchema,
 } from '../../shared/schemas/organization.ts';
+import { termsAcceptanceSchema } from '../../shared/schemas/terms.ts';
 import { exportCounts, objectKeysOf } from '../backup/contents.ts';
 import { archiveEntries, type ArchiveTally } from '../backup/run.ts';
 import { loadExport } from '../db/export.ts';
@@ -38,6 +39,7 @@ import {
 } from '../db/organization-deletion.ts';
 import { getOrganizationKey, getOrganizationKeyShreddedAt } from '../db/organization-keys.ts';
 import {
+  acceptTerms,
   getOrganization,
   setOrganizationPreferences,
   setTrustProviderMfa,
@@ -48,7 +50,7 @@ import { deleteMemberSessions, setSessionOrganization } from '../db/sessions.ts'
 import { createSupportGrant, listSupportGrants, revokeSupportGrant } from '../db/support-grants.ts';
 import { nowIso, nowSeconds } from '../db/time.ts';
 import { conflict, forbidden, invalid, notFound, tooLarge } from '../http/errors.ts';
-import { assertFeature, organizationView, settlePlan } from '../http/plan.ts';
+import { assertFeature, organizationView, settlePlan, termsOf } from '../http/plan.ts';
 import { perAccountQuota } from '../http/quota.ts';
 import { parseJsonBody } from '../http/validate.ts';
 import { zipStoredStream } from '../office/zip.ts';
@@ -62,6 +64,7 @@ import type { Context } from 'hono';
 // The session's organization, and the person's place in each of theirs:
 //   GET  /api/organization                  its plan, seats, subscription, limits, and sign-in setting
 //   PUT  /api/organization/sign-in          an owner or admin trusts the providers' second factor, or not
+//   POST /api/organization/terms            an owner or admin agrees to the service's terms for it
 //   GET  /api/users/me/organizations        every organization the person belongs to, for the switcher
 //   POST /api/users/me/organizations/switch the session moves into another of them
 //   DELETE /api/users/me/organizations/:id  leave one (the owner hands ownership on first)
@@ -157,6 +160,40 @@ organizationRoutes.put('/preferences', async (c) => {
   }
   return c.json({
     organization: await organizationView(c.env.DB, after, c.get('config'), nowSeconds()),
+  });
+});
+
+// Agreeing to the terms, for the organization. The audit row is written before
+// the organization's own columns: it is the record of who agreed and from
+// where, so there is never an agreement without one. Agreeing again to the
+// version already agreed to changes nothing and keeps its first moment.
+organizationRoutes.post('/terms', async (c) => {
+  const actor = c.get('user');
+  if (!canManageUsers(actor.role) || actor.clientScope !== null) {
+    throw forbidden(
+      'Only the owner, or an admin not limited to one client, agrees to the terms for the organization',
+    );
+  }
+  const { version } = await parseJsonBody(c, termsAcceptanceSchema);
+  const before = await current(c);
+  const config = c.get('config');
+  const terms = termsOf(before, config.terms);
+  if (terms === null) {
+    throw invalid('There are no terms to agree to for this organization');
+  }
+  if (version !== terms.version) {
+    throw conflict(
+      'The terms have changed since this page was opened. Reload it to read the version now in force.',
+    );
+  }
+  if (terms.state !== 'accepted') {
+    await audit(c, 'terms_accepted', {
+      detail: `terms of service and data processing agreement, version ${version}`,
+    });
+    await acceptTerms(c.env.DB, before.id, version, nowIso());
+  }
+  return c.json({
+    organization: await organizationView(c.env.DB, await current(c), config, nowSeconds()),
   });
 });
 

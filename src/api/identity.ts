@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { API_ERROR } from '../../shared/constants.ts';
 import { identityListSchema, type OidcProvider } from '../../shared/schemas/identity.ts';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../../shared/schemas/invitation.ts';
 import {
   type BillingCheckout,
+  type BillingPortalInput,
   billingSessionSchema,
   membershipListSchema,
   type OrganizationDeletionRequest,
@@ -46,6 +47,7 @@ import { t } from '../i18n/index.ts';
 import { stopOfflineCopy } from '../offline/stop.ts';
 import { useInvalidatingMutation } from './hooks.ts';
 import { ApiError, apiRequest, NO_CONTENT } from './http.ts';
+import type { TermsAcceptance } from '../../shared/schemas/terms.ts';
 
 // The signed-in person's identity and their organizations: the Google and
 // Microsoft sign-ins linked to the account, confirming its address, the
@@ -110,6 +112,25 @@ export function useOrganization(enabled = true) {
     queryFn: async ({ signal }) =>
       await apiRequest('/api/organization', organizationEnvelopeSchema, { signal }),
   });
+}
+
+/**
+ * Agree to the service's terms for the organization. The answer is the
+ * organization as it now stands, kept at once: the page that held the app back
+ * goes away with it rather than after everything has been read again.
+ */
+export function useAcceptTerms() {
+  const queryClient = useQueryClient();
+  return useInvalidatingMutation(
+    async (input: TermsAcceptance) => {
+      const reply = await apiRequest('/api/organization/terms', organizationEnvelopeSchema, {
+        method: 'POST',
+        body: input,
+      });
+      queryClient.setQueryData(identityKeys.organization, reply);
+    },
+    { done: 'Terms accepted' },
+  );
 }
 
 /**
@@ -193,12 +214,16 @@ export function useChangePlan() {
   );
 }
 
-/** Manage the subscription — card, invoices, canceling — on Stripe's Billing Portal. */
+/**
+ * Manage the subscription — card, invoices, canceling — on Stripe's Billing
+ * Portal, or with `cancel` go straight to its page that cancels.
+ */
 export function useOpenBillingPortal() {
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (input: BillingPortalInput) => {
       const { url } = await apiRequest('/api/organization/billing/portal', billingSessionSchema, {
         method: 'POST',
+        body: input,
       });
       leaveFor(url);
     },

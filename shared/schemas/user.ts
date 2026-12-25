@@ -20,6 +20,7 @@ import {
   localeSchema,
   timestampSchema,
 } from './common.ts';
+import { termsLinksSchema } from './terms.ts';
 
 // Accounts. The owner is the one account that cannot be deleted; admins manage
 // admins and users; users create and edit but never delete a client or a
@@ -271,6 +272,11 @@ export const sessionStatusSchema = z.object({
   billing: z._default(z.boolean(), false),
   /** Whether other organizations share the installation, told only to those who run it. */
   tenants: z._default(z.boolean(), false),
+  /**
+   * Where the service's terms, data processing agreement, and privacy policy
+   * are read, for the sign-in and sign-up pages; null where none are set.
+   */
+  terms: z._default(z.nullable(termsLinksSchema), null),
 });
 export type SessionStatus = z.infer<typeof sessionStatusSchema>;
 

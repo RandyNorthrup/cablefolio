@@ -29,6 +29,11 @@ import {
   type TierConfig,
   type TierLimits,
 } from '../../shared/schemas/organization.ts';
+import {
+  type OrganizationTerms,
+  type TermsConfig,
+  termsStateOf,
+} from '../../shared/schemas/terms.ts';
 import { keptUntil, offersOf, standingOf, subscriptionGoverns } from '../billing/state.ts';
 import { recordAuditEvent } from '../db/audit.ts';
 import { countOpenInvitations } from '../db/invitations.ts';
@@ -74,6 +79,10 @@ import type { Context, MiddlewareHandler } from 'hono';
 // subscription pays for a number of each: inviting beyond it offers one more
 // at its prorated price (worker/routes/billing.ts) — any number of staff
 // seats, and field seats up to the tier's field-seat cap.
+//
+// Where the installation has terms of service (TERMS), an organization with a
+// plan changes nothing until an owner or admin has agreed to them once: that is
+// asked before anything about the plan. A later version is only told of.
 //
 // A trial that ends without a subscription falls to the Free plan
 // (`settlePlan`) when the organization fits the Free plan's seats; until it
@@ -184,21 +193,46 @@ const STORAGE_ROUTES: readonly RegExp[] = [
 /** A person's own account, which a portal sign-in and a read-only organization always reach. */
 const OWN_ACCOUNT = /^\/api\/users\/me(?:\/|$)/u;
 
+/** A write a guard lets through whatever it refuses. */
+interface OpenRoute {
+  readonly method: Method;
+  readonly path: RegExp;
+}
+
+function opens(routes: readonly OpenRoute[], method: string, path: string): boolean {
+  return routes.some((route) => route.method === method && route.path.test(path));
+}
+
+const ACCEPT_TERMS: OpenRoute = { method: 'POST', path: /^\/api\/organization\/terms$/u };
+/** Asking for the organization to be deleted, and thinking better of it. */
+const DELETION_ROUTES: readonly OpenRoute[] = [
+  { method: 'POST', path: /^\/api\/organization\/deletion$/u },
+  { method: 'DELETE', path: /^\/api\/organization\/deletion$/u },
+];
+
+/**
+ * The writes of an organization that has not agreed to the terms, beside its
+ * people's own accounts: agreeing, and leaving, since whoever does not agree
+ * must still be able to have the organization deleted.
+ */
+const OPEN_BEFORE_TERMS: readonly OpenRoute[] = [ACCEPT_TERMS, ...DELETION_ROUTES];
+
 /**
  * The writes a read-only organization still makes: its people's own accounts,
- * paying (Checkout and the Billing Portal) or extending the trial once, and
- * closing access — revoking a link or a token, ending a request or a session,
- * removing a member or an invitation (the way an ended trial comes down to the
- * Free plan's seats), deleting a webhook — which never changes the map.
+ * agreeing to the terms (which paying asks for first), paying (Checkout and
+ * the Billing Portal) or extending the trial once, and closing access —
+ * revoking a link or a token, ending a request or a session, removing a member
+ * or an invitation (the way an ended trial comes down to the Free plan's
+ * seats), deleting a webhook — which never changes the map.
  */
-const OPEN_WHEN_READ_ONLY: readonly { readonly method: Method; readonly path: RegExp }[] = [
+const OPEN_WHEN_READ_ONLY: readonly OpenRoute[] = [
+  ACCEPT_TERMS,
   {
     method: 'POST',
     path: /^\/api\/organization\/billing\/(?:checkout|portal|trial-extension)$/u,
   },
   { method: 'POST', path: /^\/api\/organization\/keys\/rotate$/u },
-  { method: 'POST', path: /^\/api\/organization\/deletion$/u },
-  { method: 'DELETE', path: /^\/api\/organization\/deletion$/u },
+  ...DELETION_ROUTES,
   { method: 'POST', path: /^\/api\/organization\/support-grants$/u },
   { method: 'DELETE', path: /^\/api\/organization\/support-grants\/[^/]+$/u },
   { method: 'DELETE', path: /^\/api\/shares\/[^/]+$/u },
@@ -735,6 +769,37 @@ async function assertStorageAvailable(
   }
 }
 
+/**
+ * The terms the organization is asked to agree to and where it stands with
+ * them, or null where there are none for it: none are set here, or it is the
+ * installation's own, whose operator would be agreeing with itself.
+ */
+export function termsOf(
+  organization: OrganizationRecord,
+  terms: TermsConfig | null,
+): OrganizationTerms | null {
+  if (terms === null || organization.tier === null) {
+    return null;
+  }
+  return {
+    ...terms,
+    state: termsStateOf(organization.termsVersion, terms.version),
+    acceptedVersion: organization.termsVersion,
+    acceptedAt: organization.termsAcceptedAt,
+  };
+}
+
+/** 403 `terms_required` while nobody has agreed to the terms for the organization. */
+function assertTermsAccepted(organization: OrganizationRecord, terms: TermsConfig | null): void {
+  if (termsOf(organization, terms)?.state === 'needed') {
+    throw new AppError(
+      HTTP_STATUS.FORBIDDEN,
+      API_ERROR.TERMS_REQUIRED,
+      'Nothing can be changed here until an owner or admin agrees to the terms of service for this organization. Everything can still be read.',
+    );
+  }
+}
+
 /** The session's organization, which requireSession has already placed the request in. */
 async function organizationOfRequest(c: Context<AppEnv>): Promise<OrganizationRecord> {
   const organization = await getOrganization(c.env.DB, c.get('organizationId'));
@@ -748,7 +813,8 @@ async function organizationOfRequest(c: Context<AppEnv>): Promise<OrganizationRe
  * The plan guard, after the session and the portal's boundary and before the
  * idempotency store (so a refusal is never kept as a key's reply). A read that
  * opens no feature, with the session cookie of a staff account, passes without
- * reading the organization; everything else is held to the plan.
+ * reading the organization; everything else is held to the plan, and a write
+ * first to the terms.
  */
 export const enforcePlan: MiddlewareHandler<AppEnv> = async (c, next) => {
   const method = c.req.method;
@@ -768,6 +834,9 @@ export const enforcePlan: MiddlewareHandler<AppEnv> = async (c, next) => {
     await next();
     return;
   }
+  if (writes && !portal && !OWN_ACCOUNT.test(path) && !opens(OPEN_BEFORE_TERMS, method, path)) {
+    assertTermsAccepted(organization, config.terms);
+  }
   const tiers = config.tiers;
   if (token) {
     assertFeature(organization, tiers, 'api_tokens');
@@ -778,10 +847,7 @@ export const enforcePlan: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (feature !== null) {
     assertFeature(organization, tiers, feature);
   }
-  const open =
-    portal ||
-    OWN_ACCOUNT.test(path) ||
-    OPEN_WHEN_READ_ONLY.some((route) => route.method === method && route.path.test(path));
+  const open = portal || OWN_ACCOUNT.test(path) || opens(OPEN_WHEN_READ_ONLY, method, path);
   if (writes && !open) {
     assertWritable(organization, tiers, now);
   }
@@ -863,10 +929,12 @@ function held(used: number, cap: number | null | undefined): { used: number; cap
 export async function organizationView(
   db: D1Database,
   organization: OrganizationRecord,
-  config: Pick<AppConfig, 'tiers' | 'policy'> & { readonly billing: BillingConfig | null },
+  config: Pick<AppConfig, 'tiers' | 'policy' | 'terms'> & {
+    readonly billing: BillingConfig | null;
+  },
   nowSeconds: number,
 ): Promise<Organization> {
-  const { tiers, policy, billing } = config;
+  const { tiers, policy, terms, billing } = config;
   const tiered = organization.tier !== null;
   const limits = limitsOf(organization, tiers);
   // The billing block speaks of the subscription that governs now: one that
@@ -925,6 +993,7 @@ export async function organizationView(
       founding: founding(organization, policy),
       trialExtendsTo: trialExtendsTo(organization, policy, nowSeconds),
     },
+    terms: termsOf(organization, terms),
     trustProviderMfa: organization.trustProviderMfa,
     locale: organization.locale,
     currency: organization.currency,

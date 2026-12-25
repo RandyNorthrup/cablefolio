@@ -25,6 +25,8 @@ import {
   BILLING_INTERVAL_LABELS,
   type BillingCheckout,
   billingCheckoutSchema,
+  type BillingInterval,
+  billingPortalSchema,
   type FieldPrice,
   type PaidPlanTier,
   type PlanCatalog,
@@ -50,8 +52,10 @@ import {
   subscriptionItems,
   type SubscriptionState,
   stateFromSubscription,
+  subscriptionGoverns,
 } from '../billing/state.ts';
 import {
+  type CheckoutParams,
   type FormParams,
   type StripeClient,
   stripeClient,
@@ -84,10 +88,12 @@ import {
   seatsUsed,
   trialExtendsTo,
 } from '../http/plan.ts';
-import { parseJsonBody, readRequestBytes } from '../http/validate.ts';
+import { parseJsonBody, parseOptionalJsonBody, readRequestBytes } from '../http/validate.ts';
+import { tWorker } from '../i18n.ts';
 import { logEvent } from '../log.ts';
 import { audit, auditAs } from './audit.ts';
 import type { AddSeat } from '../../shared/schemas/common.ts';
+import type { TermsConfig } from '../../shared/schemas/terms.ts';
 import type { AppEnv } from '../app-env.ts';
 import type { AppConfig, BillingConfig } from '../env.ts';
 import type { Context } from 'hono';
@@ -95,7 +101,7 @@ import type { Context } from 'hono';
 // Billing through Stripe:
 //   POST /api/billing/stripe                         Stripe's webhook: public, before CSRF and the session
 //   POST /api/organization/billing/checkout          an owner or admin is sent to Checkout to subscribe
-//   POST /api/organization/billing/portal            … or to the Billing Portal to manage the subscription
+//   POST /api/organization/billing/portal            … or to the Billing Portal to manage the subscription, or straight to canceling it
 //   POST /api/organization/billing/plan/preview      what moving to another plan, or way to pay, costs now and at renewal
 //   POST /api/organization/billing/plan              … and the move itself, at the price that was shown
 //   GET  /api/organization/billing/prices            what a seat of each plan (and a field seat) costs, from Stripe
@@ -500,6 +506,30 @@ function assertStaffSeatsFit(tiers: TierConfig, tier: PaidPlanTier, seats: numbe
   }
 }
 
+/**
+ * What Checkout asks for beside the payment where the installation has terms:
+ * a box to tick that agrees to them and to the renewal, in the words that say
+ * how often it renews and where it is canceled. Stripe then keeps the consent
+ * with the session. Without terms the request says nothing of either.
+ */
+function checkoutConsent(
+  terms: TermsConfig | null,
+  interval: BillingInterval,
+): Pick<CheckoutParams, 'consent_collection' | 'custom_text'> {
+  if (terms === null) {
+    return {};
+  }
+  const message = tWorker('billing.checkout_consent', {
+    termsUrl: terms.termsUrl,
+    dpaUrl: terms.dpaUrl,
+    interval,
+  });
+  return {
+    consent_collection: { terms_of_service: 'required' },
+    custom_text: { terms_of_service_acceptance: { message } },
+  };
+}
+
 billingRoutes.post('/checkout', async (c) => {
   manager(c);
   const billing = billingOf(c.get('config'));
@@ -560,6 +590,7 @@ billingRoutes.post('/checkout', async (c) => {
                 : { customer_update: { address: 'auto', name: 'auto' } }),
             }
           : {}),
+        ...checkoutConsent(c.get('config').terms, interval),
         success_url: `${origin}/billing/success`,
         cancel_url: `${origin}/billing/cancel`,
       }),
@@ -570,22 +601,52 @@ billingRoutes.post('/checkout', async (c) => {
   return c.json({ url: session.url });
 });
 
+/**
+ * The subscription Stripe's cancellation page is opened at, or 409 when there
+ * is none to cancel: none that runs, or one already set to end.
+ */
+function cancelableSubscription(organization: OrganizationRecord): string {
+  if (organization.stripeSubscriptionId === null || !subscriptionGoverns(organization.status)) {
+    throw conflict('This organization has no subscription to cancel');
+  }
+  if (organization.cancelAtPeriodEnd) {
+    throw conflict('The subscription is already set to end; it will not renew');
+  }
+  return organization.stripeSubscriptionId;
+}
+
 billingRoutes.post('/portal', async (c) => {
   manager(c);
   const billing = billingOf(c.get('config'));
+  const { cancel = false } = await parseOptionalJsonBody(c, billingPortalSchema);
   const organization = await current(c);
+  const canceling = cancel ? cancelableSubscription(organization) : null;
   if (organization.stripeCustomerId === null) {
     throw invalid('This organization has not subscribed yet; subscribe first');
   }
   const customer = organization.stripeCustomerId;
+  const returnUrl = `${new URL(c.req.url).origin}/billing`;
   const session = await atStripe(
     async () =>
       await stripeOf(billing).createPortalSession({
         customer,
-        return_url: `${new URL(c.req.url).origin}/billing`,
+        return_url: returnUrl,
+        ...(canceling === null
+          ? {}
+          : {
+              flow_data: {
+                type: 'subscription_cancel',
+                subscription_cancel: { subscription: canceling },
+                after_completion: { type: 'redirect', redirect: { return_url: returnUrl } },
+              },
+            }),
       }),
   );
-  await audit(c, 'billing_portal_opened');
+  await audit(
+    c,
+    'billing_portal_opened',
+    canceling === null ? {} : { detail: 'to cancel the subscription' },
+  );
   return c.json({ url: session.url });
 });
 

@@ -325,7 +325,8 @@ export function NumberField({
 }
 
 interface CheckboxFieldProps {
-  readonly label: string;
+  /** What it says, as text or with links in it (the terms somebody agrees to). */
+  readonly label: ReactNode;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
   /** What checking it means, under it and read with it. */

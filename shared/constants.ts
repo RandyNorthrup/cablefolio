@@ -98,6 +98,8 @@ export const API_ERROR = {
   SEAT_PURCHASE_REQUIRED: 'seat_purchase_required',
   /** A write in an organization whose subscription lapsed: it is read-only until paid. */
   READ_ONLY: 'read_only',
+  /** A write in an organization that has not agreed to the terms yet (TERMS is set). */
+  TERMS_REQUIRED: 'terms_required',
   /** Billing is not set up on this server, or Stripe could not be reached. */
   BILLING_UNAVAILABLE: 'billing_unavailable',
   /** An upload past the photo and file storage the plan gives the organization's seats. */
