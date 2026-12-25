@@ -8,6 +8,12 @@ until then.
 
 ## [Unreleased]
 
+### Fixed
+
+- The website's footer, terms, privacy policy, and data processing agreement
+  name Randy Northrup, who made Cablefolio and runs its hosted service. A change
+  of that name now also moves the date those pages say they were updated.
+
 ## [4.0.1] - 2026-12-25
 
 A maintenance release. Updating from 4.0.0 needs no migration and no change of

@@ -25,6 +25,9 @@ import type { PageDraft } from '../model.ts';
 const BRAND = ' | Cablefolio';
 export const CHANGELOG_FILE = 'CHANGELOG.md';
 const LEGAL_DIR = 'site/content/legal';
+/** Where a legal page's {{SITE_OWNER}} comes from: a new name there is a change to the page. */
+const SITE_CONFIG_FILE = 'site/config.ts';
+const OWNER_PLACEHOLDER = '{{SITE_OWNER}}';
 const APP_PRIVACY = 'docs/privacy.md';
 const APP_ACCESSIBILITY = 'docs/accessibility.md';
 
@@ -278,10 +281,16 @@ function DraftNote() {
 
 function legalPage(context: BuildContext, spec: LegalSpec): PageDraft {
   const file = `${LEGAL_DIR}/${spec.slug}.md`;
-  const own = readDocument(file, context.read(file));
+  const source = context.read(file);
+  const own = readDocument(file, source);
   const app: SiteDocument | null =
     spec.app === undefined ? null : readDocument(spec.app.file, context.read(spec.app.file));
-  const updated = context.lastmod([file, ...(spec.app === undefined ? [] : [spec.app.file])]);
+  const sources = [
+    file,
+    ...(source.includes(OWNER_PLACEHOLDER) ? [SITE_CONFIG_FILE] : []),
+    ...(spec.app === undefined ? [] : [spec.app.file]),
+  ];
+  const updated = context.lastmod(sources);
   return {
     path: `/${spec.slug}/`,
     title: `${spec.draft ? `${own.title} (draft)` : own.title}${BRAND}`,
@@ -290,7 +299,7 @@ function legalPage(context: BuildContext, spec: LegalSpec): PageDraft {
     group: 'Legal',
     kicker: spec.draft ? 'Legal · Draft' : 'Legal',
     crumbs: [],
-    sources: [file, ...(spec.app === undefined ? [] : [spec.app.file])],
+    sources,
     indexable: true,
     jsonLd: [],
     body: (resolve) => (

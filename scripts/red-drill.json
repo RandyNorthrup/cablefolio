@@ -14712,5 +14712,19 @@
       "test": "scriptJson keeps text from closing the script block it is written into, and reads back the same",
       "diagnostic": "not to contain '<'"
     }
+  },
+  {
+    "gap": "W22-site",
+    "label": "site legal pages: a new owner's name leaves their date as it was",
+    "file": "site/src/pages/company.tsx",
+    "find": "    ...(source.includes(OWNER_PLACEHOLDER) ? [SITE_CONFIG_FILE] : []),\n",
+    "replace": "",
+    "project": "node",
+    "tests": ["site/src/site.test.tsx"],
+    "expectedFailure": {
+      "file": "site/src/site.test.tsx",
+      "test": "the built site dates a legal page by the change of the name in it as well as of its own text",
+      "diagnostic": "AssertionError: expected [ '2026-11-13', '2026-11-13', …(2) ] to deeply equal [ '2026-11-20', '2026-11-20', …(2) ]"
+    }
   }
 ]
