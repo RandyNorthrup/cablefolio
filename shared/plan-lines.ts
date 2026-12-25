@@ -94,7 +94,7 @@ function itemMarkerPoints(shapes: readonly PlanShape[]): ReadonlyMap<string, Pla
 
 /** The item a drop end lands on, or null when the end is a room, a rack, or absent. */
 function endItemId(node: DropOrigin | null): string | null {
-  return node !== null && node.type === 'item' ? node.id : null;
+  return node?.type === 'item' ? node.id : null;
 }
 
 /** Whether two points are the same spot, so a zero-length line is never drawn. */

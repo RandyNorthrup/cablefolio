@@ -26,3 +26,8 @@ Element.prototype.scrollIntoView = vi.fn();
 afterEach(() => {
   cleanup();
 });
+
+// jsdom answers media queries for a window 1024 pixels wide, which would draw
+// the tablet layout in every test. Without matchMedia each query reads false,
+// the phone layout; stubWideViewport (test-utils/viewport.ts) asks for the other.
+Reflect.deleteProperty(globalThis, 'matchMedia');

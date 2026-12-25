@@ -8,6 +8,10 @@ until then.
 
 ## [Unreleased]
 
+### Changed
+
+- Updated the development tools and TanStack Query to newer releases.
+
 ### Fixed
 
 - The website's structured data now escapes `<`, as its code already claimed to.

@@ -16,8 +16,9 @@ To suggest something, open an
 - **Open the paid service** at [cablefolio.com](https://cablefolio.com).
 - **More imports.** Autotask and ConnectWise, which need partner accounts
   first.
-- **More languages.** Every word on screen comes from one catalog, and English
-  is the only language in it.
+- **More languages.** Most of the text on screen comes from one catalog, and
+  English is the only language in it. The text still written into the code has
+  to move there first.
 - **A second maintainer**, so that changes get a second reader
   ([Governance](GOVERNANCE.md)).
 

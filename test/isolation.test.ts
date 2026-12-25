@@ -1209,6 +1209,15 @@ async function send(side: Side, request: Request): Promise<{ status: number; tex
   return { status: response.status, text: await response.text() };
 }
 
+/**
+ * A reply without the time and status of each webhook's last delivery. An
+ * organization's own earlier writes are still being delivered to its webhook
+ * while the other organization writes, so those two move by themselves.
+ */
+function settled(text: string): string {
+  return text.replaceAll(/"lastDeliveryAt":[^,]+,"lastStatus":[^,]+,/gu, '');
+}
+
 /** What of `other` a reply names: its ids, and its marker in any case. */
 function leaked(text: string, other: Estate): string[] {
   const lower = text.toLowerCase();
@@ -1331,9 +1340,10 @@ describe('the isolation suite', () => {
         const request = entry.write(me, fresh);
         const { status } = await send(me, request);
         const after = await send(other, { method: 'GET', path: entry.seenAt });
-        if (status >= HTTP_STATUS.BAD_REQUEST || after.text !== before.text) {
+        const differs = settled(after.text) !== settled(before.text);
+        if (status >= HTTP_STATUS.BAD_REQUEST || differs) {
           changed.push(
-            `${key} as ${me.estate.marker}: ${String(status)}, ${entry.seenAt} changed: ${String(after.text !== before.text)}`,
+            `${key} as ${me.estate.marker}: ${String(status)}, ${entry.seenAt} changed: ${String(differs)}`,
           );
         }
       }

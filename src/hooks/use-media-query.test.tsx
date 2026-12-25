@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe('useMediaQuery', () => {
   it('reads false when the environment has no matchMedia', () => {
-    // jsdom does not implement matchMedia; the hook must not throw.
+    // src/test-setup.ts takes jsdom's away; the hook must not throw.
     const { result } = renderHook(() => useMediaQuery('(width >= 64rem)'));
     expect(result.current).toBe(false);
   });

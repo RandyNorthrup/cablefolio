@@ -287,7 +287,7 @@ invitationPublicRoutes.post('/invitations/lookup', async (c) => {
     role: found.role,
     invitedBy: found.invitedByUsername,
     accountExists: holder !== null,
-    signedInAsInvitee: holder !== null && signedIn === holder.userId,
+    signedInAsInvitee: signedIn === holder?.userId,
   };
   return c.json(preview);
 });

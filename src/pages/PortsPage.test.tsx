@@ -478,7 +478,7 @@ describe('PortsPage', () => {
       within(screen.getByRole('group', { name: 'Core switch faceplate' })).getByLabelText(
         /^Port 1:/u,
       ),
-    ).toHaveAccessibleName(expect.stringContaining('VLAN 10 · Staff'));
+    ).toHaveAccessibleName(/VLAN 10 · Staff/u);
 
     // A tag the table has never heard of is still recorded: the map takes
     // what is really installed.

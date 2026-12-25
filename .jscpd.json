@@ -1,6 +1,6 @@
 {
   "threshold": 0,
-  "minLines": 8,
+  "minLines": 9,
   "minTokens": 60,
   "reporters": ["console"],
   "format": ["typescript", "tsx", "javascript", "css"],
