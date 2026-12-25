@@ -8,8 +8,30 @@ until then.
 
 ## [Unreleased]
 
+### Added
+
+- **Billing** has a **Change plan** section on the hosted service: move to
+  another plan, or between monthly and yearly, after seeing what is due today and
+  at each renewal. Stripe's billing portal could not do it for a subscription
+  that has field seats.
+- Adding an account, or changing a role, when every paid seat is taken now shows
+  what one more seat costs and buys it, as inviting someone already did.
+- `STRIPE_PRICES` can name the prices a plan was sold at before (`past`), so
+  subscribers who keep an old price stay on their plan when a new one is set.
+
 ### Fixed
 
+- A subscription canceled in Stripe's billing portal is shown as ending on its
+  date. **Billing** went on saying that it renews, because Stripe now reports the
+  cancellation in another field.
+- An organization whose subscription is refunded and ended at once has its data
+  kept for thirty days from that end, as the terms say. It counted from the end
+  of the period that was refunded, up to a year later.
+- **Billing** no longer says that a founding price is kept once the subscription
+  has ended.
+- The plan you are on, under **Compare the plans**, has space around its text;
+  its outline cut through the list. What each plan includes is named in the
+  plural, so "API tokens" no longer reads as a single one.
 - The website's footer, terms, privacy policy, and data processing agreement
   name Randy Northrup, who made Cablefolio and runs its hosted service. A change
   of that name now also moves the date those pages say they were updated.

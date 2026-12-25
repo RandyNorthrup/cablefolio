@@ -113,12 +113,12 @@ describe('stripeClient', () => {
     expect(sent[0]?.headers['content-type']).toBeUndefined();
     await client.updateSubscription('sub_1', { proration_behavior: 'none' }, 'seats-1');
     expect(sent[1]?.headers['idempotency-key']).toBe('seats-1');
-    const preview = stub({ amount_due: 1250, currency: 'usd', lines: {} });
+    const preview = stub({ amount_due: 1250, total: 1250, currency: 'usd', lines: {} });
     expect(
       await stripeClient({ secretKey: 'sk_test_unit', fetcher: preview.fetcher }).previewInvoice({
         subscription: 'sub_1',
       }),
-    ).toEqual({ amount_due: 1250, currency: 'usd' });
+    ).toEqual({ amount_due: 1250, total: 1250, currency: 'usd' });
     expect(preview.sent[0]?.url).toBe('https://api.stripe.com/v1/invoices/create_preview');
   });
 

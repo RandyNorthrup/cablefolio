@@ -22,6 +22,8 @@ import {
   type OrganizationPreferences,
   type OrganizationSignIn,
   planCatalogSchema,
+  planChangeEnvelopeSchema,
+  type PlanChangeInput,
   planPriceListSchema,
   platformOrganizationListSchema,
   platformSupportViewSchema,
@@ -154,7 +156,33 @@ export function useExtendTrial() {
   );
 }
 
-/** Manage the subscription — card, invoices, plan, canceling — on Stripe's Billing Portal. */
+/**
+ * What moving to another plan, or way to pay, costs now and at each renewal, from
+ * Stripe's preview; nothing changes. A mutation, so each look is a fresh price.
+ */
+export function usePlanChangePreview() {
+  return useMutation({
+    mutationFn: async (input: BillingCheckout) =>
+      await apiRequest('/api/organization/billing/plan/preview', planChangeEnvelopeSchema, {
+        method: 'POST',
+        body: input,
+      }),
+  });
+}
+
+/** The move itself, at the price that was shown. */
+export function useChangePlan() {
+  return useInvalidatingMutation(
+    async (input: PlanChangeInput) =>
+      await apiRequest('/api/organization/billing/plan', organizationEnvelopeSchema, {
+        method: 'POST',
+        body: input,
+      }),
+    { done: 'Your plan is changed' },
+  );
+}
+
+/** Manage the subscription — card, invoices, canceling — on Stripe's Billing Portal. */
 export function useOpenBillingPortal() {
   return useMutation({
     mutationFn: async () => {
@@ -167,8 +195,8 @@ export function useOpenBillingPortal() {
 }
 
 /**
- * The price of one more staff or field seat that a refused invitation carries
- * (402 `seat_purchase_required`), or null for any other failure.
+ * The price of one more staff or field seat that a refused invitation or
+ * account carries (402 `seat_purchase_required`), or null for any other failure.
  */
 export function seatPurchaseOf(error: unknown): SeatPurchase | null {
   if (!(error instanceof ApiError) || error.code !== API_ERROR.SEAT_PURCHASE_REQUIRED) {

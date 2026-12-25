@@ -82,6 +82,8 @@ describe('bearerRefused', () => {
     '/api/credential-requests/abc/submit',
     '/api/credential-requests/abc/accept',
     '/api/organization/billing/checkout',
+    '/api/organization/billing/plan',
+    '/api/organization/billing/plan/preview',
     '/api/organization/billing/portal',
     '/api/organization/billing/prices',
     '/api/billing/stripe',

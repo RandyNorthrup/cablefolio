@@ -43,6 +43,11 @@ const PRICES: StripePrices = {
 const AT = 1_800_000_000;
 const ISO_AT = new Date(AT * 1000).toISOString();
 
+/** A Unix second as the state holds it. */
+function iso(seconds: number): string {
+  return new Date(seconds * 1000).toISOString();
+}
+
 const BLANK: SubscriptionState = {
   stripeCustomerId: null,
   stripeSubscriptionId: null,
@@ -91,6 +96,27 @@ describe('the Prices', () => {
     expect(priceOf(PRICES, 'business', 'month')).toBeNull();
     expect(planOfPrice(PRICES, 'price_s_m')).toEqual({ tier: 'starter', interval: 'month' });
     expect(planOfPrice(PRICES, 'price_unknown')).toBeNull();
+  });
+});
+
+describe('a Price once sold', () => {
+  const REPRICED: StripePrices = {
+    pro: {
+      month: 'price_new_m',
+      past: { month: ['price_p_m', 'price_older_m'], year: ['price_p_y'] },
+    },
+    field: { year: 'price_new_f_y', past: { year: ['price_f_y'] } },
+  };
+
+  it('still stands for its tier and interval, or for the field seat, and is not offered', () => {
+    expect(planOfPrice(REPRICED, 'price_older_m')).toEqual({ tier: 'pro', interval: 'month' });
+    // Past Prices are known even at an interval no longer sold.
+    expect(planOfPrice(REPRICED, 'price_p_y')).toEqual({ tier: 'pro', interval: 'year' });
+    expect(isFieldPrice(REPRICED, 'price_f_y')).toBe(true);
+    expect(planOfPrice(REPRICED, 'price_f_y')).toBeNull();
+    expect(offersOf(REPRICED)).toEqual([{ tier: 'pro', interval: 'month' }]);
+    expect(priceOf(REPRICED, 'pro', 'year')).toBeNull();
+    expect(fieldPriceOf(REPRICED, 'year')).toBe('price_new_f_y');
   });
 });
 
@@ -210,6 +236,32 @@ describe('stateFromSubscription', () => {
     expect(paid.periodEnd).toBe(new Date((AT + SECONDS_PER_DAY) * 1000).toISOString());
   });
 
+  it('reads an ending from the moment Stripe names, with its flag left false', () => {
+    const periodEnd = AT + SECONDS_PER_DAY;
+    const read = (overrides: Partial<StripeSubscription>) =>
+      stateFromSubscription(subscription(overrides), PRICES, BLANK, AT);
+    expect(read({ cancel_at: periodEnd })).toMatchObject({
+      cancelAtPeriodEnd: true,
+      periodEnd: iso(periodEnd),
+    });
+    // Sooner than the period, it is when the subscription ends.
+    expect(read({ cancel_at: periodEnd - 60 })).toMatchObject({
+      cancelAtPeriodEnd: true,
+      periodEnd: iso(periodEnd - 60),
+    });
+    // After it, the subscription renews first.
+    expect(read({ cancel_at: periodEnd + 60 })).toMatchObject({
+      cancelAtPeriodEnd: false,
+      periodEnd: iso(periodEnd),
+    });
+    expect(read({ cancel_at: null })).toMatchObject({ cancelAtPeriodEnd: false });
+    const trialEnd = AT + 2 * SECONDS_PER_DAY;
+    expect(read({ status: 'trialing', trial_end: trialEnd, cancel_at: trialEnd })).toMatchObject({
+      cancelAtPeriodEnd: true,
+      periodEnd: iso(trialEnd),
+    });
+  });
+
   it('names the fields a reading changed', () => {
     const state = stateFromSubscription(subscription(), PRICES, BLANK, AT);
     expect(driftBetween(state, state)).toEqual([]);
@@ -299,21 +351,17 @@ const day = (offset: number): string =>
 
 describe('keptUntil', () => {
   it('is thirty days after the end, and nothing before one', () => {
-    expect(keptUntil({ endedAt: null, trialEndsAt: day(5), periodEnd: day(9) })).toBeNull();
-    expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: null, periodEnd: null })).toBe(keep(AT));
+    expect(keptUntil({ endedAt: null, trialEndsAt: day(5) })).toBeNull();
+    expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: null })).toBe(keep(AT));
   });
 
-  it('counts from whichever ended last: the subscription, the trial, or the period paid for', () => {
+  it('counts from whichever ended last: the subscription or the trial', () => {
     // Canceled during the trial: the trial's remaining days still count.
-    expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: day(10), periodEnd: null })).toBe(
+    expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: day(10) })).toBe(
       keep(AT + 10 * SECONDS_PER_DAY),
     );
-    // Ended at once with paid time left: the paid period still counts.
-    expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: day(-20), periodEnd: day(12) })).toBe(
-      keep(AT + 12 * SECONDS_PER_DAY),
-    );
-    // Earlier trial and period end change nothing.
-    expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: day(-3), periodEnd: day(-1) })).toBe(keep(AT));
+    // A trial that ended earlier changes nothing.
+    expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: day(-3) })).toBe(keep(AT));
   });
 });
 

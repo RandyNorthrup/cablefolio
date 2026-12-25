@@ -380,11 +380,22 @@ export const WORKER_EN = {
   'err.this_login_was_sent_by_the':
     'This login was sent by the client for review: accept or reject it instead',
   'err.this_organisation_already_has_a_subscription':
-    'This organization already has a subscription; change it in the billing portal',
+    'This organization already has a subscription; change its plan instead',
+  'err.this_organization_has_no_subscription':
+    'This organization has no subscription; subscribe first',
   'err.this_organisation_has_no_subscription_to':
     'This organization has no subscription to add a seat to',
   'err.this_organisation_has_not_subscribed_yet':
     'This organization has not subscribed yet; subscribe first',
+  'err.this_organization_is_on_that_plan': 'This organization is on that plan already',
+  'err.this_subscription_is_set_to_end':
+    'This subscription is set to end. Reactivate it first, with Manage billing; then change the plan',
+  'err.pay_the_open_bill_first':
+    'Pay the open bill first, with Manage billing; then change the plan',
+  'err.the_price_shown_is_out_of':
+    'The price shown is out of date; look at it again before changing the plan',
+  'err.the_seats_or_the_price_changed':
+    'The seats or the price changed since they were shown; look at them again before changing the plan',
   'err.this_organization_has_not_granted_active':
     'This organization has not granted active support access',
   'err.this_organization_s_encryption_key_has':

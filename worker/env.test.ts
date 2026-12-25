@@ -311,6 +311,29 @@ describe('loadConfig', () => {
     );
   });
 
+  it('knows the Prices a plan was sold at before, each for one plan and interval only', async () => {
+    const env = await validEnv();
+    const past = { month: ['price_older'] };
+    expect(
+      loadConfig({
+        ...env,
+        ...STRIPE,
+        STRIPE_PRICES: JSON.stringify({ pro: { month: 'price_a', past } }),
+      }).billing?.prices.pro,
+    ).toEqual({ month: 'price_a', past });
+    // A Price once sold for one thing cannot stand for another.
+    expect(
+      failureMessage({
+        ...env,
+        ...STRIPE,
+        STRIPE_PRICES: JSON.stringify({
+          pro: { month: 'price_a', past },
+          starter: { year: 'price_older' },
+        }),
+      }),
+    ).toMatch(/one tier \(or the field seat\) and interval only/u);
+  });
+
   it('rejects a non-object environment', () => {
     expect(() => loadConfig(null)).toThrow(ConfigError);
     expect(() => loadConfig('nope')).toThrow(ConfigError);

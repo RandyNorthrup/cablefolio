@@ -462,11 +462,10 @@ export async function seatCheck(
 }
 
 /**
- * 402 `seat_limit` when `adding` more seats of a kind would pass the cap: an
- * account a manager adds, a portal sign-in made staff, an invitation being
- * accepted. A seat a subscription could buy is bought by inviting the person,
- * where its price is shown first, so here it is refused with the way to do
- * that.
+ * 402 `seat_limit` when `adding` more seats of a kind would pass the cap, for
+ * the person who takes the seat rather than the manager who could buy it: an
+ * invitation being accepted. A manager is shown the price of one more instead
+ * (worker/routes/billing.ts `takeSeat`).
  */
 export async function assertSeatAvailable(
   db: D1Database,
@@ -482,7 +481,7 @@ export async function assertSeatAvailable(
     throw new AppError(
       HTTP_STATUS.PAYMENT_REQUIRED,
       API_ERROR.SEAT_LIMIT,
-      `Every ${seat} seat the subscription pays for is taken. Invite the person by email from Accounts, which shows the price of one more seat first; ${SEAT_AFTERWORD[seat]}`,
+      `Every ${seat} seat the subscription pays for is taken. Ask an owner or admin to add one in Settings → Accounts; ${SEAT_AFTERWORD[seat]}`,
     );
   }
 }
@@ -841,10 +840,15 @@ export function trialExtendsTo(
   return end > organization.trialEndsAt && end > isoAt(nowSeconds) ? end : null;
 }
 
-/** Whether the organization is among the founding subscribers, whose price is kept while subscribed. */
+/**
+ * Whether the organization is among the founding subscribers, whose price is
+ * kept while subscribed: once the subscription has ended there is no price to
+ * keep, so nothing is said of one.
+ */
 function founding(organization: OrganizationRecord, policy: PlanPolicy | null): boolean {
   return (
     policy !== null &&
+    subscriptionGoverns(organization.status) &&
     organization.subscriberNumber !== null &&
     organization.subscriberNumber <= policy.foundingOrganizations
   );

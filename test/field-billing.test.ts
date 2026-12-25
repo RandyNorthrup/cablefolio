@@ -82,8 +82,8 @@ describe('a field seat on a subscription', () => {
     expect(refusal.seatPurchase.amountDue).toBeLessThanOrEqual(
       TEST_STRIPE.amounts.price_fieldmonth,
     );
-    expect(refusal.message).toContain('Every field seat the subscription pays for is taken.');
-    expect(refusal.message).toContain('then 1 field seats are billed');
+    expect(refusal.message).toContain('The subscription pays for no field seat yet.');
+    expect(refusal.message).toContain('then 1 field seat is billed');
     const preview = lastOf(await stripeRequests(subscriptionId), isPreview);
     expect(preview?.form).toMatchObject({
       'subscription_details[items][0][price]': TEST_STRIPE.prices.field.month,

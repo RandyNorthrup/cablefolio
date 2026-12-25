@@ -23,14 +23,22 @@ import { plural } from '../../shared/plural.ts';
 import { canManageUsers } from '../../shared/roles.ts';
 import {
   BILLING_INTERVAL_LABELS,
+  type BillingCheckout,
   billingCheckoutSchema,
   type FieldPrice,
+  type PaidPlanTier,
   type PlanCatalog,
+  type PlanChange,
+  type PlanChangeInput,
+  planChangeInputSchema,
   PLAN_TIER_LABELS,
   type PlanPrice,
   type SeatKind,
+  seatNeededSentence,
+  seatsBilledPhrase,
   type SeatPurchase,
   type SubscriptionStatus,
+  type TierConfig,
   TRIAL_PLAN_TIER,
 } from '../../shared/schemas/organization.ts';
 import { verifyStripeSignature } from '../billing/signature.ts';
@@ -69,10 +77,17 @@ import {
 } from '../db/stripe-events.ts';
 import { isoAt, nowSeconds } from '../db/time.ts';
 import { AppError, conflict, forbidden, invalid } from '../http/errors.ts';
-import { organizationView, paysForSeats, seatsUsed, trialExtendsTo } from '../http/plan.ts';
+import {
+  organizationView,
+  paysForSeats,
+  seatCheck,
+  seatsUsed,
+  trialExtendsTo,
+} from '../http/plan.ts';
 import { parseJsonBody, readRequestBytes } from '../http/validate.ts';
 import { logEvent } from '../log.ts';
 import { audit, auditAs } from './audit.ts';
+import type { AddSeat } from '../../shared/schemas/common.ts';
 import type { AppEnv } from '../app-env.ts';
 import type { AppConfig, BillingConfig } from '../env.ts';
 import type { Context } from 'hono';
@@ -81,16 +96,20 @@ import type { Context } from 'hono';
 //   POST /api/billing/stripe                         Stripe's webhook: public, before CSRF and the session
 //   POST /api/organization/billing/checkout          an owner or admin is sent to Checkout to subscribe
 //   POST /api/organization/billing/portal            … or to the Billing Portal to manage the subscription
+//   POST /api/organization/billing/plan/preview      what moving to another plan, or way to pay, costs now and at renewal
+//   POST /api/organization/billing/plan              … and the move itself, at the price that was shown
 //   GET  /api/organization/billing/prices            what a seat of each plan (and a field seat) costs, from Stripe
 //   GET  /api/organization/billing/plans             every plan and the published policies, from PLAN_TIERS and PLAN_POLICY
 //   POST /api/organization/billing/trial-extension   the trial's one extension, before subscribing
 // and, for the rest of the Worker: the price of one more staff or field seat
-// and buying it (an invitation beyond the paid seats,
-// worker/routes/invitations.ts), giving seats back when someone leaves, and the
-// nightly reconciliation the cron runs. A field seat is a second item on the
+// and buying it (an invitation or an account beyond the paid seats,
+// worker/routes/invitations.ts and users.ts), giving seats back when someone
+// leaves, and the nightly reconciliation the cron runs. A field seat is a second item on the
 // subscription, on the field seat's Price for the subscription's interval, with
 // its own quantity; it is added the first time one is bought and taken off when
-// the last is given back.
+// the last is given back. The Billing Portal cannot move a subscription with two
+// items to another plan, so the app makes that change itself, for every
+// subscription alike.
 //
 // The organization's subscription is written only from Stripe: its webhook
 // events, each verified by its signature (worker/billing/signature.ts), once
@@ -435,8 +454,8 @@ function checkoutTrialEnd(organization: OrganizationRecord, now: number): number
 /**
  * Checkout's field-seat line: the field seats in use, on the field seat's Price
  * for the interval chosen, or none when none are in use. A plan without field
- * seats, or field seats not sold at that interval here, is refused while field
- * seats are in use, with the way out.
+ * seats, or with fewer than are in use, or field seats not sold at that interval
+ * here, is refused while field seats are in use, with the way out.
  */
 async function checkoutFieldLine(
   c: Context<AppEnv>,
@@ -456,6 +475,12 @@ async function checkoutFieldLine(
       `The ${PLAN_TIER_LABELS[tier]} plan has no field seats, and this organization has ${String(used)}. Remove them, or choose a plan with field seats.`,
     );
   }
+  const cap = tiers[tier].fieldSeats;
+  if (used > cap) {
+    throw invalid(
+      `The ${PLAN_TIER_LABELS[tier]} plan has at most ${plural(cap, 'field seat', 'field seats')}, and this organization uses ${String(used)}. Remove some, or choose a larger plan.`,
+    );
+  }
   const price = fieldPriceOf(billing.prices, interval);
   if (price === null) {
     throw invalid(
@@ -463,6 +488,16 @@ async function checkoutFieldLine(
     );
   }
   return [{ price, quantity: used }];
+}
+
+/** 400 when a plan's staff-seat cap is below the seats in use: the paid plans take any number, unless the operator sets one. */
+function assertStaffSeatsFit(tiers: TierConfig, tier: PaidPlanTier, seats: number): void {
+  const cap = tiers[tier].seats;
+  if (cap !== null && seats > cap) {
+    throw invalid(
+      `The ${PLAN_TIER_LABELS[tier]} plan has at most ${plural(cap, 'staff seat', 'staff seats')}, and this organization uses ${String(seats)}. Remove some, or choose a larger plan.`,
+    );
+  }
 }
 
 billingRoutes.post('/checkout', async (c) => {
@@ -475,7 +510,7 @@ billingRoutes.post('/checkout', async (c) => {
     throw invalid('This is the installation’s own organization: it has every feature and no bill');
   }
   if (hasSubscription(organization)) {
-    throw conflict('This organization already has a subscription; change it in the billing portal');
+    throw conflict('This organization already has a subscription; change its plan instead');
   }
   const price = priceOf(billing.prices, tier, interval);
   if (price === null) {
@@ -483,13 +518,7 @@ billingRoutes.post('/checkout', async (c) => {
   }
   const now = nowSeconds();
   const seats = Math.max(1, await seatsUsed(c.env.DB, organization.id, now));
-  // The paid plans take any number of staff seats; a cap is the operator's to set.
-  const cap = tiers[tier].seats;
-  if (cap !== null && seats > cap) {
-    throw invalid(
-      `The ${PLAN_TIER_LABELS[tier]} plan has at most ${String(cap)} staff seats, and this organization uses ${String(seats)}. Remove some, or choose a larger plan.`,
-    );
-  }
+  assertStaffSeatsFit(tiers, tier, seats);
   const fieldLine = await checkoutFieldLine(c, billing, organization, tier, interval, now);
   const trialEnd = checkoutTrialEnd(organization, now);
   const origin = new URL(c.req.url).origin;
@@ -797,7 +826,7 @@ function purchaseRequired(purchase: SeatPurchase, message: string): AppError {
   return new AppError(
     HTTP_STATUS.PAYMENT_REQUIRED,
     API_ERROR.SEAT_PURCHASE_REQUIRED,
-    `${message} One more costs ${formatMoney(purchase.amountDue, purchase.currency)} now for the rest of this period, and then ${String(purchase.quantity)} ${SEAT_WORDS[purchase.kind]}seats are billed at each renewal.`,
+    `${message} One more costs ${formatMoney(purchase.amountDue, purchase.currency)} now for the rest of this period, and then ${seatsBilledPhrase(purchase)} at each renewal.`,
     {},
     { seatPurchase: purchase },
   );
@@ -814,23 +843,23 @@ function purchaseRequired(purchase: SeatPurchase, message: string): AppError {
  * never invites (worker/auth/api-token.ts). The first field seat adds the field
  * item to the subscription.
  */
-export async function buySeats(
+async function buySeats(
   c: Context<AppEnv>,
   organization: OrganizationRecord,
   quantity: number,
-  confirmation: { readonly prorationDate: number } | undefined,
-  kind: SeatKind = 'staff',
+  confirmation: AddSeat | undefined,
+  kind: SeatKind,
 ): Promise<void> {
   const billing = billingOf(c.get('config'));
   const now = nowSeconds();
   if (confirmation === undefined) {
     throw purchaseRequired(
       await previewSeats(billing, organization, quantity, now, kind),
-      `Every ${kind} seat the subscription pays for is taken.`,
+      seatNeededSentence({ kind, quantity }),
     );
   }
   const { prorationDate } = confirmation;
-  if (prorationDate > now || now - prorationDate > SEAT_PREVIEW_MAX_AGE_SECONDS) {
+  if (previewStale(prorationDate, now)) {
     throw purchaseRequired(
       await previewSeats(billing, organization, quantity, now, kind),
       'The price shown is out of date, so here it is again.',
@@ -862,6 +891,34 @@ export async function buySeats(
 }
 
 /**
+ * A seat of a kind for someone a manager adds or invites, or moves to that kind:
+ * free within the seats the organization may fill; beyond the ones its
+ * subscription pays for, one more bought at the price shown, once confirmed
+ * (`buySeats`). 402 `seat_limit` where none can be bought. Call it last, when
+ * nothing else can refuse the request, so a seat is never bought for nothing.
+ */
+export async function takeSeat(
+  c: Context<AppEnv>,
+  organization: OrganizationRecord,
+  kind: SeatKind | null,
+  confirmation: AddSeat | undefined,
+): Promise<void> {
+  if (kind === null) {
+    return;
+  }
+  const tiers = c.get('config').tiers;
+  const check = await seatCheck(c.env.DB, organization, tiers, nowSeconds(), 1, 0, kind);
+  if (check.kind === 'purchase') {
+    await buySeats(c, organization, check.quantity, confirmation, check.seat);
+  }
+}
+
+/** Whether a price shown at `prorationDate` is too old to charge, or dated ahead. */
+function previewStale(prorationDate: number, now: number): boolean {
+  return prorationDate > now || now - prorationDate > SEAT_PREVIEW_MAX_AGE_SECONDS;
+}
+
+/**
  * The stamp of a reading Stripe gave just now: never older than what the
  * organization holds, since Stripe's answer is newer than every event it has
  * sent so far, so the write is never taken for a late one.
@@ -877,13 +934,14 @@ async function writeFromStripe(
   subscription: StripeSubscription,
   now: number,
   detail: string,
+  action: 'billing_seats_changed' | 'billing_plan_changed' = 'billing_seats_changed',
 ): Promise<void> {
   const billing = billingOf(c.get('config'));
   const state = stateFromSubscription(subscription, billing.prices, organization, now);
   await c.env.DB.batch([
     subscriptionStatement(c.env.DB, organization.id, state, readingStamp(organization, now)),
   ]);
-  await audit(c, 'billing_seats_changed', { detail });
+  await audit(c, action, { detail });
 }
 
 /**
@@ -951,6 +1009,260 @@ export async function releaseSeats(c: Context<AppEnv>): Promise<void> {
     });
   }
 }
+
+// --- Moving to another plan -------------------------------------------
+
+/** A plan change worked out: what Stripe is asked for, and the seats it carries over. */
+interface PlannedChange {
+  readonly organization: OrganizationRecord;
+  readonly subscription: StripeSubscription;
+  readonly items: FormParams[];
+  /** The Prices each renewal is billed at, with their quantities. */
+  readonly renewal: readonly SeatLine[];
+  readonly staffSeats: number;
+  readonly fieldSeats: number;
+  /** When the period the change falls in ends; null when it starts a new one today. */
+  readonly periodEnd: string | null;
+}
+
+/** A Price and how many seats are billed at it. */
+interface SeatLine {
+  readonly price: string;
+  readonly quantity: number;
+}
+
+/**
+ * The field seats once the plan has changed: their item left alone, at the Price
+ * it has, while the way to pay stays the same; moved to the field seat's Price
+ * for the new one; or taken off where there is none, or the plan has no field
+ * seats (`cap` 0). Seats paid for beyond the plan's cap are given up: nobody
+ * could fill them.
+ */
+function fieldAfter(
+  prices: BillingConfig['prices'],
+  field: StripeSubscription['items']['data'][number] | undefined,
+  cap: number,
+  interval: PlanPrice['interval'],
+  sameInterval: boolean,
+): { readonly items: FormParams[]; readonly renewal: readonly SeatLine[] } {
+  if (field === undefined) {
+    return { items: [], renewal: [] };
+  }
+  const price = sameInterval ? field.price.id : fieldPriceOf(prices, interval);
+  if (cap === 0 || price === null) {
+    return { items: [{ id: field.id, deleted: true }], renewal: [] };
+  }
+  const paid = field.quantity ?? 0;
+  const line: SeatLine = { price, quantity: Math.min(paid, cap) };
+  const unchanged = sameInterval && line.quantity === paid;
+  return { items: unchanged ? [] : [{ id: field.id, ...line }], renewal: [line] };
+}
+
+/** The subscription a plan change is made to, or the refusal: none, one that owes, or one set to end. */
+async function changeable(c: Context<AppEnv>): Promise<OrganizationRecord> {
+  const organization = await current(c);
+  if (organization.tier === null || !hasSubscription(organization)) {
+    throw conflict('This organization has no subscription; subscribe first');
+  }
+  if (organization.status !== 'active' && organization.status !== 'trialing') {
+    throw conflict('Pay the open bill first, with Manage billing; then change the plan');
+  }
+  if (organization.cancelAtPeriodEnd) {
+    throw conflict(
+      'This subscription is set to end. Reactivate it first, with Manage billing; then change the plan',
+    );
+  }
+  return organization;
+}
+
+/**
+ * What a move to a tier and interval changes: the staff item to that tier's
+ * Price with its seats as they are (up to the plan's cap, where the operator set
+ * one), and the field item as `fieldAfter` says.
+ * Refused while seats are in use that the plan, or the way to pay, has no room
+ * or no Price for.
+ */
+async function planChangeOf(
+  c: Context<AppEnv>,
+  billing: BillingConfig,
+  tier: PaidPlanTier,
+  interval: PlanPrice['interval'],
+  now: number,
+): Promise<PlannedChange> {
+  const organization = await changeable(c);
+  if (organization.tier === tier && organization.interval === interval) {
+    throw conflict('This organization is on that plan already');
+  }
+  const price = priceOf(billing.prices, tier, interval);
+  const { tiers } = c.get('config');
+  if (price === null || tiers === null) {
+    throw invalid(`The ${PLAN_TIER_LABELS[tier]} plan is not sold ${interval}ly here`);
+  }
+  assertStaffSeatsFit(tiers, tier, await seatsUsed(c.env.DB, organization.id, now));
+  await checkoutFieldLine(c, billing, organization, tier, interval, now);
+  const { subscription, item, periodEnd } = await subscriptionItem(
+    stripeOf(billing),
+    billing,
+    organization,
+    'staff',
+  );
+  const sameInterval = organization.interval === interval;
+  const field = fieldAfter(
+    billing.prices,
+    subscriptionItems(subscription, billing.prices).field,
+    tiers[tier].features.includes('field_seats') ? tiers[tier].fieldSeats : 0,
+    interval,
+    sameInterval,
+  );
+  const paid = item?.quantity ?? 1;
+  const staff: SeatLine = { price, quantity: Math.min(paid, tiers[tier].seats ?? paid) };
+  return {
+    organization,
+    subscription,
+    items: [{ ...(item === undefined ? {} : { id: item.id }), ...staff }, ...field.items],
+    renewal: [staff, ...field.renewal],
+    staffSeats: staff.quantity,
+    fieldSeats: field.renewal[0]?.quantity ?? 0,
+    periodEnd:
+      sameInterval || organization.status === 'trialing'
+        ? (organization.periodEnd ?? isoAt(periodEnd))
+        : null,
+  };
+}
+
+/** What each renewal comes to, before tax: the Prices by their quantities, or null where one is not a flat amount. */
+async function renewalAmount(
+  stripe: StripeClient,
+  change: PlannedChange,
+  interval: PlanPrice['interval'],
+  now: number,
+): Promise<number | null> {
+  let sum = 0;
+  for (const { price, quantity } of change.renewal) {
+    const unit = flatAmount(await readPrice(stripe, price, now), interval);
+    if (unit === null) {
+      return null;
+    }
+    sum += unit * quantity;
+  }
+  return sum;
+}
+
+/**
+ * What a planned change comes to at the moment it is prorated from, with nothing
+ * changed: due now for the rest of the period (or kept as credit, for a smaller
+ * plan), and at each renewal.
+ */
+async function priceOfChange(
+  billing: BillingConfig,
+  planned: PlannedChange,
+  { tier, interval }: BillingCheckout,
+  prorationDate: number,
+  now: number,
+): Promise<PlanChange> {
+  const stripe = stripeOf(billing);
+  const [preview, renewal] = await atStripe(
+    async () =>
+      await Promise.all([
+        stripe.previewInvoice({
+          customer: planned.subscription.customer,
+          subscription: planned.subscription.id,
+          subscription_details: {
+            items: planned.items,
+            proration_behavior: 'always_invoice',
+            proration_date: prorationDate,
+          },
+        }),
+        renewalAmount(stripe, planned, interval, now),
+      ]),
+  );
+  return {
+    tier,
+    interval,
+    staffSeats: planned.staffSeats,
+    fieldSeats: planned.fieldSeats,
+    amountDue: preview.amount_due,
+    credit: Math.max(0, -preview.total),
+    renewalAmount: renewal,
+    currency: preview.currency,
+    periodEnd: planned.periodEnd,
+    prorationDate,
+  };
+}
+
+/** What moving to another plan, or another way to pay, comes to now. */
+billingRoutes.post('/plan/preview', async (c) => {
+  manager(c);
+  const billing = billingOf(c.get('config'));
+  const choice = await parseJsonBody(c, billingCheckoutSchema);
+  const now = nowSeconds();
+  const planned = await planChangeOf(c, billing, choice.tier, choice.interval, now);
+  return c.json({ change: await priceOfChange(billing, planned, choice, now, now) });
+});
+
+/**
+ * Whether a change still comes to what the manager was shown and agreed to: the
+ * same seats, and the same money today and at each renewal. A seat bought or
+ * given back meanwhile, a credit used, or a new period makes it another price.
+ */
+function asShown(shown: PlanChangeInput, now: PlanChange): boolean {
+  return (
+    shown.staffSeats === now.staffSeats &&
+    shown.fieldSeats === now.fieldSeats &&
+    shown.amountDue === now.amountDue &&
+    shown.credit === now.credit &&
+    shown.renewalAmount === now.renewalAmount
+  );
+}
+
+/**
+ * The move itself, charged at the price that was shown, once however often it is
+ * sent (Stripe's idempotency key). A price shown too long ago is not charged, nor
+ * one that is no longer what the move comes to (`asShown`): 409, and the page
+ * shows today's. A declined card changes nothing.
+ */
+billingRoutes.post('/plan', async (c) => {
+  manager(c);
+  const config = c.get('config');
+  const billing = billingOf(config);
+  const shown = await parseJsonBody(c, planChangeInputSchema);
+  const { tier, interval, prorationDate } = shown;
+  const now = nowSeconds();
+  if (previewStale(prorationDate, now)) {
+    throw conflict('The price shown is out of date; look at it again before changing the plan');
+  }
+  const planned = await planChangeOf(c, billing, tier, interval, now);
+  if (!asShown(shown, await priceOfChange(billing, planned, shown, prorationDate, now))) {
+    throw conflict(
+      'The seats or the price changed since they were shown; look at them again before changing the plan',
+    );
+  }
+  const { organization, subscription } = planned;
+  const updated = await atStripe(
+    async () =>
+      await stripeOf(billing).updateSubscription(
+        subscription.id,
+        {
+          items: planned.items,
+          proration_behavior: 'always_invoice',
+          proration_date: prorationDate,
+          payment_behavior: 'error_if_incomplete',
+        },
+        `plan-${organization.id}-${tier}-${interval}-${String(prorationDate)}`,
+      ),
+  );
+  const before = describeState(organization);
+  await writeFromStripe(
+    c,
+    organization,
+    updated,
+    now,
+    `${before} → ${PLAN_TIER_LABELS[tier]} ${midSentence(BILLING_INTERVAL_LABELS[interval])}`,
+    'billing_plan_changed',
+  );
+  const changed = await current(c);
+  return c.json({ organization: await organizationView(c.env.DB, changed, config, now) });
+});
 
 // --- The nightly reconciliation --------------------------------------
 

@@ -19,9 +19,11 @@ import { TEST_STRIPE } from '../fixtures.ts';
 // than 48 hours ahead, a `trial_period_days` below one, an `expires_at` outside
 // half an hour to a day. Its prorations are worked out the way Stripe's are:
 // the seats added, times the Price's amount, times the share of the period left
-// at the proration moment. A subscription may hold a second item (the field
-// seats): a change names an item by its id, adds one by its Price, or takes one
-// off with `deleted`, as Stripe's `items[]` does.
+// at the proration moment; an item moved to another Price is charged the
+// difference, and one moved to a Price of another interval starts a new period
+// at that moment, less what was left of the old one. A subscription may hold a
+// second item (the field seats): a change names an item by its id, adds one by
+// its Price, or takes one off with `deleted`, as Stripe's `items[]` does.
 //
 // Control paths on the same host, for the tests only (a test's own fetch goes
 // through the outbound service too):
@@ -50,6 +52,7 @@ export interface FakeSubscription {
   customer: string;
   status: string;
   cancel_at_period_end: boolean;
+  cancel_at: number | null;
   ended_at: number | null;
   trial_end: number | null;
   metadata: Record<string, string>;
@@ -144,13 +147,18 @@ interface ItemChange {
   readonly deleted: boolean;
 }
 
-function itemChange(form: Readonly<Record<string, string>>, prefix: string): ItemChange {
-  return {
-    id: form[`${prefix}[id]`],
-    price: form[`${prefix}[price]`],
-    quantity: Number(form[`${prefix}[quantity]`] ?? '0'),
-    deleted: form[`${prefix}[deleted]`] === 'true',
-  };
+function itemChanges(form: Readonly<Record<string, string>>, list: string): ItemChange[] {
+  const changes: ItemChange[] = [];
+  const named = (index: number, field: string) => form[`${list}[${String(index)}][${field}]`];
+  for (let index = 0; named(index, 'id') ?? named(index, 'price'); index += 1) {
+    changes.push({
+      id: named(index, 'id'),
+      price: named(index, 'price'),
+      quantity: Number(named(index, 'quantity') ?? '0'),
+      deleted: named(index, 'deleted') === 'true',
+    });
+  }
+  return changes;
 }
 
 /**
@@ -167,18 +175,88 @@ function changedItem(
   return subscription.items.data.find((item) => item.id === change.id) ?? null;
 }
 
-/** What a change costs now for the rest of the period, as Stripe prorates. */
-function proration(subscription: FakeSubscription, change: ItemChange, at: number): number {
+/** Whether a change can be made: its item is there, its Price known, its quantity whole. */
+function changeable(subscription: FakeSubscription, change: ItemChange): boolean {
+  return (
+    Number.isInteger(change.quantity) &&
+    changedItem(subscription, change) !== null &&
+    (change.price === undefined ? change.id !== undefined : amountOf(change.price) !== null)
+  );
+}
+
+const PERIOD_SECONDS: Readonly<Record<string, number>> = {
+  month: 30 * 24 * 60 * 60,
+  year: 365 * 24 * 60 * 60,
+};
+
+function intervalOf(priceId: string): string {
+  return prices.get(priceId)?.recurring?.interval ?? 'month';
+}
+
+/** The length of the new period a change starts, or null when the interval stays as it is. */
+function newPeriod(subscription: FakeSubscription, changes: readonly ItemChange[]): number | null {
+  const held = subscription.items.data[0]?.price.id ?? '';
+  const moved = changes.find(
+    (change) => change.price !== undefined && intervalOf(change.price) !== intervalOf(held),
+  );
+  return moved?.price === undefined ? null : (PERIOD_SECONDS[intervalOf(moved.price)] ?? null);
+}
+
+/** What a change comes to now, as Stripe prorates: below zero where it leaves a credit. */
+function proration(
+  subscription: FakeSubscription,
+  changes: readonly ItemChange[],
+  at: number,
+): number {
   const [first] = subscription.items.data;
-  const item = changedItem(subscription, change);
-  if (first === undefined || item === null || subscription.status === 'trialing') {
+  if (first === undefined || subscription.status === 'trialing') {
     return 0;
   }
-  const amount = amountOf(item?.price.id ?? change.price ?? '') ?? 0;
-  const period = first.current_period_end - first.current_period_start;
-  const left = Math.max(0, first.current_period_end - at);
-  const added = (change.deleted ? 0 : change.quantity) - (item?.quantity ?? 0);
-  return Math.max(0, Math.round((added * amount * left) / period));
+  const left =
+    Math.max(0, first.current_period_end - at) /
+    (first.current_period_end - first.current_period_start);
+  const ahead = newPeriod(subscription, changes) === null ? left : 1;
+  let total = 0;
+  for (const change of changes) {
+    const item = changedItem(subscription, change) ?? undefined;
+    const before = (item?.quantity ?? 0) * (amountOf(item?.price.id ?? '') ?? 0);
+    const amount = amountOf(change.price ?? item?.price.id ?? '') ?? 0;
+    total += (change.deleted ? 0 : change.quantity * amount) * ahead - before * left;
+  }
+  return Math.round(total);
+}
+
+/** Make a change to a subscription's items, and start its new period where it has one. */
+function applyChanges(
+  subscription: FakeSubscription,
+  changes: readonly ItemChange[],
+  at: number,
+): void {
+  const [first] = subscription.items.data;
+  const period = newPeriod(subscription, changes);
+  for (const change of changes) {
+    const item = changedItem(subscription, change) ?? undefined;
+    if (item === undefined) {
+      subscription.items.data.push({
+        id: `si_${subscription.id}_${next('item')}`,
+        quantity: change.quantity,
+        price: { id: change.price ?? '' },
+        current_period_start: first?.current_period_start ?? at,
+        current_period_end: first?.current_period_end ?? at,
+      });
+    } else if (change.deleted) {
+      subscription.items.data = subscription.items.data.filter((entry) => entry.id !== item.id);
+    } else {
+      item.quantity = change.quantity;
+      item.price = { id: change.price ?? item.price.id };
+    }
+  }
+  if (period !== null && subscription.status !== 'trialing') {
+    for (const item of subscription.items.data) {
+      item.current_period_start = at;
+      item.current_period_end = at + period;
+    }
+  }
 }
 
 async function control(request: Request, url: URL): Promise<Response> {
@@ -247,57 +325,42 @@ function portalSession(form: Readonly<Record<string, string>>): Response {
 
 function preview(form: Readonly<Record<string, string>>): Response {
   const subscription = subscriptions.get(form['subscription'] ?? '');
-  const change = itemChange(form, 'subscription_details[items][0]');
+  const changes = itemChanges(form, 'subscription_details[items]');
   const at = Number(form['subscription_details[proration_date]']);
   if (
     subscription === undefined ||
-    !Number.isInteger(change.quantity) ||
+    changes.length === 0 ||
     !Number.isInteger(at) ||
-    changedItem(subscription, change) === null ||
-    (change.id === undefined && amountOf(change.price ?? '') === null)
+    !changes.every((change) => changeable(subscription, change))
   ) {
     return failure(HTTP_STATUS.BAD_REQUEST, 'resource_missing', 'No such subscription');
   }
+  const total = proration(subscription, changes, at);
   return Response.json({
     object: 'invoice',
-    amount_due: proration(subscription, change, at),
+    amount_due: Math.max(0, total),
+    total,
     currency: 'usd',
   });
 }
 
 function update(id: string, form: Readonly<Record<string, string>>): Response {
   const subscription = subscriptions.get(id);
-  const change = itemChange(form, 'items[0]');
-  const item = subscription === undefined ? null : changedItem(subscription, change);
-  const [first] = subscription?.items.data ?? [];
+  const changes = itemChanges(form, 'items');
   if (
     subscription === undefined ||
-    first === undefined ||
-    item === null ||
-    (item === undefined && amountOf(change.price ?? '') === null)
+    changes.length === 0 ||
+    !changes.every((change) => changeable(subscription, change))
   ) {
     return failure(HTTP_STATUS.NOT_FOUND, 'resource_missing', 'No such subscription item');
   }
+  const at = Number(form['proration_date'] ?? Math.floor(Date.now() / MS_PER_SECOND));
   const charge =
-    form['proration_behavior'] === 'always_invoice'
-      ? proration(subscription, change, Number(form['proration_date']))
-      : 0;
+    form['proration_behavior'] === 'always_invoice' ? proration(subscription, changes, at) : 0;
   if (charge > 0 && declined.has(subscription.customer)) {
     return failure(HTTP_STATUS.PAYMENT_REQUIRED, 'card_declined', 'Your card was declined.');
   }
-  if (item === undefined) {
-    subscription.items.data.push({
-      id: `si_${subscription.id}_${next('item')}`,
-      quantity: change.quantity,
-      price: { id: change.price ?? '' },
-      current_period_start: first.current_period_start,
-      current_period_end: first.current_period_end,
-    });
-  } else if (change.deleted) {
-    subscription.items.data = subscription.items.data.filter((entry) => entry.id !== item.id);
-  } else {
-    item.quantity = change.quantity;
-  }
+  applyChanges(subscription, changes, at);
   return Response.json(subscription);
 }
 

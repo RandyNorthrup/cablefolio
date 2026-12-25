@@ -52,6 +52,8 @@ export interface SubscriptionShape {
   readonly periodStart?: number;
   readonly periodEnd?: number;
   readonly cancelAtPeriodEnd?: boolean;
+  /** The moment the subscription ends (Unix seconds), as the Billing Portal's cancellation says it. */
+  readonly cancelAt?: number | null;
   readonly endedAt?: number | null;
   readonly trialEnd?: number | null;
   readonly organizationId?: string;
@@ -68,6 +70,7 @@ export function subscriptionObject(shape: SubscriptionShape): FakeSubscription {
     customer: shape.customer,
     status: shape.status ?? 'active',
     cancel_at_period_end: shape.cancelAtPeriodEnd ?? false,
+    cancel_at: shape.cancelAt ?? null,
     ended_at: shape.endedAt ?? null,
     trial_end: shape.trialEnd ?? null,
     metadata: shape.organizationId === undefined ? {} : { organization_id: shape.organizationId },

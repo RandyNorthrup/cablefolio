@@ -40,10 +40,17 @@ const nonEmpty = z.string().check(z.minLength(1, 'must not be empty'));
 const priceIdSchema = z
   .string()
   .check(z.regex(/^price_[A-Za-z0-9]+$/u, 'must be a Stripe Price id'));
-/** One tier's Prices: monthly, yearly, or both. */
+const pastPricesSchema = z.optional(z.array(priceIdSchema));
+/**
+ * One tier's Prices: monthly, yearly, or both, and under `past` those it was
+ * sold at before. A subscriber keeps the Price they subscribed at (the price
+ * lock), so a Price replaced here moves to `past`: still known for what it is,
+ * never sold again.
+ */
 const tierPricesSchema = z.object({
   month: z.optional(priceIdSchema),
   year: z.optional(priceIdSchema),
+  past: z.optional(z.object({ month: pastPricesSchema, year: pastPricesSchema })),
 });
 /**
  * The Price of each paid tier and interval sold; a tier with none is not sold.
@@ -265,7 +272,12 @@ function parseBilling(
     );
   }
   const ids = [...PAID_PLAN_TIERS, 'field' as const]
-    .flatMap((tier) => BILLING_INTERVALS.map((interval) => prices[tier]?.[interval]))
+    .flatMap((tier) =>
+      BILLING_INTERVALS.flatMap((interval) => [
+        prices[tier]?.[interval],
+        ...(prices[tier]?.past?.[interval] ?? []),
+      ]),
+    )
     .filter((id) => id !== undefined);
   if (new Set(ids).size !== ids.length) {
     throw new ConfigError(

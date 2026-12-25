@@ -3,7 +3,7 @@
 
 import * as z from 'zod/mini';
 import { commonRecord } from '../i18n/index.ts';
-import { idSchema, timestampSchema } from './common.ts';
+import { addSeatSchema, idSchema, timestampSchema } from './common.ts';
 import { emailAddressSchema, emailTokenSchema } from './identity.ts';
 import { assignableRoleSchema, displayNameSchema, passwordSchema, roleSchema } from './user.ts';
 
@@ -43,12 +43,7 @@ export const invitationInputSchema = z.strictObject({
   role: assignableRoleSchema,
   /** The one client to limit the account to; a client's portal sign-in must have one. */
   clientScope: z._default(z.nullable(idSchema), null),
-  /**
-   * Buy the seat the invitation needs: sent after a 402
-   * `seat_purchase_required` was shown and confirmed, with the moment its price
-   * was previewed at, so the charge is the one the manager saw.
-   */
-  addSeat: z.optional(z.strictObject({ prorationDate: z.int().check(z.positive()) })),
+  addSeat: z.optional(addSeatSchema),
 });
 export type InvitationInput = z.infer<typeof invitationInputSchema>;
 

@@ -13,7 +13,13 @@ import {
   USERNAME_MAX_LENGTH,
 } from '../constants.ts';
 import { commonRecord, tCommon } from '../i18n/index.ts';
-import { currencySchema, idSchema, localeSchema, timestampSchema } from './common.ts';
+import {
+  addSeatSchema,
+  currencySchema,
+  idSchema,
+  localeSchema,
+  timestampSchema,
+} from './common.ts';
 
 // Accounts. The owner is the one account that cannot be deleted; admins manage
 // admins and users; users create and edit but never delete a client or a
@@ -102,6 +108,7 @@ export const userInputSchema = z.strictObject({
   mustChangePassword: z._default(z.boolean(), true),
   /** The one client to limit the account to; a client account must have one. */
   clientScope: z._default(z.nullable(idSchema), null),
+  addSeat: z.optional(addSeatSchema),
 });
 export type UserInput = z.infer<typeof userInputSchema>;
 
@@ -172,6 +179,8 @@ export const userPatchSchema = z.strictObject({
   clientScope: z.optional(z.nullable(idSchema)),
   /** Let a field account reveal stored secrets, or take that back; refused for any other role. */
   revealGranted: z.optional(z.boolean()),
+  /** For a role that takes another kind of seat, when every paid one of that kind is taken. */
+  addSeat: z.optional(addSeatSchema),
 });
 export type UserPatch = z.infer<typeof userPatchSchema>;
 

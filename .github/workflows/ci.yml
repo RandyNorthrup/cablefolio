@@ -9,8 +9,8 @@
 #
 # The long jobs: the end-to-end suite runs on every change, one runner for
 # each browser; the red drill (each feature's tests must fail on a planted
-# defect) runs the plants a pull request can affect, and all of them, shared out
-# over several runners, once a week and on demand.
+# defect) runs the plants a pull request can affect, and all of them once a week
+# and on demand, shared out over ten runners.
 #
 # Third-party actions are pinned to commit SHAs (semgrep's
 # github-actions-mutable-action-tag); the trailing comment records the tag the
@@ -186,11 +186,18 @@ jobs:
           path: playwright-report/site/
           retention-days: 14
 
-  drill:
-    name: Red drill (each feature's tests go red on a planted defect)
-    if: github.event_name == 'pull_request'
+  drill-share:
+    name: Red drill, share ${{ matrix.share }} of 10
+    # Shared out, because every plant in one job comes close to the six hours a
+    # hosted runner may work, and a change to a module that most tests load
+    # affects every plant.
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -203,40 +210,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run types
-      - name: Drill what the pull request can affect
+      - name: Drill this share of the plants (on a pull request, of those it can affect)
         env:
-          BASE_REF: ${{ github.base_ref }}
-        run: npm run drill -- --changed "origin/$BASE_REF"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        continue-on-error: true
-        with:
-          name: red-drill-evidence
-          path: temp/red-drill-*/
-          retention-days: 14
-
-  full-drill:
-    name: Red drill, every plant (share ${{ matrix.share }} of 6)
-    # One job for all of them would come close to the six hours a hosted runner
-    # may work: they took over four and a half on a twenty-core workstation.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        share: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - run: npm run types
-      - run: npm run drill -- --shard ${{ matrix.share }}/6
+          SHARE: ${{ matrix.share }}
+          SINCE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: npm run drill -- --shard "$SHARE/10" ${SINCE:+--changed "$SINCE"}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         continue-on-error: true
@@ -244,6 +222,19 @@ jobs:
           name: red-drill-evidence-${{ matrix.share }}
           path: temp/red-drill-*/
           retention-days: 14
+
+  drill:
+    name: Red drill (each feature's tests go red on a planted defect)
+    # The one required check for all the shares. It runs even when a share
+    # failed: a skipped check would count as passed.
+    if: always() && github.event_name != 'push'
+    needs: drill-share
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every share must have passed
+        env:
+          RESULT: ${{ needs.drill-share.result }}
+        run: test "$RESULT" = success
 
   lighthouse:
     name: Lighthouse (performance, accessibility, best practices)

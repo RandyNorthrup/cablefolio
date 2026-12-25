@@ -69,6 +69,7 @@ export const stripeSubscriptionSchema = z.object({
   customer: z.string(),
   status: subscriptionStatusSchema,
   cancel_at_period_end: z.boolean(),
+  cancel_at: z.optional(z.nullable(z.int())),
   ended_at: z.optional(z.nullable(z.int())),
   trial_end: z.optional(z.nullable(z.int())),
   metadata: z._default(z.record(z.string(), z.string()), {}),
@@ -90,7 +91,8 @@ const priceSchema = z.object({
 export type StripePrice = z.infer<typeof priceSchema>;
 
 const sessionSchema = z.object({ id: z.string(), url: z.string() });
-const previewSchema = z.object({ amount_due: z.int(), currency: z.string() });
+/** What an invoice would come to: its total (below zero is credit kept for later ones) and what is due of it. */
+const previewSchema = z.object({ amount_due: z.int(), total: z.int(), currency: z.string() });
 export type InvoicePreview = z.infer<typeof previewSchema>;
 const errorSchema = z.object({
   error: z.object({ message: z.optional(z.string()), code: z.optional(z.string()) }),
