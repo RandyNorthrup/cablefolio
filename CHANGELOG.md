@@ -8,6 +8,10 @@ until then.
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-25
+
+No migrations.
+
 ### Added
 
 - The corners of a room, a wall, or a markup on a floor plan can be moved one at
@@ -28,8 +32,12 @@ until then.
 
 - A shape dragged on a floor plan moves with the pointer, and keeps its form at the
   plan's edge. It used to jump to its new place when it was let go.
-- On a touch screen the smaller buttons, fields, chips, and links in rows are now a
-  full 44 pixels high. They were 32 to 40, and links in tables 19.
+- On a touch screen the smaller buttons and fields are as high as the main ones, 44
+  pixels; they were 32 to 40. Links in tables and lists are easier to hit too.
+- Restoring a backup to Cloudflare uploads eight files at a time instead of one,
+  tries one that fails again, and names any that still did not go up instead of
+  stopping at the first. The restore runbook now records a full restore to a new
+  Cloudflare database and bucket, which had not been tried before.
 
 ### Fixed
 

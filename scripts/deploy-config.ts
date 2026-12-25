@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -51,15 +51,38 @@ export function configPath(file: string): string {
 
 const WRANGLER = path.join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
 
+function wranglerArguments(args: readonly string[]): string[] {
+  return [WRANGLER, ...args, '--config', configPath(deployConfig())];
+}
+
 /**
  * Runs Wrangler on this checkout's deployment and answers its exit code. Node
  * runs it itself, not a shell, so an argument such as "text/plain;
  * charset=utf-8" reaches it whole on every platform.
  */
 export function runWrangler(args: readonly string[]): number {
-  const config = configPath(deployConfig());
-  const result = spawnSync(process.execPath, [WRANGLER, ...args, '--config', config], {
-    stdio: 'inherit',
-  });
+  const result = spawnSync(process.execPath, wranglerArguments(args), { stdio: 'inherit' });
   return result.status ?? 1;
+}
+
+/**
+ * The same without waiting for it, so several can run at once: its exit code,
+ * with what it said only when it failed.
+ */
+export async function startWrangler(args: readonly string[]): Promise<number> {
+  return await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, wranglerArguments(args), {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    const said: Buffer[] = [];
+    child.stdout.on('data', (part: Buffer) => said.push(part));
+    child.stderr.on('data', (part: Buffer) => said.push(part));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code !== 0) {
+        process.stderr.write(Buffer.concat(said));
+      }
+      resolve(code ?? 1);
+    });
+  });
 }

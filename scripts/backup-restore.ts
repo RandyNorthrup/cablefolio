@@ -31,7 +31,9 @@
 //      they reset it by email);
 //   4. with --apply-database, runs restore.sql through `wrangler d1 execute`;
 //      with --upload-bucket, puts every object back through
-//      `wrangler r2 object put` with the content type it was stored with.
+//      `wrangler r2 object put` with the content type it was stored with,
+//      several at a time to a remote bucket, trying one that fails again
+//      before giving up on it.
 //      --local (with --persist-to for a state folder) or --remote picks where.
 //
 // Runs directly under Node 24 (type stripping), which is why every relative
@@ -58,11 +60,19 @@ import { backupManifestSchema } from '../shared/schemas/backup.ts';
 import { hashPassword } from '../worker/auth/password.ts';
 import { type ArchiveSource, openArchive } from '../worker/backup/archive.ts';
 import { readPlainArchive, restoreSql, restoreStatements } from '../worker/backup/restore.ts';
-import { runWrangler } from './deploy-config.ts';
+import { atOnce } from './at-once.ts';
+import { runWrangler, startWrangler } from './deploy-config.ts';
 
 const RANDOM_PASSWORD_BYTES = 24;
 /** How much of a failed wrangler command the message repeats: the command and its first argument. */
 const COMMAND_WORDS_SHOWN = 3;
+/** Each file is one wrangler command of a second or more, so several go up at a time. */
+const REMOTE_UPLOADS = 8;
+/** A local state folder is one database file, which one command at a time may write. */
+const LOCAL_UPLOADS = 1;
+const UPLOAD_TRIES = 3;
+/** How often the upload says how far it is, in files. */
+const UPLOADS_PER_LINE = 100;
 
 const { values } = parseArgs({
   options: {
@@ -220,8 +230,13 @@ if (database !== undefined || bucket !== undefined) {
     wrangler(['d1', 'execute', database, '--file', sqlFile, '--yes', ...where]);
   }
   if (bucket !== undefined) {
-    for (const file of files) {
-      wrangler([
+    let sent = 0;
+    const turns = {
+      limit: values.remote ? REMOTE_UPLOADS : LOCAL_UPLOADS,
+      tries: UPLOAD_TRIES,
+    };
+    const failed = await atOnce(files, turns, async (file) => {
+      const code = await startWrangler([
         'r2',
         'object',
         'put',
@@ -232,6 +247,19 @@ if (database !== undefined || bucket !== undefined) {
         file.contentType,
         ...where,
       ]);
+      if (code !== 0) {
+        return false;
+      }
+      sent += 1;
+      if (sent % UPLOADS_PER_LINE === 0 || sent === files.length) {
+        console.info(`${String(sent)} of ${String(files.length)} file(s) uploaded.`);
+      }
+      return true;
+    });
+    if (failed.length > 0) {
+      fail(
+        `${String(failed.length)} file(s) did not upload; put each one back as the runbook's step 3 shows:\n${failed.map(({ key }) => key).join('\n')}`,
+      );
     }
   }
   console.info('Restored.');

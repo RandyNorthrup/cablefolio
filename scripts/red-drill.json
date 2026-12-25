@@ -1,5 +1,33 @@
 [
   {
+    "gap": "W24-restore",
+    "label": "restore: a file that failed once is given up on",
+    "file": "scripts/at-once.ts",
+    "find": "attempt < tries && !done",
+    "replace": "attempt < 1 && !done",
+    "project": "node",
+    "tests": ["scripts/at-once.test.ts"],
+    "expectedFailure": {
+      "file": "scripts/at-once.test.ts",
+      "test": "atOnce tries a failed item again, and answers the ones that never worked",
+      "diagnostic": "expected [ 5, 7 ] to deeply equal [ 7 ]"
+    }
+  },
+  {
+    "gap": "W24-restore",
+    "label": "restore: a file that never uploaded is not named",
+    "file": "scripts/at-once.ts",
+    "find": "        failed.push(item);\n",
+    "replace": "",
+    "project": "node",
+    "tests": ["scripts/at-once.test.ts"],
+    "expectedFailure": {
+      "file": "scripts/at-once.test.ts",
+      "test": "atOnce tries a failed item again, and answers the ones that never worked",
+      "diagnostic": "expected [] to deeply equal [ 7 ]"
+    }
+  },
+  {
     "gap": "1",
     "label": "contacts: adding a contact writes the wrong history action",
     "file": "worker/routes/contacts.ts",
