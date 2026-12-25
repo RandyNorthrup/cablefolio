@@ -3,8 +3,8 @@
 
 import { vi } from 'vitest';
 
-// jsdom has no layout and no matchMedia, so every media query reads false and a
-// test sees the phone layout. One stub here answers "yes" to whatever is asked,
+// jsdom has no layout, and src/test-setup.ts takes its matchMedia away, so every
+// media query reads false and a test sees the phone layout. One stub here answers "yes" to whatever is asked,
 // which is what the editor pages need to draw their desktop board and what the
 // rack inspector has always needed.
 

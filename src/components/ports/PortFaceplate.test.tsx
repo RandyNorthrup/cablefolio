@@ -233,12 +233,8 @@ describe('PortFaceplate', () => {
     );
     const group = screen.getByRole('group', { name: 'Core switch faceplate' });
     // Port 1 patches the panel, a passive hop with nothing beyond: incomplete.
-    expect(within(group).getByLabelText(/^Port 1:/u)).toHaveAccessibleName(
-      expect.stringContaining('incomplete'),
-    );
-    expect(within(group).getByLabelText(/^Port 2:/u)).toHaveAccessibleName(
-      expect.stringContaining('free'),
-    );
+    expect(within(group).getByLabelText(/^Port 1:/u)).toHaveAccessibleName(/incomplete/u);
+    expect(within(group).getByLabelText(/^Port 2:/u)).toHaveAccessibleName(/free/u);
     // The one shared state key replaces the simpler legend.
     expect(screen.getByRole('list', { name: 'Port state key' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Faceplate legend' })).not.toBeInTheDocument();
@@ -394,7 +390,7 @@ describe('PortFaceplate', () => {
     expect(buttons).toHaveLength(4);
     // Each port is a real, labeled drag handle (a11y), not a bare square.
     expect(buttons[0]).toHaveAttribute('aria-roledescription', 'draggable');
-    expect(buttons[0]).toHaveAccessibleName(expect.stringContaining('Port 1: free'));
+    expect(buttons[0]).toHaveAccessibleName(/Port 1: free/u);
     // No patching means no drag handles: the squares stay plain images.
     render(
       <PortFaceplate item={switchItem} capacity={4} holders={new Map<number, PortHolder>()} />,

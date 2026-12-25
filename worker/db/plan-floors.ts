@@ -148,7 +148,7 @@ export async function floorOfProperty(
   id: string,
 ): Promise<StoredFloor | null> {
   const floor = await getFloor(db, id);
-  return floor !== null && floor.propertyId === propertyId ? floor : null;
+  return floor?.propertyId === propertyId ? floor : null;
 }
 
 /**

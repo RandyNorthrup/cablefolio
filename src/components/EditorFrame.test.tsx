@@ -107,7 +107,7 @@ describe('EditorFrame', () => {
   });
 
   it('keeps the phone on one column: the sides are part of the flow and cannot be hidden', () => {
-    // No matchMedia in jsdom, so the desktop query reads false: the phone case.
+    // No matchMedia in a test, so the desktop query reads false: the phone case.
     localStorage.setItem(EDITOR_PANELS_STORAGE_KEY, 'hidden');
     render(frame());
     expect(screen.queryByRole('button', { name: /panels/u })).not.toBeInTheDocument();

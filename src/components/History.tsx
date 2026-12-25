@@ -174,7 +174,7 @@ function Entry({
   readonly removed: ReadonlySet<string>;
 }) {
   const kind = NODE_KINDS[change.nodeType];
-  const isThisNode = scope !== null && scope.id === change.nodeId;
+  const isThisNode = scope?.id === change.nodeId;
   const place = placeOf(change, scope);
   const gone = change.action === 'deleted' || change.path.some((entry) => removed.has(entry.id));
   const [reverting, setReverting] = useState(false);
