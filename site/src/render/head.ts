@@ -24,7 +24,7 @@ const THEME_COLORS = { light: '#f3f5f8', dark: '#0b1016' } as const;
 
 /** JSON for a <script> block: `<` escaped so `</script>` cannot appear inside it. */
 export function scriptJson(value: unknown): string {
-  return JSON.stringify(value).replaceAll('<', '<');
+  return JSON.stringify(value).replaceAll('<', String.raw`\u003c`);
 }
 
 function meta(name: string, content: string): string {

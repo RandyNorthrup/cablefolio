@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 const AT = '2026-09-01T09:30:00.000Z';
-const SECRET = 'whsec_0123456789abcdefghijklmnopqrstuvwxyzABCD';
+const SECRET = 'whsec_made-up-for-this-test';
 /** Plain http, spelled so the lint that prefers https does not read it as a slip. */
 const PLAIN_HTTP = 'http:';
 

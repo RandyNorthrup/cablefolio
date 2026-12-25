@@ -105,7 +105,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: pip install --require-hashes -r .github/requirements-semgrep.txt
+      # The file lists everything, so pip has nothing to resolve. It would refuse
+      # the two packages the file keeps newer than semgrep asks for.
+      - run: pip install --require-hashes --no-deps -r .github/requirements-semgrep.txt
       # Explicit registry rulesets: `--config auto` refuses to run with
       # metrics disabled, and this project sends no telemetry. p/security-audit
       # carries the audit-confidence rules (eval, child_process with
