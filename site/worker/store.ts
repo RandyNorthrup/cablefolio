@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { MILLISECONDS_PER_SECOND } from '../../shared/constants.ts';
+import { FORM_RETENTION_MONTHS, RATE_ROW_RETENTION_SECONDS } from '../constants.ts';
 import type { ContactInput, FeedbackInput, WaitlistInput } from './schemas.ts';
 
 // The site's one repository: the rows its forms write to SITE_DB
@@ -81,3 +83,27 @@ const MARK_NOTIFIED: Readonly<Record<StoredKind, string>> = {
   waitlist: 'UPDATE waitlist SET notified_at = ? WHERE id = ?',
   contact_messages: 'UPDATE contact_messages SET notified_at = ? WHERE id = ?',
 };
+
+/**
+ * Delete what the privacy policy says is no longer kept: early-access requests
+ * and contact messages FORM_RETENTION_MONTHS after they were last sent, and
+ * rate-limit rows past their day. The Worker's daily run calls it, so it holds
+ * on a site nobody writes to as well.
+ */
+export async function deleteExpired(db: D1Database, now: Date): Promise<number> {
+  const oldest = new Date(now);
+  oldest.setUTCMonth(oldest.getUTCMonth() - FORM_RETENTION_MONTHS);
+  const before = oldest.toISOString();
+  const results = await db.batch([
+    db.prepare('DELETE FROM waitlist WHERE updated_at < ?').bind(before),
+    db.prepare('DELETE FROM contact_messages WHERE created_at < ?').bind(before),
+    db
+      .prepare('DELETE FROM rate_events WHERE at < ?')
+      .bind(Math.floor(now.getTime() / MILLISECONDS_PER_SECOND) - RATE_ROW_RETENTION_SECONDS),
+  ]);
+  let deleted = 0;
+  for (const { meta } of results) {
+    deleted += meta.changes;
+  }
+  return deleted;
+}

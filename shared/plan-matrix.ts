@@ -31,6 +31,7 @@ import {
 /** Each support target in words, as Billing and the guide's support page say it. */
 const SUPPORT_RESPONSE_SENTENCES: Readonly<Record<SupportResponse, string>> = {
   community: 'The guide and the community',
+  two_business_days: 'Email, with a first answer within two business days',
   one_business_day: 'Email, with a first answer within one business day',
   same_business_day: 'Email, with a first answer the same business day',
   four_business_hours: 'Email, with a first answer within four business hours',
@@ -198,6 +199,8 @@ export function planMatrixDifferences(published: unknown, tiers: TierConfig): st
 export interface PolicySentences {
   readonly priceLock: string;
   readonly founding: string;
+  /** What the two above are the price of: the plan and way to pay an organization is on. */
+  readonly priceScope: string;
   readonly moneyBack: string;
   readonly trialExtension: string;
   readonly migrationHelp: string;
@@ -211,9 +214,11 @@ export function supportContact(policy: PlanPolicy, appName: string): string {
 export function policySentences(policy: PlanPolicy, appName: string): PolicySentences {
   const contact = supportContact(policy, appName);
   return {
-    priceLock: `A seat’s price does not change for ${String(policy.priceLockMonths)} months after you subscribe; after that it rises by at most ${String(policy.priceRiseMaxPercent)}% a year, with ${String(policy.priceRiseNoticeDays)} days’ notice.`,
-    founding: `The first ${String(policy.foundingOrganizations)} organizations to subscribe keep their seat price for as long as they stay subscribed.`,
-    moneyBack: `Your first yearly payment comes with a ${String(policy.moneyBackDays)}-day money-back guarantee: ask within ${String(policy.moneyBackDays)} days of paying, at ${contact}.`,
+    priceLock: `A seat’s price does not change for ${String(policy.priceLockMonths)} months from the day your paid subscription starts. After that it rises at most once a year, by at most ${String(policy.priceRiseMaxPercent)}%, and you are told by email at least ${String(policy.priceRiseNoticeDays)} days before.`,
+    founding: `The first ${String(policy.foundingOrganizations)} organizations to pay for a subscription keep their seat price for as long as that subscription runs.`,
+    priceScope:
+      'Another plan, or another way to pay, starts at its price of the day, kept in the same way.',
+    moneyBack: `Your first yearly payment comes with a ${String(policy.moneyBackDays)}-day money-back guarantee: ask within ${String(policy.moneyBackDays)} days of paying, at ${contact}, and what you paid for that year is refunded in full.`,
     trialExtension: `An owner or admin can extend the trial once, to ${String(policy.trialExtensionDays)} days in all, before subscribing.`,
     migrationHelp: `On a yearly plan of ${String(policy.migrationHelp.minSeats)} or more staff seats, moving your records in from IT Glue, Hudu, NetBox, or spreadsheets is done for you, free, up to ${String(policy.migrationHelp.hoursCap)} hours of work: ask at ${contact}.`,
   };
@@ -261,6 +266,7 @@ export function planDocumentValues(
     SUPPORT_CONTACT: supportContact(policy, appName),
     POLICY_PRICE_LOCK: sentences.priceLock,
     POLICY_FOUNDING: sentences.founding,
+    POLICY_PRICE_SCOPE: sentences.priceScope,
     POLICY_MONEY_BACK: sentences.moneyBack,
     POLICY_TRIAL_EXTENSION: sentences.trialExtension,
     POLICY_MIGRATION_HELP: sentences.migrationHelp,

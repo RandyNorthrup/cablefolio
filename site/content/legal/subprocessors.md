@@ -1,38 +1,38 @@
 # Subprocessors
 
-This page lists the third-party service providers ("subprocessors") that process data for us to run the Cablefolio website and the hosted service. If you run Cablefolio yourself, none of this applies to your copy: you choose the providers. This list goes with our [privacy policy](/privacy/) and [data processing agreement](/dpa/).
+This page lists the companies that handle data for the hosted Cablefolio service and this website. If you run Cablefolio yourself, none of this applies to your copy: you choose the providers. It goes with our [privacy policy](/privacy/) and [data processing agreement](/dpa/).
 
-## Core infrastructure
+## Subprocessors of your workspace data
 
-- **Cloudflare, Inc. (United States / global edge network)** — Hosts the public website and application Workers, stores relational data in Cloudflare D1 and binary files (photos, attachments, logos, signatures) in Cloudflare R2, renders PDF reports with Browser Rendering, sends the service's email with Cloudflare Email Service, provides DDoS mitigation and TLS termination, runs Turnstile spam checks on the website's forms, and counts visits to `cablefolio.com` with cookieless Web Analytics.
+These companies handle the documentation your organization records, for us:
 
-## Billing
+- **Cloudflare, Inc. (United States, with a worldwide network)** — Runs the app, stores its database (D1) and its photos and files (R2), makes PDF reports (Browser Run), sends the service's email (Email Service), and protects it from attacks.
+- **Mapbox, Inc. (United States)** — Finds a recorded property's address on a map, and draws map pictures with markers for photos that carry a location. It is sent addresses and positions, never names, logins, photos, or files.
 
-- **Stripe, Inc. (United States / global)** — Processes subscription checkouts, recurring seat billing, proration previews, invoices, customer billing portal sessions, and optional tax calculation (Stripe Tax) for paid plans. Stripe receives billing contact details, payment methods, organization identifiers, and seat counts; it never receives network documentation, photos, files, or stored device credentials. Free plans without a subscription do not send customer payment records to Stripe.
+## Other companies the service works with
 
-## Optional single sign-on providers
+These handle no workspace documentation for us. Each decides for itself how it handles what it receives, under its own privacy policy:
 
-The following identity providers process sign-in requests **only** when a user explicitly chooses to link or sign in with that provider using OpenID Connect (`openid email profile`):
+- **Stripe, LLC (United States)** — Takes payments, and keeps the invoices and the billing portal. It receives the billing contact's email address, the payment details typed into its own pages, the organization's id, and the number of seats. Nothing is sent to Stripe until an owner or admin goes to subscribe.
+- **Google LLC (United States)** — Signs in a person who chooses Google.
+- **Microsoft Corporation (United States)** — Signs in a person who chooses Microsoft.
 
-- **Google LLC (United States / global)** — Sign in with Google.
-- **Microsoft Corporation (United States / global)** — Sign in with Microsoft (personal and Entra ID work accounts).
+## This website
 
-## Mapping
-
-- **Mapbox, Inc. (United States / global)** — Optional geocoding of recorded property addresses and rendering of static property map images with markers for photos that carry a location.
+Cloudflare also hosts this website, stores what its forms send, checks the forms for spam with Turnstile, and counts visits with Web Analytics, which uses no cookies.
 
 ## Email
 
-Cloudflare, above, delivers the service's email: sign-up verification, password resets, invitations, deletion notices, notices about the service, backup failures, and the expiry digest for people who turn it on. There is no separate mail provider, and no marketing mail.
+Cloudflare delivers the service's email: links that confirm an address, password resets, invitations, billing and service notices, deletion notices, backup failures, and the expiry digest for people who turn it on. There is no separate mail provider.
 
-## Customer-configured destinations (not subprocessors)
+## Destinations you choose
 
-Destinations configured directly by your organization are controlled by you, not engaged by us as subprocessors:
+These are yours, not subprocessors of ours:
 
-- **Scheduled backup buckets** — Your own S3-compatible or Cloudflare R2 bucket when you enable nightly encrypted backups in Settings.
-- **Outbound webhooks** — HTTPS endpoints your organization registers to be told of changes to your records and of audit log entries.
-- **MCP AI clients** — Read-only external tools your team connects using your own scoped bearer API tokens.
+- **Backup buckets** — your own S3-compatible or Cloudflare R2 bucket, if you turn on nightly encrypted backups.
+- **Webhooks** — the addresses your organization registers to be told of changes to its records and of audit log entries.
+- **AI clients** — read-only tools your team connects with its own API tokens.
 
 ## Changes to this list
 
-Before authorizing a new subprocessor to handle hosted workspace data, we update this page and give organization owners at least 30 days' advance notice so you can review or object under the [data processing agreement](/dpa/). Questions go to {{SUPPORT_EMAIL}}.
+We update this page and email the owners and admins of every organization at least 30 days before a new subprocessor starts to handle workspace data. The [data processing agreement](/dpa/) says what you can do if you object. Questions go to {{SUPPORT_EMAIL}}.

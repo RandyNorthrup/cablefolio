@@ -23,6 +23,7 @@ import {
   addContactMessage,
   addFeedback,
   addToWaitlist,
+  deleteExpired,
   markNotified,
   type StoredKind,
 } from './store.ts';
@@ -425,5 +426,16 @@ export default {
       return await answerApi(request, env, url);
     }
     return await answerFile(request, env, url);
+  },
+  // Once a day (site/wrangler.jsonc `triggers`): what the forms stored is
+  // deleted when the privacy policy says it is.
+  async scheduled(controller: ScheduledController, env: SiteWorkerEnv): Promise<void> {
+    const deleted = await deleteExpired(env.SITE_DB, new Date(controller.scheduledTime));
+    logEvent({
+      level: 'info',
+      event: 'scheduled',
+      message: 'deleted expired form records',
+      detail: String(deleted),
+    });
   },
 } satisfies ExportedHandler<SiteWorkerEnv>;

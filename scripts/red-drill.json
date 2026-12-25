@@ -15314,5 +15314,61 @@
       "test": "service notices on the Platform page says so where mail is not set up, and still lists what was sent",
       "diagnostic": "expected document not to contain element"
     }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: sign-up can open while the terms name no law",
+    "file": "site/src/checks.ts",
+    "find": "    ...(config.legal.state === null\n",
+    "replace": "    ...(config.legal.state === undefined\n",
+    "project": "node",
+    "tests": ["site/src/checks.test.ts"],
+    "expectedFailure": {
+      "file": "site/src/checks.test.ts",
+      "test": "checkOpening refuses to open sign-up until the terms name a law and an address",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: the legal pages do not say that they are not in force yet",
+    "file": "site/src/pages/company.tsx",
+    "find": "  const pending = spec.hosted && context.waitlist;\n",
+    "replace": "  const pending = spec.hosted && !context.waitlist;\n",
+    "project": "node",
+    "tests": ["site/src/site.test.tsx"],
+    "expectedFailure": {
+      "file": "site/src/site.test.tsx",
+      "test": "the built site says on the hosted service’s legal pages that they are not in force until it opens",
+      "diagnostic": "Not in force yet."
+    }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: contact messages are kept past the time the privacy policy gives",
+    "file": "site/worker/store.ts",
+    "find": "    db.prepare('DELETE FROM contact_messages WHERE created_at < ?').bind(before),\n",
+    "replace": "",
+    "project": "site-worker",
+    "tests": ["site/test/forms.test.ts"],
+    "expectedFailure": {
+      "file": "site/test/forms.test.ts",
+      "test": "the daily run deletes what the privacy policy says is no longer kept, and nothing newer",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: an early-access request is deleted by the day it was first made",
+    "file": "site/worker/store.ts",
+    "find": "DELETE FROM waitlist WHERE updated_at < ?",
+    "replace": "DELETE FROM waitlist WHERE created_at < ?",
+    "project": "site-worker",
+    "tests": ["site/test/forms.test.ts"],
+    "expectedFailure": {
+      "file": "site/test/forms.test.ts",
+      "test": "the daily run deletes what the privacy policy says is no longer kept, and nothing newer",
+      "diagnostic": "to deeply equal"
+    }
   }
 ]

@@ -92,7 +92,7 @@ export function pricingPage(context: BuildContext): PageDraft {
     path: '/pricing/',
     title: 'Pricing: Free, Starter, Pro, and Business plans | Cablefolio',
     name: 'Pricing',
-    description: `Cablefolio pricing: run it yourself for free, with every feature on, or use the hosted service: a free plan, then Starter, Pro, and Business from ${dollars(PLANS[0]?.monthly ?? 0)} per seat a month, with no contract and no minimum.`,
+    description: `Cablefolio pricing: run it yourself for free, with every feature on, or use the hosted service: a free plan, then Starter, Pro, and Business from ${dollars(PLANS[0]?.monthly ?? 0)} per seat a month, with no long-term contract and no minimum.`,
     group: 'Product',
     kicker: 'Pricing',
     crumbs: [],
@@ -108,7 +108,11 @@ export function pricingPage(context: BuildContext): PageDraft {
     ],
     body: (resolve) => (
       <>
-        <PageHeader kicker="Pricing" title="Simple per-seat pricing, no contract" lead={lead}>
+        <PageHeader
+          kicker="Pricing"
+          title="Simple per-seat pricing, no long-term contract"
+          lead={lead}
+        >
           <CtaButtons cta={context.cta} />
         </PageHeader>
         <section className="container section pricing" aria-labelledby="plans-title">
@@ -141,7 +145,9 @@ export function pricingPage(context: BuildContext): PageDraft {
           </fieldset>
           <ul className="plans" aria-label="Plans">
             <li className="plan">
-              <h3>{FREE_PLAN.name}</h3>
+              <div className="plan-name">
+                <h3>{FREE_PLAN.name}</h3>
+              </div>
               <p className="plan-for">{FREE_PLAN.forWhom}</p>
               <p className="plan-price">
                 <span className="price-amount">$0</span>
@@ -154,8 +160,10 @@ export function pricingPage(context: BuildContext): PageDraft {
             </li>
             {PLANS.map((plan) => (
               <li key={plan.name} className={`plan${plan.trial ? ' plan-featured' : ''}`}>
-                <h3>{plan.name}</h3>
-                {plan.trial ? <p className="plan-badge">Free trial plan</p> : null}
+                <div className="plan-name">
+                  <h3>{plan.name}</h3>
+                  {plan.trial ? <p className="plan-badge">Free trial plan</p> : null}
+                </div>
                 <p className="plan-for">{plan.forWhom}</p>
                 <p className="plan-price">
                   <span className="price-monthly">

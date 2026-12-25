@@ -159,6 +159,9 @@ describe('the words', () => {
     expect(supportSentence({ response: 'community', namedContact: false })).toBe(
       'The guide and the community',
     );
+    expect(supportSentence({ response: 'two_business_days', namedContact: false })).toBe(
+      'Email, with a first answer within two business days',
+    );
     expect(supportSentence({ response: 'four_business_hours', namedContact: true })).toBe(
       'Email, with a first answer within four business hours, and a named contact',
     );
@@ -203,10 +206,14 @@ describe('the words', () => {
       'Northwind Docs',
     );
     expect(sentences.priceLock).toBe(
-      'A seat’s price does not change for 18 months after you subscribe; after that it rises by at most 3% a year, with 60 days’ notice.',
+      'A seat’s price does not change for 18 months from the day your paid subscription starts. After that it rises at most once a year, by at most 3%, and you are told by email at least 60 days before.',
     );
-    expect(sentences.founding).toContain('The first 50 organizations to subscribe');
+    expect(sentences.founding).toContain('The first 50 organizations to pay for a subscription');
     expect(sentences.moneyBack).toContain('45-day money-back guarantee');
+    expect(sentences.moneyBack).toContain('refunded in full');
+    expect(planDocumentValues(TIERS, POLICY, 'Northwind Docs')['POLICY_PRICE_SCOPE']).toBe(
+      sentences.priceScope,
+    );
     expect(sentences.trialExtension).toContain('to 21 days in all');
     expect(sentences.migrationHelp).toContain('8 or more staff seats');
     expect(sentences.migrationHelp).toContain('up to 6 hours of work');

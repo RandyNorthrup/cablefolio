@@ -7,7 +7,7 @@ import { documentText, faqsFromMarkdown, howTos } from '../documents.ts';
 import { categoryPath, type KbArticle } from '../kb.ts';
 import { blocksMarkdown } from '../markdown.ts';
 import { Blocks } from '../render/blocks.tsx';
-import { PageHeader, RelatedLinks } from '../render/parts.tsx';
+import { OnThisPage, PageHeader, RelatedLinks } from '../render/parts.tsx';
 import { faqPage, howTo, SEARCH_QUERY_PARAMETER, techArticle } from '../seo.ts';
 import { heading, linkList, twin } from '../twin.ts';
 import type { BuildContext } from '../context.ts';
@@ -261,18 +261,7 @@ function articlePage(context: BuildContext, article: KbArticle, index: number): 
           </nav>
         </article>
         <aside className="aside article-aside">
-          {article.sections.length === 0 ? null : (
-            <nav className="toc" aria-label="On this page">
-              <h2>On this page</h2>
-              <ul>
-                {article.sections.map((section) => (
-                  <li key={section.slug}>
-                    <a href={`#${section.slug}`}>{section.title}</a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+          <OnThisPage sections={article.sections} />
           <RelatedLinks
             title={article.category.name}
             links={siblings.map((each) => ({ href: each.path, label: each.title }))}

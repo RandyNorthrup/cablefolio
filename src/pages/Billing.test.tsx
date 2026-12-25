@@ -886,7 +886,7 @@ describe('the packaging on Billing', () => {
       within(proCard ?? plans).getByText('50 GB a staff seat, pooled across the organization'),
     ).toBeInTheDocument();
     expect(fact('Price lock')).toContain('does not change for 24 months');
-    expect(fact('Price lock')).toContain('The first 100 organizations to subscribe');
+    expect(fact('Price lock')).toContain('The first 100 organizations to pay for a subscription');
     expect(fact('Money back')).toContain('60-day money-back guarantee');
     expect(fact('Moving in')).toContain('5 or more staff seats');
     expect(fact('Moving in')).toContain(`the support address on your ${APP_NAME} receipts`);

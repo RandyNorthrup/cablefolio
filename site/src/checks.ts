@@ -3,7 +3,7 @@
 
 import { planMatrixDifferences } from '../../shared/plan-matrix.ts';
 import { type TierConfig, TRIAL_PLAN_TIER } from '../../shared/schemas/organization.ts';
-import { SITE } from '../config.ts';
+import { SITE, type SiteConfig } from '../config.ts';
 import { OG_HEIGHT, OG_WIDTH } from '../constants.ts';
 import { EXCLUDED_TERMS, KEYWORD_CLUSTERS } from '../content/keywords.ts';
 import { PUBLISHED_PLANS, TRIAL_STAFF_SEATS } from '../content/plans.ts';
@@ -24,7 +24,8 @@ import { NOT_FOUND_PATH, ogImagePath, twinPath } from './paths.ts';
 //   - a {{PLACEHOLDER}} left unfilled, or the app's former name;
 //   - a keyword cluster whose pages do not carry its terms, or a monitoring
 //     term in any title or description;
-//   - a duplicate id, an image without alt text, a missing or mis-sized OG card.
+//   - a duplicate id, an image without alt text, a missing or mis-sized OG card;
+//   - sign-up opened while the terms still lack the law or the address they name.
 
 export interface BuiltFiles {
   /** Text files under dist/ by path (no leading slash): pages, twins, feeds, sitemap, robots, llms. */
@@ -394,6 +395,25 @@ export function checkSite(files: BuiltFiles): string[] {
   checkWords(files, problems);
   checkKeywords(pages, problems);
   return problems;
+}
+
+/**
+ * What keeps sign-up from opening: the terms and the privacy policy have to
+ * name the law that applies and a postal address before anybody accepts them or
+ * pays, and only the owner can say what they are (site/config.ts `legal`).
+ */
+export function checkOpening(config: SiteConfig = SITE): string[] {
+  if (!config.signupOpen) {
+    return [];
+  }
+  return [
+    ...(config.legal.state === null
+      ? ['config: signupOpen is on, but legal.state is not set: the terms name no law']
+      : []),
+    ...(config.legal.postalAddress === null
+      ? ['config: signupOpen is on, but legal.postalAddress is not set: the terms give no address']
+      : []),
+  ];
 }
 
 /**

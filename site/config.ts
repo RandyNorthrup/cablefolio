@@ -33,8 +33,20 @@ export interface SiteConfig {
   readonly selfHostingUrl: string;
   /** The year the copyright line starts. */
   readonly copyrightYear: number;
-  /** The legal entity named in the footer and the legal pages. */
+  /** The person who runs the service, named in the footer and the legal pages. */
   readonly owner: string;
+  /**
+   * What the terms and the privacy policy must name before anybody can sign up
+   * or pay, and only the owner can say: null until they have. The pages say so
+   * meanwhile, and the site's check refuses to open sign-up without them
+   * (site/src/checks.ts `checkOpening`).
+   */
+  readonly legal: {
+    /** The US state whose law and courts the terms name, e.g. "Ohio". */
+    readonly state: string | null;
+    /** The street address or private mailbox printed for notices, on one line. */
+    readonly postalAddress: string | null;
+  };
   /**
    * Claims the copy may make only once they are true.
    * Each is off until the thing it describes is built or verified; the copy
@@ -60,6 +72,10 @@ export const SITE: SiteConfig = {
   selfHostingUrl: 'https://github.com/RandyNorthrup/cablefolio/blob/main/docs/self-hosting.md',
   copyrightYear: 2026,
   owner: 'Randy Northrup',
+  legal: {
+    state: null,
+    postalAddress: null,
+  },
   claims: {
     scanningFieldTested: false,
   },

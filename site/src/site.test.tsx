@@ -150,14 +150,23 @@ describe('the built site', () => {
     expect(file('sitemap.xml')).not.toContain('404');
   });
 
-  it('marks the draft legal pages as drafts, visibly', () => {
-    for (const slug of ['terms', 'acceptable-use', 'dpa', 'subprocessors', 'cookies']) {
-      expect(file(`${slug}/index.html`)).toContain('Draft — pending legal review.');
+  it('says on the hosted service’s legal pages that they are not in force until it opens', () => {
+    const open = buildSite(inputs({ ...SITE, signupOpen: true }));
+    for (const slug of ['terms', 'acceptable-use', 'dpa', 'subprocessors']) {
+      expect(file(`${slug}/index.html`)).toContain('Not in force yet.');
+      expect(file(`${slug}.md`)).toContain('Not in force yet.');
+      expect(open.files.find((each) => each.path === `${slug}/index.html`)?.body).not.toContain(
+        'Not in force yet.',
+      );
       expect(file(`${slug}/index.html`)).toContain(
         '<meta name="robots" content="index, follow, max-image-preview:large">',
       );
     }
-    expect(file('privacy/index.html')).not.toContain('Draft — pending legal review.');
+    expect(file('privacy/index.html')).not.toContain('Not in force yet.');
+    // Nobody but us has read them, and no page may suggest otherwise.
+    expect(
+      offenders(/legal review|legal counsel|reviewed by (?:a|our) (?:lawyer|attorney)/iu),
+    ).toEqual([]);
     for (const processor of ['Cloudflare', 'Stripe', 'Google', 'Microsoft', 'Mapbox']) {
       expect(file('privacy/index.html')).toContain(processor);
       expect(file('subprocessors/index.html')).toContain(processor);

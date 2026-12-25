@@ -18,6 +18,9 @@ Updating needs migration 0142.
   that has field seats.
 - Adding an account, or changing a role, when every paid seat is taken now shows
   what one more seat costs and buys it, as inviting someone already did.
+- `GOVERNANCE.md` says that the emergency custodian can also reach what the paid
+  service runs on, and `docs/hosted-service.md` has the steps for each promise
+  the service makes: refunds, price rises, notices, incidents, and closing down.
 - `STRIPE_PRICES` can name the prices a plan was sold at before (`past`), so
   subscribers who keep an old price stay on their plan when a new one is set.
 - Service notices, for whoever runs an installation that several organizations
@@ -27,6 +30,25 @@ Updating needs migration 0142.
   people it reaches, and the page shows how many mails were sent, are waiting,
   or failed. Nobody gets the same notice twice.
   ([The hosted service's settings](docs/hosted-service.md#service-notices))
+
+### Changed
+
+- The hosted service's support targets are ones that one person can keep: a first
+  answer within two business days on Starter, and within one on Pro and Business.
+  The guide and the website say that these are aims, not guarantees. A support
+  target can be `two_business_days` in `PLAN_TIERS`.
+- What is promised about prices is said in full and in the same words everywhere:
+  when the price lock starts, what it covers, and how long a founding price
+  lasts.
+- The website's terms, privacy policy, data processing agreement, subprocessors
+  list, and acceptable use policy are rewritten. They say that a subscription
+  renews by itself and how to cancel, what is refunded, who is told of a breach
+  and when, that the operator could technically reach stored data, and that a
+  deleted key can be brought back for up to 30 days. They no longer promise a
+  lawyer's review, nor say that there is "no contract".
+- The website deletes early-access requests and contact messages after 24 months.
+- The website's legal pages and changelog list their sections beside the text, as
+  the help articles do.
 
 ### Fixed
 
@@ -41,6 +63,9 @@ Updating needs migration 0142.
 - The plan you are on, under **Compare the plans**, has space around its text;
   its outline cut through the list. What each plan includes is named in the
   plural, so "API tokens" no longer reads as a single one.
+- The website's section headings stand clear of the text above them, its legal
+  pages and changelog line up with their titles, and the plan cards on the
+  pricing page line up with each other.
 - The website's footer, terms, privacy policy, and data processing agreement
   name Randy Northrup, who made Cablefolio and runs its hosted service. A change
   of that name now also moves the date those pages say they were updated.

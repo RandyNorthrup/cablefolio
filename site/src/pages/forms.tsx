@@ -255,7 +255,7 @@ function supportPage(): PageDraft {
     path: SUPPORT_PATH,
     title: `Contact support${BRAND}`,
     name: 'Contact support',
-    description: `Get help with Cablefolio: search the help center first, then write to us here or at ${SITE.supportEmail}. The target for a first reply is one business day on every paid plan.`,
+    description: `Get help with Cablefolio: search the help center first, then write to us here or at ${SITE.supportEmail}. Each paid plan has a target for a first reply.`,
     group: 'Company',
     kicker: 'Support',
     crumbs: [],

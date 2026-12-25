@@ -161,11 +161,12 @@ export function limitSentence(limit: PlanLimit, cap: number, plan: string): stri
 
 /**
  * How fast a tier's support answers (the published targets): docs and the
- * community only, or a first answer by email within one business day, the same
- * business day, or four business hours.
+ * community only, or a first answer by email within two business days, one, the
+ * same business day, or four business hours.
  */
 export const SUPPORT_RESPONSES = [
   'community',
+  'two_business_days',
   'one_business_day',
   'same_business_day',
   'four_business_hours',
@@ -226,7 +227,8 @@ export type TierConfig = z.infer<typeof tierConfigSchema>;
  * The billing policies the service publishes (the PLAN_POLICY Worker var): the
  * price lock (no change for `priceLockMonths`, then at most
  * `priceRiseMaxPercent` a year with `priceRiseNoticeDays` of notice, and the
- * first `foundingOrganizations` to subscribe keep their price), the money-back
+ * first `foundingOrganizations` to subscribe keep their price while that
+ * subscription runs), the money-back
  * days on a first annual payment, how long a trial runs once extended, free
  * migration help on an annual plan of `minSeats` or more (up to `hoursCap`
  * hours), and where to write for support, when there is an address.

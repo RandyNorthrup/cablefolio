@@ -31,6 +31,12 @@ export const RATE_WINDOW_SECONDS = 3600;
 export const WAITLIST_PER_WINDOW = 5;
 export const CONTACT_PER_WINDOW = 5;
 export const FEEDBACK_PER_WINDOW = 30;
+/**
+ * How long an early-access request and a contact message are kept, in months
+ * from the day they were (last) sent: the privacy policy says it, and the
+ * Worker's daily run deletes what is older (site/worker/store.ts).
+ */
+export const FORM_RETENTION_MONTHS = 24;
 /** Rate-limit rows (a hashed address and a time) are deleted after a day. */
 export const RATE_ROW_RETENTION_SECONDS = 86_400;
 

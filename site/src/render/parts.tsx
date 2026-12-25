@@ -264,6 +264,26 @@ export function Checklist({
   );
 }
 
+/** The headings of a long page as links, beside its prose; nothing where there are none. */
+export function OnThisPage({
+  sections,
+}: {
+  readonly sections: readonly { readonly slug: string; readonly title: string }[];
+}) {
+  return sections.length === 0 ? null : (
+    <nav className="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ul>
+        {sections.map((section) => (
+          <li key={section.slug}>
+            <a href={`#${section.slug}`}>{section.title}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /** Links onward: "Read next" lists at the foot of a page. */
 export function RelatedLinks({
   title,

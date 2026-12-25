@@ -93,7 +93,7 @@
         "maxProperties": null,
         "maxShareLinks": 1,
         "madeWithFooter": false,
-        "support": { "response": "one_business_day", "namedContact": false },
+        "support": { "response": "two_business_days", "namedContact": false },
       },
       "pro": {
         "seats": null,
@@ -120,7 +120,7 @@
         "maxProperties": null,
         "maxShareLinks": null,
         "madeWithFooter": false,
-        "support": { "response": "same_business_day", "namedContact": false },
+        "support": { "response": "one_business_day", "namedContact": false },
       },
       "business": {
         "seats": null,
@@ -152,7 +152,7 @@
         "maxProperties": null,
         "maxShareLinks": null,
         "madeWithFooter": false,
-        "support": { "response": "four_business_hours", "namedContact": true },
+        "support": { "response": "one_business_day", "namedContact": true },
       },
     },
     "PLAN_POLICY": {

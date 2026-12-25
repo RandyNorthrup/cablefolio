@@ -1,8 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { createScheduledController } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { CONTACT_PER_WINDOW, FEEDBACK_PER_WINDOW, WAITLIST_PER_WINDOW } from '../constants.ts';
+import {
+  CONTACT_PER_WINDOW,
+  FEEDBACK_PER_WINDOW,
+  RATE_ROW_RETENTION_SECONDS,
+  WAITLIST_PER_WINDOW,
+} from '../constants.ts';
 import { freshIp, post, rows } from './helpers.ts';
 
 // The site's three form routes in real workerd with the site's own D1
@@ -296,5 +302,39 @@ describe('the forms say so when they are not set up', () => {
     expect(
       await rows('SELECT notified_at FROM contact_messages WHERE email = ?', 'nomail@example.com'),
     ).toEqual([{ notified_at: null }]);
+  });
+});
+
+describe('the daily run', () => {
+  it('deletes what the privacy policy says is no longer kept, and nothing newer', async () => {
+    const { env } = await import('cloudflare:workers');
+    const { default: worker } = await import('../worker/index.ts');
+    const now = Date.parse('2029-03-31T09:17:00.000Z');
+    const add = async (name: string, at: string) => {
+      const email = `${name}@retention.example`;
+      await env.SITE_DB.batch([
+        env.SITE_DB.prepare(
+          "INSERT INTO waitlist (id, email, created_at, updated_at) VALUES (?1, ?2, '2020-01-01T00:00:00.000Z', ?3)",
+        ).bind(crypto.randomUUID(), email, at),
+        env.SITE_DB.prepare(
+          "INSERT INTO contact_messages (id, name, email, topic, message, created_at) VALUES (?1, 'A', ?2, 'other', 'Hello there', ?3)",
+        ).bind(crypto.randomUUID(), email, at),
+      ]);
+    };
+    await add('old', '2027-03-31T09:16:59.000Z');
+    await add('kept', '2027-03-31T09:17:01.000Z');
+    await env.SITE_DB.prepare(
+      "INSERT INTO rate_events (form, source, at) VALUES ('contact', 'old-source', ?1), ('contact', 'new-source', ?2)",
+    )
+      .bind(now / 1000 - RATE_ROW_RETENTION_SECONDS - 1, now / 1000 - 60)
+      .run();
+    await worker.scheduled(createScheduledController({ scheduledTime: new Date(now) }), env);
+    const like = '%@retention.example';
+    const kept = [{ email: 'kept@retention.example' }];
+    expect(await rows('SELECT email FROM waitlist WHERE email LIKE ?', like)).toEqual(kept);
+    expect(await rows('SELECT email FROM contact_messages WHERE email LIKE ?', like)).toEqual(kept);
+    expect(
+      await rows('SELECT source FROM rate_events WHERE source LIKE ? ORDER BY source', '%-source'),
+    ).toEqual([{ source: 'new-source' }]);
   });
 });

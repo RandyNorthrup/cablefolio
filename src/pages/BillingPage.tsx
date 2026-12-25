@@ -563,7 +563,10 @@ function PlanCatalogue({
 function Promises({ catalog }: { readonly catalog: PlanCatalog }) {
   const sentences = policySentences(catalog.policy, APP_NAME);
   const promises: readonly { readonly term: string; readonly text: string }[] = [
-    { term: 'Price lock', text: `${sentences.priceLock} ${sentences.founding}` },
+    {
+      term: 'Price lock',
+      text: `${sentences.priceLock} ${sentences.founding} ${sentences.priceScope}`,
+    },
     { term: 'Money back', text: sentences.moneyBack },
     { term: 'A longer trial', text: sentences.trialExtension },
     { term: 'Moving in', text: sentences.migrationHelp },

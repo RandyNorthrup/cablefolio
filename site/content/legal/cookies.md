@@ -25,6 +25,10 @@ The app also keeps some things on your own device. None of it is used for tracki
 - **A language choice for one tab (`sessionStorage`)** — kept until you close the tab.
 - **Offline copies (Cache storage and IndexedDB)** — a copy of the app itself, the properties you keep offline with their contacts, photos, and files, and the changes waiting to be sent. Stored logins are never kept there. Signing out deletes the offline copies.
 
+## On Stripe's pages
+
+Paying for a plan, and managing the subscription, happens on Stripe's own pages. Stripe sets its own cookies there, as its [cookie policy](https://stripe.com/legal/cookies-policy) says.
+
 ## Managing cookies
 
 Because every cookie Cablefolio sets is strictly necessary to keep you signed in securely, blocking them in your browser settings prevents signing in to the hosted app or client portal. Browsing the public website and documentation requires no cookies at all. For questions, see the [privacy policy](/privacy/) or write to {{SUPPORT_EMAIL}}.

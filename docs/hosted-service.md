@@ -86,6 +86,67 @@ customers and when. Which accounts it went to is kept only while those accounts
 exist, and no email address is stored with it. Sending one is an entry in the
 installation's own audit log.
 
+## Keeping what the service promises
+
+The [pricing page](https://cablefolio.com/pricing/), the
+[terms](https://cablefolio.com/terms/), and the
+[data processing agreement](https://cablefolio.com/dpa/) make promises that the
+code does not keep by itself. These are the steps for each.
+
+**Money back.** A customer asks within 60 days of the first yearly payment, once
+for each organization.
+
+1. In Stripe, find the customer by the billing email address, and check the date
+   of the first yearly invoice.
+2. Refund that payment in full, and every payment for a seat or a change of plan
+   since. Choose **Requested by customer** as the reason.
+3. Cancel the subscription immediately, without proration. The webhook makes the
+   organization read-only at once, and its data is kept 30 days from then.
+4. Write back with the amount and how to export, under **Settings**, then
+   **Organization**.
+
+**A price rise.** Nobody's price changes in the first 24 months, a founding
+organization's never does, and nobody's changes twice in 12 months.
+
+1. Make the new Price in Stripe, at most 5% above what the subscriber pays. Put
+   its id in `STRIPE_PRICES`, and move the old id to `past`.
+2. At least 90 days before, send a [service notice](#service-notices) with the
+   old price, the new one, the date, whom it concerns, and how to cancel.
+3. On the date, move the subscription to the new Price in Stripe, without
+   proration. The email the app sends 28 days before a renewal then says the new
+   amount.
+
+**A new subprocessor, or changed terms.** Send a service notice at least 30 days
+before it applies, and change the page on the website in the same week. If
+somebody objects and cancels, refund the unused part of what they paid in
+advance.
+
+**Moving in.** A yearly plan of 5 or more staff seats gets up to 4 hours of help
+with bringing records over. Agree on a time by email, have the customer make the
+export from their old tool, and use the importers in their own workspace, on a
+guest or staff account that they create and remove.
+
+**A security incident.** The clock starts when you become aware of it, not when
+it is confirmed.
+
+1. Stop it: revoke the token, key, or session involved, or turn the service off.
+2. Write down when you learned of it, what you know, and what you did, and keep
+   adding to it. Save the logs before they expire.
+3. Work out from the audit logs and the Worker's logs which organizations and
+   what kinds of data it touched.
+4. Within 72 hours, and sooner if you can, email the owners and admins of each
+   one, or send a service notice if it touched everybody: what happened, what
+   data, what has been done, what they can do, and whom to ask. Send what you
+   know and follow up; do not wait for the full picture.
+5. Look up which laws ask you to tell people or an authority about your own
+   account and billing data.
+6. When it is over, fix the cause in public, with a test, and publish a security
+   advisory if the code was at fault.
+
+**Closing the service.** Send a service notice 90 days before, stop new sign-ups
+and renewals, refund the unused part of what was paid in advance, and leave
+export working to the last day.
+
 ## The public website
 
 The website, its help center, and its forms are a second Worker, in `site/`.
