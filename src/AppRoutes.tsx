@@ -4,7 +4,7 @@
 import { lazy, type ReactNode, Suspense } from 'react';
 import { Route, Switch } from 'wouter';
 import { SessionGate } from './auth/SessionGate.tsx';
-import { StatusMessage } from './components/StatusMessage.tsx';
+import { ScreenStatus } from './components/StatusMessage.tsx';
 import { t } from './i18n/first-load.ts';
 import { LoginPage } from './pages/LoginPage.tsx';
 
@@ -66,7 +66,7 @@ const PrivacyPage = lazy(async () => {
 
 /** What stands in for a part of the app that is still on its way. */
 function Loading() {
-  return <StatusMessage>{t('app_routes.loading')}</StatusMessage>;
+  return <ScreenStatus>{t('app_routes.loading')}</ScreenStatus>;
 }
 
 /** One of the pages about the app, in its frame, once both have loaded. */

@@ -54,3 +54,15 @@ export function StatusMessage({ tone = 'info', landing = false, children }: Stat
     </p>
   );
 }
+
+/**
+ * A status line with the screen to itself, before there is a page to put it
+ * in: the session check, and the first load of the app's code.
+ */
+export function ScreenStatus(props: StatusMessageProps) {
+  return (
+    <div className={styles['screen']}>
+      <StatusMessage {...props} />
+    </div>
+  );
+}

@@ -22,3 +22,14 @@
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
+
+/* With no page around it yet, the line stands in the middle of the screen.
+   At the top it was flush against the browser's corner. Short of the full
+   height, so a notice above it (offline) does not make the screen scroll. */
+.screen {
+  display: grid;
+  place-content: center;
+  min-height: 80dvh;
+  padding: var(--space-4);
+  text-align: center;
+}

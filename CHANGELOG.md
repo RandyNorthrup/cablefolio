@@ -13,6 +13,11 @@ until then.
 - The website's footer, terms, privacy policy, and data processing agreement
   name Randy Northrup, who made Cablefolio and runs its hosted service. A change
   of that name now also moves the date those pages say they were updated.
+- With the sidebar hidden, the button that brings it back no longer sits on the
+  corner of the page title.
+- The line shown while the app first loads stands in the middle of the screen,
+  not in its corner.
+- The line in a table with no rows starts where the first column does.
 
 ## [4.0.1] - 2026-12-25
 

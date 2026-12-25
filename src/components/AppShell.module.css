@@ -271,6 +271,15 @@
   }
 }
 
+/* With the panel hidden its toggle stands at the screen's edge, wider than the
+   page's margin there: the page starts clear of it. On screen only, since
+   paper has no toggle. */
+@media screen and (width >= 64rem) {
+  .sidebar-toggle:not([data-open]) + main .content {
+    padding-inline-start: calc(var(--space-10) + var(--space-2));
+  }
+}
+
 /* Printed, a page is its content alone: no header, rail, or toggle, and no padding around it.
    The skip link takes itself off the page in SkipLink.module.css. */
 @media print {
