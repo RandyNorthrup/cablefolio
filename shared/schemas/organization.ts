@@ -475,10 +475,19 @@ export const planChangeSchema = z.object({
 export type PlanChange = z.infer<typeof planChangeSchema>;
 /** POST /api/organization/billing/plan/preview, which takes what Checkout does. */
 export const planChangeEnvelopeSchema = z.object({ change: planChangeSchema });
-/** POST /api/organization/billing/plan: the change, with the moment its price was shown at. */
+/**
+ * POST /api/organization/billing/plan: the change, with the seats and the price
+ * that were shown and the moment they were shown at. The move is made only while
+ * it still comes to that.
+ */
 export const planChangeInputSchema = z.strictObject({
   tier: paidPlanTierSchema,
   interval: billingIntervalSchema,
+  staffSeats: z.int(),
+  fieldSeats: z.int(),
+  amountDue: z.int(),
+  credit: z.int(),
+  renewalAmount: z.nullable(z.int()),
   prorationDate: z.int().check(z.positive()),
 });
 export type PlanChangeInput = z.infer<typeof planChangeInputSchema>;

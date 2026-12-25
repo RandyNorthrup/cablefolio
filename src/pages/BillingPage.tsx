@@ -223,8 +223,8 @@ function planName({ tier, interval }: BillingCheckout): string {
 
 interface PlanOffersProps {
   readonly organization: Organization;
-  /** What a button does, before the plan's name: "Subscribe to". */
-  readonly verb: string;
+  /** What a button does with the plan it names: "Subscribe to Pro, yearly". */
+  readonly action: 'billing_page.move_to' | 'billing_page.subscribe_to';
   readonly disabled: boolean;
   readonly onChoose: (offer: BillingCheckout) => void;
 }
@@ -233,7 +233,7 @@ interface PlanOffersProps {
  * The plans sold here, a row each, with its price per seat and a button for each
  * way to pay; the one the organization pays for now is marked instead.
  */
-function PlanOffers({ organization, verb, disabled, onChoose }: PlanOffersProps) {
+function PlanOffers({ organization, action, disabled, onChoose }: PlanOffersProps) {
   // The prices are Stripe's; while they load, or when Stripe cannot be read,
   // the rows show none and the buttons still work.
   const listed = usePlanPrices().data;
@@ -267,7 +267,7 @@ function PlanOffers({ organization, verb, disabled, onChoose }: PlanOffersProps)
                   className={`${buttons['secondary'] ?? ''} ${buttons['small'] ?? ''}`}
                   type="button"
                   disabled={disabled}
-                  aria-label={`${verb} ${planName(offer)}`}
+                  aria-label={t(action, { plan: planName(offer) })}
                   onClick={() => {
                     onChoose(offer);
                   }}
@@ -304,7 +304,7 @@ function Subscribe({ organization }: { readonly organization: Organization }) {
       </p>
       <PlanOffers
         organization={organization}
-        verb="Subscribe to"
+        action="billing_page.subscribe_to"
         disabled={checkout.isPending}
         onChoose={(offer) => {
           checkout.mutate(offer);
@@ -334,8 +334,12 @@ function renewalText(change: PlanChange): string {
 /** What a plan change comes to: due today (or kept as credit), the seats it carries, and each renewal. */
 function ChangeCost({ change }: { readonly change: PlanChange }) {
   const seats = [
-    ...(change.staffSeats === 0 ? [] : [`${String(change.staffSeats)} staff`]),
-    ...(change.fieldSeats === 0 ? [] : [`${String(change.fieldSeats)} field`]),
+    ...(change.staffSeats === 0
+      ? []
+      : [t('billing_page.staff_seats_kept', { count: change.staffSeats })]),
+    ...(change.fieldSeats === 0
+      ? []
+      : [t('billing_page.field_seats_kept', { count: change.fieldSeats })]),
   ].join(', ');
   return (
     <>
@@ -374,11 +378,13 @@ function ChangeSheet({
   const failure = change.error ?? preview.error;
   return (
     <ConfirmSheet
-      title={`Move to ${planName(offer)}`}
+      title={t('billing_page.move_to', { plan: planName(offer) })}
       confirmLabel={
         cost !== undefined && cost.amountDue > 0
-          ? `Pay ${formatMoney(cost.amountDue, cost.currency)} and change plan`
-          : 'Change plan'
+          ? t('billing_page.pay_and_change_plan', {
+              amount: formatMoney(cost.amountDue, cost.currency),
+            })
+          : t('billing_page.change_plan')
       }
       confirmClassName={buttons['primary']}
       disabled={cost === undefined || change.isPending}
@@ -386,12 +392,21 @@ function ChangeSheet({
       onClose={onClose}
       onConfirm={() => {
         if (cost !== undefined) {
+          const { staffSeats, fieldSeats, amountDue, credit, renewalAmount, prorationDate } = cost;
           change.mutate(
-            { ...offer, prorationDate: cost.prorationDate },
+            {
+              ...offer,
+              staffSeats,
+              fieldSeats,
+              amountDue,
+              credit,
+              renewalAmount,
+              prorationDate,
+            },
             {
               onSuccess: onClose,
               onError: () => {
-                // The price may have been too old to charge: show today's again.
+                // The price may be too old to charge, or have changed: show today's.
                 price(offer);
               },
             },
@@ -420,7 +435,7 @@ function ChangePlan({ organization }: { readonly organization: Organization }) {
       <p className={surfaces['lead']}>{t('billing_page.change_plan_lead')}</p>
       <PlanOffers
         organization={organization}
-        verb="Move to"
+        action="billing_page.move_to"
         disabled={chosen !== null}
         onChoose={setChosen}
       />

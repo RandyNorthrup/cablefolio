@@ -23,11 +23,13 @@ import { plural } from '../../shared/plural.ts';
 import { canManageUsers } from '../../shared/roles.ts';
 import {
   BILLING_INTERVAL_LABELS,
+  type BillingCheckout,
   billingCheckoutSchema,
   type FieldPrice,
   type PaidPlanTier,
   type PlanCatalog,
   type PlanChange,
+  type PlanChangeInput,
   planChangeInputSchema,
   PLAN_TIER_LABELS,
   type PlanPrice,
@@ -452,8 +454,8 @@ function checkoutTrialEnd(organization: OrganizationRecord, now: number): number
 /**
  * Checkout's field-seat line: the field seats in use, on the field seat's Price
  * for the interval chosen, or none when none are in use. A plan without field
- * seats, or field seats not sold at that interval here, is refused while field
- * seats are in use, with the way out.
+ * seats, or with fewer than are in use, or field seats not sold at that interval
+ * here, is refused while field seats are in use, with the way out.
  */
 async function checkoutFieldLine(
   c: Context<AppEnv>,
@@ -473,6 +475,12 @@ async function checkoutFieldLine(
       `The ${PLAN_TIER_LABELS[tier]} plan has no field seats, and this organization has ${String(used)}. Remove them, or choose a plan with field seats.`,
     );
   }
+  const cap = tiers[tier].fieldSeats;
+  if (used > cap) {
+    throw invalid(
+      `The ${PLAN_TIER_LABELS[tier]} plan has at most ${plural(cap, 'field seat', 'field seats')}, and this organization uses ${String(used)}. Remove some, or choose a larger plan.`,
+    );
+  }
   const price = fieldPriceOf(billing.prices, interval);
   if (price === null) {
     throw invalid(
@@ -487,7 +495,7 @@ function assertStaffSeatsFit(tiers: TierConfig, tier: PaidPlanTier, seats: numbe
   const cap = tiers[tier].seats;
   if (cap !== null && seats > cap) {
     throw invalid(
-      `The ${PLAN_TIER_LABELS[tier]} plan has at most ${String(cap)} staff seats, and this organization uses ${String(seats)}. Remove some, or choose a larger plan.`,
+      `The ${PLAN_TIER_LABELS[tier]} plan has at most ${plural(cap, 'staff seat', 'staff seats')}, and this organization uses ${String(seats)}. Remove some, or choose a larger plan.`,
     );
   }
 }
@@ -1027,12 +1035,13 @@ interface SeatLine {
  * The field seats once the plan has changed: their item left alone, at the Price
  * it has, while the way to pay stays the same; moved to the field seat's Price
  * for the new one; or taken off where there is none, or the plan has no field
- * seats.
+ * seats (`cap` 0). Seats paid for beyond the plan's cap are given up: nobody
+ * could fill them.
  */
 function fieldAfter(
   prices: BillingConfig['prices'],
   field: StripeSubscription['items']['data'][number] | undefined,
-  included: boolean,
+  cap: number,
   interval: PlanPrice['interval'],
   sameInterval: boolean,
 ): { readonly items: FormParams[]; readonly renewal: readonly SeatLine[] } {
@@ -1040,11 +1049,13 @@ function fieldAfter(
     return { items: [], renewal: [] };
   }
   const price = sameInterval ? field.price.id : fieldPriceOf(prices, interval);
-  if (!included || price === null) {
+  if (cap === 0 || price === null) {
     return { items: [{ id: field.id, deleted: true }], renewal: [] };
   }
-  const line: SeatLine = { price, quantity: field.quantity ?? 0 };
-  return { items: sameInterval ? [] : [{ id: field.id, ...line }], renewal: [line] };
+  const paid = field.quantity ?? 0;
+  const line: SeatLine = { price, quantity: Math.min(paid, cap) };
+  const unchanged = sameInterval && line.quantity === paid;
+  return { items: unchanged ? [] : [{ id: field.id, ...line }], renewal: [line] };
 }
 
 /** The subscription a plan change is made to, or the refusal: none, one that owes, or one set to end. */
@@ -1066,7 +1077,8 @@ async function changeable(c: Context<AppEnv>): Promise<OrganizationRecord> {
 
 /**
  * What a move to a tier and interval changes: the staff item to that tier's
- * Price with its seats as they are, and the field item as `fieldAfter` says.
+ * Price with its seats as they are (up to the plan's cap, where the operator set
+ * one), and the field item as `fieldAfter` says.
  * Refused while seats are in use that the plan, or the way to pay, has no room
  * or no Price for.
  */
@@ -1098,11 +1110,12 @@ async function planChangeOf(
   const field = fieldAfter(
     billing.prices,
     subscriptionItems(subscription, billing.prices).field,
-    tiers[tier].features.includes('field_seats'),
+    tiers[tier].features.includes('field_seats') ? tiers[tier].fieldSeats : 0,
     interval,
     sameInterval,
   );
-  const staff: SeatLine = { price, quantity: item?.quantity ?? 1 };
+  const paid = item?.quantity ?? 1;
+  const staff: SeatLine = { price, quantity: Math.min(paid, tiers[tier].seats ?? paid) };
   return {
     organization,
     subscription,
@@ -1136,16 +1149,17 @@ async function renewalAmount(
 }
 
 /**
- * What moving to another plan, or another way to pay, comes to, with nothing
+ * What a planned change comes to at the moment it is prorated from, with nothing
  * changed: due now for the rest of the period (or kept as credit, for a smaller
  * plan), and at each renewal.
  */
-billingRoutes.post('/plan/preview', async (c) => {
-  manager(c);
-  const billing = billingOf(c.get('config'));
-  const { tier, interval } = await parseJsonBody(c, billingCheckoutSchema);
-  const now = nowSeconds();
-  const planned = await planChangeOf(c, billing, tier, interval, now);
+async function priceOfChange(
+  billing: BillingConfig,
+  planned: PlannedChange,
+  { tier, interval }: BillingCheckout,
+  prorationDate: number,
+  now: number,
+): Promise<PlanChange> {
   const stripe = stripeOf(billing);
   const [preview, renewal] = await atStripe(
     async () =>
@@ -1156,13 +1170,13 @@ billingRoutes.post('/plan/preview', async (c) => {
           subscription_details: {
             items: planned.items,
             proration_behavior: 'always_invoice',
-            proration_date: now,
+            proration_date: prorationDate,
           },
         }),
         renewalAmount(stripe, planned, interval, now),
       ]),
   );
-  const change: PlanChange = {
+  return {
     tier,
     interval,
     staffSeats: planned.staffSeats,
@@ -1172,26 +1186,57 @@ billingRoutes.post('/plan/preview', async (c) => {
     renewalAmount: renewal,
     currency: preview.currency,
     periodEnd: planned.periodEnd,
-    prorationDate: now,
+    prorationDate,
   };
-  return c.json({ change });
+}
+
+/** What moving to another plan, or another way to pay, comes to now. */
+billingRoutes.post('/plan/preview', async (c) => {
+  manager(c);
+  const billing = billingOf(c.get('config'));
+  const choice = await parseJsonBody(c, billingCheckoutSchema);
+  const now = nowSeconds();
+  const planned = await planChangeOf(c, billing, choice.tier, choice.interval, now);
+  return c.json({ change: await priceOfChange(billing, planned, choice, now, now) });
 });
 
 /**
+ * Whether a change still comes to what the manager was shown and agreed to: the
+ * same seats, and the same money today and at each renewal. A seat bought or
+ * given back meanwhile, a credit used, or a new period makes it another price.
+ */
+function asShown(shown: PlanChangeInput, now: PlanChange): boolean {
+  return (
+    shown.staffSeats === now.staffSeats &&
+    shown.fieldSeats === now.fieldSeats &&
+    shown.amountDue === now.amountDue &&
+    shown.credit === now.credit &&
+    shown.renewalAmount === now.renewalAmount
+  );
+}
+
+/**
  * The move itself, charged at the price that was shown, once however often it is
- * sent (Stripe's idempotency key). A price shown too long ago is not charged:
- * 409, and the page shows it again. A declined card changes nothing.
+ * sent (Stripe's idempotency key). A price shown too long ago is not charged, nor
+ * one that is no longer what the move comes to (`asShown`): 409, and the page
+ * shows today's. A declined card changes nothing.
  */
 billingRoutes.post('/plan', async (c) => {
   manager(c);
   const config = c.get('config');
   const billing = billingOf(config);
-  const { tier, interval, prorationDate } = await parseJsonBody(c, planChangeInputSchema);
+  const shown = await parseJsonBody(c, planChangeInputSchema);
+  const { tier, interval, prorationDate } = shown;
   const now = nowSeconds();
   if (previewStale(prorationDate, now)) {
     throw conflict('The price shown is out of date; look at it again before changing the plan');
   }
   const planned = await planChangeOf(c, billing, tier, interval, now);
+  if (!asShown(shown, await priceOfChange(billing, planned, shown, prorationDate, now))) {
+    throw conflict(
+      'The seats or the price changed since they were shown; look at them again before changing the plan',
+    );
+  }
   const { organization, subscription } = planned;
   const updated = await atStripe(
     async () =>

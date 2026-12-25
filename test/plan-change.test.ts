@@ -12,6 +12,7 @@ import {
 import { hashPassword } from '../worker/auth/password.ts';
 import { isoAt, nowSeconds } from '../worker/db/time.ts';
 import { createUser } from '../worker/db/users.ts';
+import { loadConfig } from '../worker/env.ts';
 import {
   as,
   billingWorker,
@@ -41,7 +42,8 @@ import type { StripeRequest } from './billing/fake-stripe.ts';
 // nothing; confirming it makes the move once, at the moment it was priced at,
 // with the staff seats as they were and the field seats carried, moved to the
 // new interval's Price, or taken off with a plan that has none; a smaller plan
-// leaves a credit; an old price is not charged; a declined card changes nothing;
+// leaves a credit; a price that is old, or no longer what the move comes to, is
+// not charged; a plan with too few field seats is refused; a declined card changes nothing;
 // and a subscription that owes, or is set to end, is sent to the billing portal
 // first. A subscriber keeps a Price this server no longer sells, and a
 // cancellation made in the portal is shown as one.
@@ -75,9 +77,37 @@ async function priced(cookie: string, choice: Choice, from = worker): Promise<Pl
   return change;
 }
 
-/** Ask for a move at a price shown just now. */
-async function move(cookie: string, choice: Choice, prorationDate = nowSeconds()) {
-  return await as(worker, cookie, PLAN, 'POST', { ...choice, prorationDate });
+/** Confirm a move, with the seats and the price that were shown. */
+async function confirm(cookie: string, shown: PlanChange, from = worker) {
+  const { currency: _currency, periodEnd: _periodEnd, ...confirmed } = shown;
+  return await as(from, cookie, PLAN, 'POST', confirmed);
+}
+
+/** Field technicians, each taking a field seat. */
+async function addTechnicians(organizationId: string, count: number): Promise<void> {
+  const passwordHash = await hashPassword(PASSWORD);
+  for (let added = 0; added < count; added += 1) {
+    await createUser(env.DB, organizationId, {
+      username: `tech-${stripeToken()}`,
+      email: '',
+      role: 'field',
+      passwordHash,
+      mustChangePassword: false,
+      clientScope: null,
+      invitedBy: null,
+    });
+  }
+}
+
+/** The Worker with a Pro plan of at most `fieldSeats` field seats. */
+function withProFieldSeats(fieldSeats: number): IdentityWorker {
+  const shipped = loadConfig(env).tiers;
+  if (shipped === null) {
+    throw new Error('wrangler.jsonc sets PLAN_TIERS');
+  }
+  return billingWorker({
+    PLAN_TIERS: JSON.stringify({ ...shipped, pro: { ...shipped.pro, fieldSeats } }),
+  });
 }
 
 /** A Pro organization, monthly, with staff seats paid for and field seats beside them. */
@@ -138,8 +168,9 @@ describe('moving to another plan', () => {
 
   it('moves a subscription that has field seats too, once, at the price shown', async () => {
     const { tenant, subscriptionId } = await withFieldSeats(1, { quantity: 2 });
-    const { prorationDate } = await priced(tenant.cookie, BUSINESS);
-    const moved = await move(tenant.cookie, BUSINESS, prorationDate);
+    const change = await priced(tenant.cookie, BUSINESS);
+    const { prorationDate } = change;
+    const moved = await confirm(tenant.cookie, change);
     expect(moved.status).toBe(HTTP_STATUS.OK);
     expect(await itemsOf(subscriptionId)).toEqual([
       [TEST_STRIPE.prices.business.month, 2],
@@ -167,7 +198,7 @@ describe('moving to another plan', () => {
       'Pro monthly, 2 seats, active → Business monthly',
     ]);
     // Sent again, it is the plan the organization has.
-    const again = await move(tenant.cookie, BUSINESS, prorationDate);
+    const again = await confirm(tenant.cookie, change);
     expect(again.status).toBe(HTTP_STATUS.CONFLICT);
     expect(await updatesOf(subscriptionId)).toHaveLength(1);
   });
@@ -179,7 +210,7 @@ describe('moving to another plan', () => {
       periodEnd: null,
       renewalAmount: TEST_STRIPE.amounts.price_proyear + 3 * TEST_STRIPE.amounts.price_fieldyear,
     });
-    const moved = await move(tenant.cookie, PRO_YEARLY, change.prorationDate);
+    const moved = await confirm(tenant.cookie, change);
     expect(moved.status).toBe(HTTP_STATUS.OK);
     expect(await itemsOf(subscriptionId)).toEqual([
       [TEST_STRIPE.prices.pro.year, 1],
@@ -198,39 +229,105 @@ describe('moving to another plan', () => {
       renewalAmount: TEST_STRIPE.amounts.price_startermonth,
     });
     expect(change.credit).toBeGreaterThan(0);
-    const moved = await move(tenant.cookie, STARTER, change.prorationDate);
+    const moved = await confirm(tenant.cookie, change);
     expect(moved.status).toBe(HTTP_STATUS.OK);
     expect(await itemsOf(subscriptionId)).toEqual([[TEST_STRIPE.prices.starter.month, 1]]);
   });
 
   it('refuses a plan without field seats while one is in use', async () => {
     const { tenant, subscriptionId } = await withFieldSeats(1, { quantity: 1 });
-    await createUser(env.DB, tenant.organizationId, {
-      username: `tech-${stripeToken()}`,
-      email: '',
-      role: 'field',
-      passwordHash: await hashPassword(PASSWORD),
-      mustChangePassword: false,
-      clientScope: null,
-      invitedBy: null,
-    });
+    await addTechnicians(tenant.organizationId, 1);
     const refused = await as(worker, tenant.cookie, PREVIEW, 'POST', STARTER);
     expect(refused.status).toBe(HTTP_STATUS.BAD_REQUEST);
     expect(await refused.json()).toMatchObject({
       message: expect.stringContaining('The Starter plan has no field seats') as string,
     });
-    const made = await move(tenant.cookie, STARTER);
+    const made = await as(worker, tenant.cookie, PLAN, 'POST', {
+      ...STARTER,
+      staffSeats: 1,
+      fieldSeats: 0,
+      amountDue: 0,
+      credit: 0,
+      renewalAmount: TEST_STRIPE.amounts.price_startermonth,
+      prorationDate: nowSeconds(),
+    });
     expect(made.status).toBe(HTTP_STATUS.BAD_REQUEST);
     expect(await updatesOf(subscriptionId)).toEqual([]);
   });
 
+  it('refuses a plan with fewer field seats than are in use, and gives up paid ones it has no room for', async () => {
+    const { tenant, subscriptionId } = await withFieldSeats(4, {
+      quantity: 1,
+      price: TEST_STRIPE.prices.business.month,
+    });
+    await addTechnicians(tenant.organizationId, 2);
+    const PRO: Choice = { tier: 'pro', interval: 'month' };
+    const one = withProFieldSeats(1);
+    const refused = await as(one, tenant.cookie, PREVIEW, 'POST', PRO);
+    expect(refused.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    expect(await refused.json()).toMatchObject({
+      message:
+        'The Pro plan has at most 1 field seat, and this organization uses 2. Remove some, or choose a larger plan.',
+    });
+    // Three fit the two in use; the fourth seat paid for is not carried over.
+    const three = withProFieldSeats(3);
+    const change = await priced(tenant.cookie, PRO, three);
+    expect(change).toMatchObject({
+      fieldSeats: 3,
+      renewalAmount: TEST_STRIPE.amounts.price_promonth + 3 * TEST_STRIPE.amounts.price_fieldmonth,
+    });
+    const moved = await confirm(tenant.cookie, change, three);
+    expect(moved.status).toBe(HTTP_STATUS.OK);
+    expect(await itemsOf(subscriptionId)).toEqual([
+      [TEST_STRIPE.prices.pro.month, 1],
+      [TEST_STRIPE.prices.field.month, 3],
+    ]);
+  });
+
+  it('charges nothing once the seats changed since the price was shown', async () => {
+    const { tenant, subscriptionId } = await withFieldSeats(1, { quantity: 1 });
+    const shown = await priced(tenant.cookie, BUSINESS);
+    // Another manager buys four seats before this one confirms.
+    const held = await heldSubscription(subscriptionId);
+    const [staff] = held.items.data;
+    if (staff === undefined) {
+      throw new Error('the subscription has a staff item');
+    }
+    await seedSubscription({
+      ...held,
+      items: { ...held.items, data: [{ ...staff, quantity: 5 }, ...held.items.data.slice(1)] },
+    });
+    const refused = await confirm(tenant.cookie, shown);
+    expect(refused.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(await refused.json()).toMatchObject({
+      message:
+        'The seats or the price changed since they were shown; look at them again before changing the plan',
+    });
+    expect(await updatesOf(subscriptionId)).toEqual([]);
+    const today = await priced(tenant.cookie, BUSINESS);
+    expect(today.staffSeats).toBe(5);
+    // A price that is not what the move comes to is not charged either.
+    const cheaper = await confirm(tenant.cookie, { ...today, amountDue: today.amountDue - 1 });
+    expect(cheaper.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(await updatesOf(subscriptionId)).toEqual([]);
+    const moved = await confirm(tenant.cookie, today);
+    expect(moved.status).toBe(HTTP_STATUS.OK);
+  });
+
   it('charges nothing at a price shown too long ago, or dated ahead', async () => {
-    const { tenant, subscriptionId } = await subscribedTenant(worker, PASSWORD);
+    // On its trial nothing is due whenever it is priced, so only the age can refuse it.
+    const trialEnd = nowSeconds() + 5 * SECONDS_PER_DAY;
+    const { tenant, subscriptionId } = await subscribedTenant(worker, PASSWORD, {
+      status: 'trialing',
+      trialEnd,
+      trialEndsAt: isoAt(trialEnd),
+    });
+    const change = await priced(tenant.cookie, BUSINESS);
     for (const prorationDate of [
       nowSeconds() - SEAT_PREVIEW_MAX_AGE_SECONDS - 1,
       nowSeconds() + SEAT_PREVIEW_MAX_AGE_SECONDS,
     ]) {
-      const response = await move(tenant.cookie, BUSINESS, prorationDate);
+      const response = await confirm(tenant.cookie, { ...change, prorationDate });
       expect(response.status).toBe(HTTP_STATUS.CONFLICT);
       expect(await response.json()).toMatchObject({
         message: 'The price shown is out of date; look at it again before changing the plan',
@@ -241,8 +338,9 @@ describe('moving to another plan', () => {
 
   it('changes nothing when the card is declined', async () => {
     const { tenant, customer, subscriptionId } = await subscribedTenant(worker, PASSWORD);
+    const change = await priced(tenant.cookie, BUSINESS);
     await declineCard(customer);
-    const response = await move(tenant.cookie, BUSINESS);
+    const response = await confirm(tenant.cookie, change);
     expect(response.status).toBe(HTTP_STATUS.BAD_GATEWAY);
     expect(await response.json()).toMatchObject({
       message: 'Stripe refused: Your card was declined.',
@@ -289,7 +387,7 @@ describe('moving to another plan', () => {
     const cookie = await signInAs(member.username, PASSWORD);
     const looked = await as(worker, cookie, PREVIEW, 'POST', BUSINESS);
     expect(looked.status).toBe(HTTP_STATUS.FORBIDDEN);
-    const moved = await move(cookie, BUSINESS);
+    const moved = await confirm(cookie, await priced(tenant.cookie, BUSINESS));
     expect(moved.status).toBe(HTTP_STATUS.FORBIDDEN);
     expect(await updatesOf(subscriptionId)).toEqual([]);
   });

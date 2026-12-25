@@ -196,7 +196,10 @@ function useRoleAndScope(
 /** What one more seat costs, shown before it is bought: a staff seat, or a field seat. */
 function SeatPrice({ purchase }: { readonly purchase: SeatPurchase }) {
   const renewal = purchase.periodEnd === null ? 'the next renewal' : formatDay(purchase.periodEnd);
-  const every = purchase.interval === null ? 'at each renewal' : `each ${purchase.interval}`;
+  const every =
+    purchase.interval === null
+      ? t('user_form.at_each_renewal')
+      : t('user_form.each_interval', { interval: purchase.interval });
   return (
     <p className={confirm['text']} role="status">
       {seatNeededSentence(purchase)} {t('user_form.one_more_costs')}{' '}
@@ -326,7 +329,9 @@ export function UserForm({ mutation, onSaved, onCancel }: UserFormProps) {
       />
       {seat.price}
       <FormActions
-        submitLabel={seat.offered ? 'Buy the seat and add' : t('user_form.add_account')}
+        submitLabel={
+          seat.offered ? t('user_form.buy_the_seat_and_add') : t('user_form.add_account')
+        }
         pending={pending}
         onCancel={onCancel}
         error={errors['_form']}
@@ -412,7 +417,9 @@ export function UserEditForm({ user, mutation, onSaved, onCancel }: UserEditForm
       ) : null}
       {seat.price}
       <FormActions
-        submitLabel={seat.offered ? 'Buy the seat and save' : t('user_form.save_account')}
+        submitLabel={
+          seat.offered ? t('user_form.buy_the_seat_and_save') : t('user_form.save_account')
+        }
         pending={pending}
         onCancel={onCancel}
         error={errors['_form']}
@@ -457,7 +464,7 @@ export function InvitationForm({ mutation, onSaved, onCancel }: InvitationFormPr
       {roleAndScope.fields}
       {seat.price}
       <FormActions
-        submitLabel={seat.offered ? 'Buy the seat and send' : 'Send invitation'}
+        submitLabel={seat.offered ? t('user_form.buy_the_seat_and_send') : 'Send invitation'}
         pending={pending}
         onCancel={onCancel}
         error={errors['_form']}

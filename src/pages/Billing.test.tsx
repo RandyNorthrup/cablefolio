@@ -387,6 +387,11 @@ describe('moving to another plan', () => {
     expect(api.calls.find((call) => call.path === '/api/organization/billing/plan')?.body).toEqual({
       tier: 'business',
       interval: 'month',
+      staffSeats: 4,
+      fieldSeats: 1,
+      amountDue: 7000,
+      credit: 0,
+      renewalAmount: 24_600,
       prorationDate: change.prorationDate,
     });
   });

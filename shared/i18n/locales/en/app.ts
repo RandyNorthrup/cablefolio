@@ -294,7 +294,10 @@ export const APP_EN = {
   'billing_page.each_renewal': 'Each renewal',
   'billing_page.every_plan': 'Every plan',
   'billing_page.field_seats': 'Field seats',
+  'billing_page.field_seats_kept': '{count} field',
+  'billing_page.move_to': 'Move to {plan}',
   'billing_page.need_longer_to_decide_extend': 'Need longer to decide? Extend the trial once, to',
+  'billing_page.pay_and_change_plan': 'Pay {amount} and change plan',
   'billing_page.payment_and_invoices': 'Payment and invoices',
   'billing_page.plans': 'Plans',
   'billing_page.price_lock_restarts':
@@ -306,7 +309,9 @@ export const APP_EN = {
   'billing_page.seats': 'Seats',
   'billing_page.set_to_end':
     'Your subscription is set to end on {day}. To keep it, or to change the plan, press Manage billing and reactivate it.',
+  'billing_page.staff_seats_kept': '{count} staff',
   'billing_page.subscribe': 'Subscribe',
+  'billing_page.subscribe_to': 'Subscribe to {plan}',
   'billing_page.this_is_the_installation_s':
     'This is the installation’s own organization: every feature, no seat cap, and nothing to pay.',
   'billing_page.what_we_promise': 'What we promise',
@@ -2481,6 +2486,11 @@ export const APP_EN = {
   'tree_view.moves_to': 'moves to',
   'units_field.height_u': 'Height (U)',
   'user_form.add_account': 'Add account',
+  'user_form.at_each_renewal': 'at each renewal',
+  'user_form.buy_the_seat_and_add': 'Buy the seat and add',
+  'user_form.buy_the_seat_and_save': 'Buy the seat and save',
+  'user_form.buy_the_seat_and_send': 'Buy the seat and send',
+  'user_form.each_interval': 'each {interval}',
   'user_form.first_password': 'First password',
   'user_form.invite_by_email': 'Invite by email',
   'user_form.letters_digits_dots_dashes_and': 'Letters, digits, dots, dashes, and underscores',

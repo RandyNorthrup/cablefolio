@@ -394,6 +394,8 @@ export const WORKER_EN = {
     'Pay the open bill first, with Manage billing; then change the plan',
   'err.the_price_shown_is_out_of':
     'The price shown is out of date; look at it again before changing the plan',
+  'err.the_seats_or_the_price_changed':
+    'The seats or the price changed since they were shown; look at them again before changing the plan',
   'err.this_organization_has_not_granted_active':
     'This organization has not granted active support access',
   'err.this_organization_s_encryption_key_has':

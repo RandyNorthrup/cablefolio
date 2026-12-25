@@ -743,6 +743,11 @@ const SESSION_CASES: Readonly<Record<string, Case>> = {
     jsonRequest('POST', '/api/organization/billing/plan', {
       tier: 'business',
       interval: 'month',
+      staffSeats: 1,
+      fieldSeats: 0,
+      amountDue: 0,
+      credit: 0,
+      renewalAmount: null,
       prorationDate: 1,
     }),
   ),

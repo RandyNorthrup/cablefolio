@@ -14827,6 +14827,48 @@
   },
   {
     "gap": "W23-billing",
+    "label": "plan change: a move charges another price than the one shown",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (!asShown(shown, await priceOfChange(billing, planned, shown, prorationDate, now))) {\n",
+    "replace": "  if (!asShown(shown, await priceOfChange(billing, planned, shown, prorationDate, now)) && now < 0) {\n",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "moving to another plan charges nothing once the seats changed since the price was shown",
+      "diagnostic": "expected 200 to be 409"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "plan change: a plan with fewer field seats than are in use is sold",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (used > cap) {\n",
+    "replace": "  if (used > cap && cap < 0) {\n",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "moving to another plan refuses a plan with fewer field seats than are in use, and gives up paid ones it has no room for",
+      "diagnostic": "expected 200 to be 400"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "plan change: field seats beyond the new plan's cap are still paid for",
+    "file": "worker/routes/billing.ts",
+    "find": "quantity: Math.min(paid, cap) };",
+    "replace": "quantity: paid };",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "moving to another plan refuses a plan with fewer field seats than are in use, and gives up paid ones it has no room for",
+      "diagnostic": "to match object"
+    }
+  },
+  {
+    "gap": "W23-billing",
     "label": "accounts: a seat is bought for an account that is then refused",
     "file": "worker/routes/users.ts",
     "find": "  assertPasswordAllowed(input.password, input.username);\n  await assertScopeAllowed(c, input.role, input.clientScope, input.clientScope);\n  await takePlace(c, input.role, input.addSeat);\n",
@@ -14857,7 +14899,7 @@
     "gap": "W23-billing",
     "label": "Billing: a refused move leaves the old price to confirm",
     "file": "src/pages/BillingPage.tsx",
-    "find": "                // The price may have been too old to charge: show today's again.\n                price(offer);\n",
+    "find": "                // The price may be too old to charge, or have changed: show today's.\n                price(offer);\n",
     "replace": "",
     "project": "client",
     "tests": ["src/pages/Billing.test.tsx"],
