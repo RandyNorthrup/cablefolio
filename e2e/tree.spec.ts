@@ -129,6 +129,19 @@ test.describe('mapping a site', () => {
     await expect(main.getByText('No clients match these filters.')).toBeVisible();
   });
 
+  test('the button that brings the sidebar back stands clear of the page', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'the tree sidebar only exists on wide screens');
+    await signIn(page);
+    await page.getByRole('button', { name: 'Hide the sidebar' }).click();
+    const button = await page.getByRole('button', { name: 'Show the sidebar' }).boundingBox();
+    const title = await page.getByRole('heading', { level: 1, name: 'Clients' }).boundingBox();
+    expect(button).not.toBeNull();
+    expect(title?.x ?? 0).toBeGreaterThan((button?.x ?? 0) + (button?.width ?? 0));
+  });
+
   test('the desktop sidebar tree is keyboard operable', async ({ page, isMobile }, testInfo) => {
     test.skip(isMobile, 'the tree sidebar only exists on wide screens');
     const clientName = `Tree ${testInfo.project.name}-${String(Date.now())}`;

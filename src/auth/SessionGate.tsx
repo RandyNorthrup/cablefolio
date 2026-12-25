@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { Redirect, useLocation } from 'wouter';
-import { StatusMessage } from '../components/StatusMessage.tsx';
+import { ScreenStatus } from '../components/StatusMessage.tsx';
 import { t } from '../i18n/first-load.ts';
 import { useSession } from './session.ts';
 import type { ReactNode } from 'react';
@@ -36,10 +36,10 @@ export function SessionGate({ children }: SessionGateProps) {
   if (session.data === undefined) {
     if (session.isError) {
       return (
-        <StatusMessage tone="error">{t('session_gate.could_not_reach_the_server')}</StatusMessage>
+        <ScreenStatus tone="error">{t('session_gate.could_not_reach_the_server')}</ScreenStatus>
       );
     }
-    return <StatusMessage>{t('session_gate.checking_your_session')}</StatusMessage>;
+    return <ScreenStatus>{t('session_gate.checking_your_session')}</ScreenStatus>;
   }
   if (!session.data.authenticated) {
     return <Redirect to={loginPathFor(location)} replace />;

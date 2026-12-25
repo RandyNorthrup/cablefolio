@@ -41,6 +41,22 @@ async function shiftWhileLoading(page: Page, path: string): Promise<number> {
 }
 
 test.describe('loading', () => {
+  test('the first loading line stands in the middle of the screen', async ({ page }) => {
+    await page.route('**/api/auth/session', () => {
+      // Never answered, so the line stays up to be measured.
+    });
+    await page.goto('/');
+    const line = page.getByRole('status').filter({ hasText: 'Checking your session' });
+    await expect(line).toBeVisible();
+    const box = await line.boundingBox();
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    const before = box?.x ?? 0;
+    const after = width - before - (box?.width ?? 0);
+    expect(before).toBeGreaterThan(0);
+    expect(Math.abs(before - after)).toBeLessThanOrEqual(1);
+    expect(box?.y ?? 0).toBeGreaterThan(100);
+  });
+
   test('pages keep their place while their sections land', async ({
     page,
     browserName,
