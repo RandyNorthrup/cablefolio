@@ -8,6 +8,7 @@ import { type ClientIndex, indexClient } from '../../shared/connections.ts';
 import { HTTP_STATUS } from '../../shared/constants.ts';
 import { CABLE_TYPE_HEX } from '../../shared/wiring-colors.ts';
 import { createQueryClient } from '../App.tsx';
+import { PLAN_SAVE_DELAY_MS } from '../constants.ts';
 import {
   CHECKLIST_IDS,
   commissioning,
@@ -1669,6 +1670,59 @@ describe('PlanEditor from the keyboard (WCAG 2.1.1)', () => {
     });
     expect(patches(api.calls)).toBe(0);
   });
+
+  it('saves a marker moved into two rooms when the floor is left before anyone is asked', async () => {
+    const first = shape({ ...square, nodeType: 'room', nodeId: FRONT_CLOSET_ID });
+    const over = shape({ ...first, id: NOOK_ID, nodeId: NOOK_ID });
+    const pin = shape({
+      id: PUNCH_ID,
+      kind: 'marker',
+      markerKind: 'camera',
+      label: 'Door camera',
+      points: [{ x: 396, y: 600 }],
+    });
+    const api = renderEditor({
+      [SHAPES]: { status: HTTP_STATUS.OK, body: { shapes: [first, over, pin] } },
+    });
+    const camera = await screen.findByRole('button', { name: 'Camera: Door camera' });
+    act(() => {
+      camera.focus();
+    });
+    press('ArrowRight', 2);
+    cleanup();
+    await waitFor(() => {
+      expect(patches(api.calls)).toBe(1);
+    });
+    // No room is named: the server files it in the topmost one.
+    expect(bodyOf(api.calls, 'PATCH', `/api/shapes/${pin.id}`)).toEqual({
+      points: [{ x: 412, y: 600 }],
+    });
+  });
+
+  it.each(['Remove note', 'Undo'])(
+    'sends no words after the note they were typed on is erased with %s',
+    async (button) => {
+      const note = shape({ id: PUNCH_ID, kind: 'note', label: '', points: [{ x: 400, y: 400 }] });
+      const api = renderEditor({
+        [SHAPES]: { status: HTTP_STATUS.OK, body: { shapes: [note] } },
+        [`DELETE /api/shapes/${note.id}`]: { status: HTTP_STATUS.NO_CONTENT },
+      });
+      const drawn = await screen.findByRole('button', { name: 'Note 1' });
+      act(() => {
+        drawn.focus();
+      });
+      press('Enter');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), {
+        target: { value: 'Tray' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${button}`, 'u') }));
+      await new Promise((resolve) => {
+        setTimeout(resolve, PLAN_SAVE_DELAY_MS * 2);
+      });
+      expect(api.calls.filter(({ method }) => method === 'DELETE')).toHaveLength(1);
+      expect(patches(api.calls)).toBe(0);
+    },
+  );
 
   it('keeps every letter typed on a shape while the server is slow, and saves the words once', async () => {
     const note = shape({ id: PUNCH_ID, kind: 'note', label: '', points: [{ x: 400, y: 400 }] });

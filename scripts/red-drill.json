@@ -15681,6 +15681,34 @@
   },
   {
     "gap": "W24-plan-keys",
+    "label": "plan keys: a move into two rooms is lost when the floor is left",
+    "file": "src/components/PlanEditor.tsx",
+    "find": "if (candidates.length > 1 && onScreen.current) {",
+    "replace": "if (candidates.length > 1) {",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) saves a marker moved into two rooms when the floor is left before anyone is asked",
+      "diagnostic": "expected +0 to be 1"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: words are sent for a note that was erased",
+    "file": "src/components/PlanEditor.tsx",
+    "find": "    erased.current.add(id);\n",
+    "replace": "",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) sends no words after the note they were typed on is erased with Undo",
+      "diagnostic": "expected 1 to be +0"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
     "label": "plan keys: the crosshair moves away from the arrow pressed",
     "file": "src/components/PlanCanvas.tsx",
     "find": "{ x: aimPoint.x + step.x, y: aimPoint.y + step.y }",

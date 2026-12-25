@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import {
   type CapacityBand,
@@ -391,9 +391,20 @@ function FloorBoard({
   const { notify } = useToast();
   const savedShapes = useMemo(() => shapesQuery.data?.shapes ?? [], [shapesQuery.data]);
 
+  /** Whether this floor is still on screen: a move may be saved just after it is left. */
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+
   // Overlapping room outlines: a marker landing where more than one encloses it
   // asks which room its device files in; the answer travels as `roomId`.
-  // Anywhere else the write goes as it is.
+  // Anywhere else the write goes as it is, and so does one saved after the floor
+  // was left, when nobody is there to ask: the server files it in the topmost
+  // room, and the toast says that the device moved.
   const withRoomChoice = (
     point: PlanPoint | undefined,
     excludeId: string | null,
@@ -401,7 +412,7 @@ function FloorBoard({
     cancel?: () => void,
   ) => {
     const candidates = point === undefined ? [] : enclosingRooms(point, savedShapes, excludeId);
-    if (candidates.length > 1) {
+    if (candidates.length > 1 && onScreen.current) {
       setRoomChoice({
         candidates,
         send: (roomId) => {
@@ -454,6 +465,16 @@ function FloorBoard({
       ),
     [savedShapes, held],
   );
+  /** Shapes erased here: words typed on one just before are not sent after it. */
+  const erased = useRef(new Set<string>());
+  const erase = (id: string) => {
+    erased.current.add(id);
+    moves.forget(id);
+    deleteShape.mutateAsync({ id }).catch(() => {
+      // It is still there, and the write has already said that it failed.
+      erased.current.delete(id);
+    });
+  };
   const selected = shapes.find((shape) => shape.id === selectedShapeId) ?? null;
   const corner =
     selected?.id === pickedCorner.shapeId
@@ -549,7 +570,7 @@ function FloorBoard({
         onUndo={() => {
           const last = shapes.at(-1);
           if (last !== undefined) {
-            deleteShape.mutate({ id: last.id });
+            erase(last.id);
           }
         }}
         canUndo={shapes.length > 0}
@@ -671,7 +692,9 @@ function FloorBoard({
           });
         }}
         onRelabel={(shape, label) => {
-          updateShape.mutate({ id: shape.id, patch: { label } });
+          if (!erased.current.has(shape.id)) {
+            updateShape.mutate({ id: shape.id, patch: { label } });
+          }
         }}
         onMove={(dx, dy) => {
           moves.step({
@@ -706,8 +729,7 @@ function FloorBoard({
           }
         }}
         onRemove={() => {
-          moves.forget(selected.id);
-          deleteShape.mutate({ id: selected.id });
+          erase(selected.id);
           setSelectedShapeId(null);
         }}
       />
