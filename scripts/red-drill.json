@@ -5141,8 +5141,8 @@
     "gap": "D3-PLAN-LABELS",
     "label": "D3-PLAN-PIXELS: the plan's words scale with the plan again instead of keeping their screen size",
     "file": "src/components/PlanCanvas.tsx",
-    "find": "  const metrics = planMetrics(drawnWidth > 0 ? floor.width / drawnWidth : 1);",
-    "replace": "  const metrics = planMetrics(drawnWidth > 0 ? 1 : 1);",
+    "find": "  const metrics = planMetrics(unitsPerPixel);",
+    "replace": "  const metrics = planMetrics(1);",
     "project": "client",
     "tests": ["src/components/PlanEditor.test.tsx"],
     "expectedFailure": {
@@ -15677,6 +15677,188 @@
       "file": "test/first-owner.test.ts",
       "test": "the owner of the installation does not take a username somebody has, and that keeps nobody out",
       "diagnostic": "expected 409 to be 204"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: the crosshair moves away from the arrow pressed",
+    "file": "src/components/PlanCanvas.tsx",
+    "find": "{ x: aimPoint.x + step.x, y: aimPoint.y + step.y }",
+    "replace": "{ x: aimPoint.x - step.x, y: aimPoint.y + step.y }",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) draws a room with the arrow keys and Enter, and says where the crosshair is",
+      "diagnostic": "expected '40% across, 53% down' to be '60% across, 53% down'"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: Enter sets no point",
+    "file": "src/components/PlanCanvas.tsx",
+    "find": "      tapAt(aimPoint);\n",
+    "replace": "",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) starts a half-drawn shape over on Escape, and leaves other keys alone",
+      "diagnostic": "expected false to be true"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: Escape keeps the half-drawn shape",
+    "file": "src/components/PlanCanvas.tsx",
+    "find": "      cancelDraft();\n      setMeasure([]);\n",
+    "replace": "      setMeasure([]);\n",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) starts a half-drawn shape over on Escape, and leaves other keys alone",
+      "diagnostic": "expected true to be false"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: Enter on a shape does not select it",
+    "file": "src/components/PlanCanvas.tsx",
+    "find": "    if (PLAN_PRESS_KEYS.has(event.key)) {\n      event.preventDefault();\n      onSelect(shape.id);\n",
+    "replace": "    if (PLAN_PRESS_KEYS.has(event.key)) {\n      event.preventDefault();\n",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) names every shape, selects one with Enter, and moves it with one save",
+      "diagnostic": "expected 'false' to be 'true'"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: every step of a held arrow key is a save",
+    "file": "src/hooks/use-held-move.ts",
+    "find": "      steps.later(move);",
+    "replace": "      saveAndRelease(move);",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) names every shape, selects one with Enter, and moves it with one save",
+      "diagnostic": "expected 6 to be 1"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: a step starts from where the server has the shape",
+    "file": "src/components/PlanEditor.tsx",
+    "find": "shape.id === held?.id ? { ...shape, points: [...held.points] } : shape",
+    "replace": "shape.id === held?.id ? { ...shape } : shape",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) names every shape, selects one with Enter, and moves it with one save",
+      "diagnostic": "expected '400,400 800,400 800,800 400,800' to be '440,320 840,320 840,720 440,720'"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: a dragged corner is drawn only once it is let go",
+    "file": "src/components/PlanCanvas.tsx",
+    "find": "      setDragged({ id: shape.id, points: moved });\n",
+    "replace": "",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) reshapes a room by its corner: the inspector’s buttons, the arrow keys, and a drag",
+      "diagnostic": "to be '200,150 800,400 816,816 400,800'"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: a shape whose save failed stays where it was put",
+    "file": "src/components/PlanEditor.tsx",
+    "find": "        .finally(release);",
+    "replace": "        .finally(() => undefined);",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) puts a moved shape back when the save fails",
+      "diagnostic": "expected '408,400 808,400 808,800 408,800' to be '400,400 800,400 800,800 400,800'"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: an unanswered question leaves the marker moved",
+    "file": "src/components/PlanEditor.tsx",
+    "find": "          cancel?.();\n",
+    "replace": "          void cancel;\n",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) puts a marker back when nobody says which of two rooms it is in",
+      "diagnostic": "expected '412' to be '396'"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: a slow answer takes back what was typed",
+    "file": "src/components/PlanEditor.tsx",
+    "find": "value={typed ?? value}",
+    "replace": "value={value}",
+    "project": "client",
+    "tests": ["src/components/PlanEditor.test.tsx"],
+    "expectedFailure": {
+      "file": "src/components/PlanEditor.test.tsx",
+      "test": "PlanEditor from the keyboard (WCAG 2.1.1) keeps every letter typed on a shape while the server is slow, and saves the words once",
+      "diagnostic": "expected '' to be 'T'"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: moving a corner moves the ones after it",
+    "file": "src/components/plan-tools.ts",
+    "find": "index === corner ? clampToPlan(to, width, height) : point",
+    "replace": "index >= corner ? clampToPlan(to, width, height) : point",
+    "project": "client",
+    "tests": ["src/components/plan-tools.test.ts"],
+    "expectedFailure": {
+      "file": "src/components/plan-tools.test.ts",
+      "test": "plan tools moves one corner alone, and never off the plan",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: shapes with no words share one name",
+    "file": "src/components/plan-tools.ts",
+    "find": "(unnamed.get(kind) ?? 0) + 1",
+    "replace": "1",
+    "project": "client",
+    "tests": ["src/components/plan-tools.test.ts"],
+    "expectedFailure": {
+      "file": "src/components/plan-tools.test.ts",
+      "test": "plan tools names every shape apart from the others",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W24-plan-keys",
+    "label": "plan keys: a photo mark can be shrunk to nothing",
+    "file": "src/photos/annotate.ts",
+    "find": "return isDrag(shape.from, to) ? { ...shape, to } : shape;",
+    "replace": "return { ...shape, to };",
+    "project": "client",
+    "tests": ["src/photos/annotate.test.ts"],
+    "expectedFailure": {
+      "file": "src/photos/annotate.test.ts",
+      "test": "defaultAnnotation and nudgeAnnotation (WCAG 2.5.7) resizes an arrow and a box by the end they were dragged to, never to nothing",
+      "diagnostic": "expected { tool: 'rectangle'"
     }
   }
 ]

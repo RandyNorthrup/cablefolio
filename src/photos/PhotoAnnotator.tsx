@@ -21,6 +21,7 @@ import {
   normalisedPoint,
   nudgeAnnotation,
   type Point,
+  stretchAnnotation,
 } from './annotate.ts';
 import styles from './PhotoAnnotator.module.css';
 import type { Size } from './prepare.ts';
@@ -99,6 +100,19 @@ export function PhotoAnnotator({ title, source, onDone, onCancel }: PhotoAnnotat
       : normalisedPoint(canvas.getBoundingClientRect(), event.clientX, event.clientY);
   };
   const startRef = useRef<Point | null>(null);
+  const last = shapes.at(-1);
+  /** Change the last mark made, by one step of an arrow button. */
+  const changeLast =
+    (change: (mark: Annotation, dx: number, dy: number) => Annotation) =>
+    (dx: number, dy: number) => {
+      setShapes((previous) =>
+        previous.map((mark, index) =>
+          index === previous.length - 1
+            ? change(mark, dx * PHOTO_NUDGE_STEP, dy * PHOTO_NUDGE_STEP)
+            : mark,
+        ),
+      );
+    };
 
   const finish = (at: Point) => {
     const from = startRef.current;
@@ -175,22 +189,20 @@ export function PhotoAnnotator({ title, source, onDone, onCancel }: PhotoAnnotat
           {t('photo_annotator.drag_on_the_photo_to')} {midSentence(TOOL_LABELS[tool])}.
         </p>
       )}
-      {shapes.length === 0 ? null : (
-        <NudgePad
-          label={t('a11y.move_last_mark')}
-          onMove={(dx, dy) => {
-            setShapes((previous) => {
-              const last = previous.at(-1);
-              if (last === undefined) {
-                return previous;
+      {last === undefined ? null : (
+        <div className={styles['pads']}>
+          <NudgePad label={t('a11y.move_last_mark')} onMove={changeLast(nudgeAnnotation)} />
+          {last.tool === 'text' ? null : (
+            <NudgePad
+              label={
+                last.tool === 'arrow'
+                  ? t('photo_annotator.move_the_arrows_point')
+                  : t('photo_annotator.move_the_boxs_corner')
               }
-              return [
-                ...previous.slice(0, -1),
-                nudgeAnnotation(last, dx * PHOTO_NUDGE_STEP, dy * PHOTO_NUDGE_STEP),
-              ];
-            });
-          }}
-        />
+              onMove={changeLast(stretchAnnotation)}
+            />
+          )}
+        </div>
       )}
       {noCanvas ? (
         <StatusMessage tone="error">

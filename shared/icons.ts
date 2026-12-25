@@ -57,6 +57,7 @@ export const ICON_PATHS = {
   'arrow-left': 'M19 12H5m7 7-7-7 7-7',
   'arrow-up': 'M12 19V5m-7 7 7-7 7 7',
   'arrow-down': 'M12 5v14m7-7-7 7-7-7',
+  'arrow-right': 'M5 12h14m-7 7 7-7-7-7',
   pencil: 'M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z',
   trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6m4-6v6',
   /** An arrow turning back on itself: restore, revert. */

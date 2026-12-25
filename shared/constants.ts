@@ -1806,8 +1806,10 @@ export const PLAN_SHEET_HEADER_BYTES = 512 * BYTES_PER_KIBIBYTE;
 export const PLAN_SNAP_UNITS = 24;
 /** A drawn segment within this many degrees of a right angle snaps square. */
 export const PLAN_SNAP_ANGLE_DEGREES = 8;
-/** One arrow-key nudge of a selected shape, in plan units. */
+/** One arrow-key step of the crosshair, a shape, or a corner, in plan units. */
 export const PLAN_NUDGE_UNITS = 8;
+/** One press of a **Move corner** button, in plan units: a hundredth of the plan's width. */
+export const PLAN_CORNER_STEP_UNITS = 16;
 /** The scale bar aims for about this fraction of the canvas width, rounded to a tidy length. */
 export const PLAN_SCALE_BAR_TARGET = 0.25;
 /** A floor name is a short label; bound it the way a room's is. */

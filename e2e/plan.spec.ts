@@ -291,4 +291,73 @@ test.describe('property floor plans', () => {
     expect(room?.points).toHaveLength(4);
     expect(wall?.points).toHaveLength(2);
   });
+
+  test('draw a room, reshape it, and set the scale with nothing but the keyboard', async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.skip(isMobile, 'a phone has no keyboard to draw with');
+    const clientName = `E2E keys ${testInfo.project.name}-${String(Date.now())}`;
+    const { section, propertyId } = await startFloorPlan(page, clientName);
+    const press = async (key: string, times = 1) => {
+      for (let count = 0; count < times; count += 1) {
+        await page.keyboard.press(key);
+      }
+    };
+
+    // The crosshair starts in the middle; three corners, then Finish.
+    await section.getByRole('button', { name: 'Room' }).press('Enter');
+    await section.getByRole('application', { name: 'Drawing surface: Room' }).focus();
+    await expect(section.getByText('50% across, 50% down')).toBeVisible();
+    await press('Enter');
+    await press('Shift+ArrowRight', 4);
+    await press('Enter');
+    await press('Shift+ArrowDown', 3);
+    await press('Enter');
+    await expect(section.getByText('70% across, 70% down')).toBeVisible();
+    await expectAccessible(page);
+    await page.keyboard.press('Tab');
+    await expect(section.getByRole('button', { name: 'Finish room' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(section.locator('[data-kind="room"]')).toBeVisible();
+    await expect(section.getByRole('application', { name: 'Drawing surface: Room' })).toBeFocused();
+
+    // The scale, from two points set the same way.
+    await section.getByRole('button', { name: 'Set scale' }).press('Enter');
+    await section.getByRole('application', { name: 'Drawing surface: Set scale' }).focus();
+    await press('Enter');
+    await press('Shift+ArrowLeft', 5);
+    await press('Enter');
+    const scale = section.getByRole('group', { name: 'Set the scale' });
+    await scale.getByLabel('That distance is').fill('20');
+    await scale.getByRole('button', { name: 'Save scale' }).press('Enter');
+    await expect(scale).toBeHidden();
+
+    // Back to Select: the room takes the focus, Enter selects it, and one of
+    // its corners moves with the arrow keys.
+    const room = section.getByRole('button', { name: 'Room 1' });
+    await room.focus();
+    await page.keyboard.press('Enter');
+    await expect(section.getByRole('group', { name: 'Move corner' })).toBeVisible();
+    await expectAccessible(page);
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' && response.url().includes('/api/shapes/'),
+    );
+    await section.getByRole('button', { name: 'Corner 1 of 3' }).focus();
+    await press('Shift+ArrowLeft', 2);
+    const answer = await saved;
+    expect(answer.ok()).toBe(true);
+
+    const floors = await page.request.get(`/api/properties/${propertyId}/floors`);
+    const floorBody = (await floors.json()) as { floors: { id: string; scale: unknown }[] };
+    expect(floorBody.floors[0]?.scale).toEqual({ unit: 'ft', factor: 20 / 400 });
+    const shapes = await page.request.get(`/api/floors/${floorBody.floors[0]?.id ?? ''}/shapes`);
+    const shapeBody = (await shapes.json()) as { shapes: { points: unknown[] }[] };
+    expect(shapeBody.shapes[0]?.points).toEqual([
+      { x: 640, y: 600 },
+      { x: 1120, y: 600 },
+      { x: 1120, y: 840 },
+    ]);
+  });
 });

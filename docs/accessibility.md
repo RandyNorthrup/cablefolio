@@ -22,8 +22,8 @@ The project checks itself. No outside firm has tested the app for accessibility.
 - **Lighthouse.** Every change to the code also runs Lighthouse on the sign-in page, and its accessibility score must be at least 95 out of 100.
 - **Keyboard paths built in.** The command palette (`Ctrl+K` or `Cmd+K`) reaches any page or record, `?` lists every shortcut, the client tree follows the WAI-ARIA tree pattern with the arrow keys, and dialogs keep focus inside until they close. Most dragging has a keyboard and single-pointer alternative; the exceptions are under **Known gaps**:
   - **Topology map:** focus a device node and use the arrow keys (hold `Shift` for larger steps), or open the device and use **Move device** and **Reset**.
-  - **Floor plans:** choose a drawing tool and use **Place at center** to add rooms, walls, markers, notes, lines, arrows, or revision clouds, then select a shape and use **Move shape** in the inspector.
-  - **Photo markup:** choose Arrow, Box, or Text (with words typed first), use **Place mark** to add it without dragging, and use **Move last mark** to position it.
+  - **Floor plans:** choose a drawing tool and press `Tab` to the drawing. The arrow keys move a crosshair (hold `Shift` for bigger steps) and `Enter` sets a point there, so rooms, walls, markups, and markers are drawn, the scale is measured, and the floor is placed on the map without a pointer. With **Select**, every shape takes the focus: `Enter` selects it, the arrow keys move it, and each corner of the selected shape can be moved the same way. The buttons **Place at center**, **Move shape**, and **Move corner** do it without keys or dragging.
+  - **Photo markup:** choose Arrow, Box, or Text (with words typed first), use **Place mark** to add it without dragging, and use the arrow buttons to move it and to change its size.
   - **Client tree:** use **Move device** on the device's page instead of dragging, which runs the same check of what the move would break.
 - **Reduced motion.** When the device asks for reduced motion, the app's transitions and animations are cut to an instant.
 - **Conformance report.** The [conformance report](https://github.com/RandyNorthrup/cablefolio/blob/main/docs/accessibility-conformance-report.md) goes through WCAG 2.2 levels A and AA one criterion at a time. It is the project's own evaluation.
@@ -32,9 +32,7 @@ The project checks itself. No outside firm has tested the app for accessibility.
 
 These are the places the app does not yet fully meet the target, with the way around each where there is one.
 
-- **Reshaping individual floor-plan corners from a keyboard.** Rooms, walls, lines, arrows, and clouds can be placed at the floor's center with **Place at center** and moved as a whole with **Move shape**, but dragging a single corner vertex or drawing an arbitrary freehand path still takes a pointer or a finger.
-- **Measuring floor-plan scale and map alignment.** Setting the two-point scale span and picking two map-alignment anchor points on the floor drawing still use pointer taps on the canvas.
-- **Resizing photo marks from a keyboard.** Arrows, boxes, and text can be placed with **Place mark** and moved with **Move last mark**, but changing an arrow's angle or a box's dimensions still uses dragging. A photo can also be filed without marks and described in its caption instead.
+- **Framing the text on a label.** When the camera reads a label's printed text, a keyboard can choose a frame for one line or for several lines; a frame of any other size has to be dragged. The value can always be typed instead.
 - **Drawings in the report.** The report is built from headings, lists, and tables, but its rack and floor-plan drawings are each one named picture ("Rack elevation: Rack A") rather than something a screen reader can step through.
 - **Small buttons on a touch screen.** Some buttons inside lists and toolbars are 40 pixels high on a phone, and a few are 32, short of the 44 this app aims for.
 - **Screen readers.** Nobody has yet worked through the whole app with NVDA, VoiceOver, or TalkBack. Automated checks find only part of what goes wrong in a screen reader.

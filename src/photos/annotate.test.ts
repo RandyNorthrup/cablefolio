@@ -18,6 +18,7 @@ import {
   isDrag,
   normalisedPoint,
   nudgeAnnotation,
+  stretchAnnotation,
 } from './annotate.ts';
 
 // The command list is pure, so the geometry is asserted directly; the
@@ -217,5 +218,17 @@ describe('defaultAnnotation and nudgeAnnotation (WCAG 2.5.7)', () => {
     expect(moved?.to.x).toBeCloseTo(0.5);
     expect(moved?.from.y).toBeCloseTo(0.8);
     expect(moved?.to.y).toBeCloseTo(1);
+  });
+
+  it('resizes an arrow and a box by the end they were dragged to, never to nothing', () => {
+    const start = { x: 0.4, y: 0.4 };
+    const box = { tool: 'rectangle', from: start, to: { x: 0.6, y: 0.6 } } as const;
+    const wider = stretchAnnotation(box, 0.1, 0);
+    expect(wider.tool === 'rectangle' ? wider.from : null).toEqual(start);
+    expect(wider.tool === 'rectangle' ? wider.to.x : 0).toBeCloseTo(0.7);
+    expect(stretchAnnotation(box, 0.9, 0)).toMatchObject({ to: { x: 1, y: 0.6 } });
+    // Onto its own start it would be a mark nobody could see.
+    expect(stretchAnnotation(box, -0.2, -0.2)).toBe(box);
+    expect(stretchAnnotation(label, 0.1, 0.1)).toBe(label);
   });
 });

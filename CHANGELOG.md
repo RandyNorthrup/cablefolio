@@ -8,6 +8,30 @@ until then.
 
 ## [Unreleased]
 
+### Added
+
+- The corners of a room, a wall, or a markup on a floor plan can be moved one at
+  a time: drag a corner of the selected shape, or choose it in the panel and
+  press **Move corner**. Before, a wrong outline had to be drawn again.
+- Floor plans can be drawn from the keyboard. With any drawing tool the arrow keys
+  move a crosshair and Enter sets a point, for the scale and the map placement
+  too. With **Select**, every shape can be reached with Tab, selected with Enter,
+  and moved with the arrow keys; before, only markers linked to a device or a run
+  could be.
+- An arrow or a box on a photo can be resized with buttons, not only by drawing it
+  again.
+
+### Changed
+
+- A shape dragged on a floor plan moves with the pointer, and keeps its form at the
+  plan's edge. It used to jump to its new place when it was let go.
+
+### Fixed
+
+- Typing a note, or the words on a markup or a punch pin, on a slow connection no
+  longer loses letters. The words are saved once, when the typing stops.
+- Pressing **Move shape** several times quickly moves the shape by every press.
+
 ## [4.1.0] - 2026-12-25
 
 Updating needs migrations 0142 and 0143.

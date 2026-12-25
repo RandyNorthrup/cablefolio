@@ -4,7 +4,9 @@
 import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  useId,
   useRef,
   useState,
 } from 'react';
@@ -30,7 +32,19 @@ import { isCameraShape } from '../../shared/schemas/plan-floor.ts';
 import { useElementWidth } from '../hooks/use-element-width.ts';
 import { t } from '../i18n/index.ts';
 import buttons from '../styles/buttons.module.css';
-import { MIN_POINTS, toolById, type ToolId } from './plan-tools.ts';
+import surfaces from '../styles/surfaces.module.css';
+import {
+  hasCorners,
+  MIN_POINTS,
+  movePlanCorner,
+  nudgePlanPoints,
+  PLAN_PRESS_KEYS,
+  planKeyStep,
+  planShapeNames,
+  planShapeText,
+  toolById,
+  type ToolId,
+} from './plan-tools.ts';
 import styles from './PlanCanvas.module.css';
 import { PeekCard, peekAt, type PeekPlace, peekPlaceAt } from './TopologyPeek.tsx';
 import type { CapacityBand } from '../../shared/capacity.ts';
@@ -52,7 +66,10 @@ import type {
 // drawn over it; a scale bar reads off the floor's scale. The active tool
 // decides what a tap does — add a room or wall vertex, drop a marker or note,
 // or measure a distance — and a half-drawn line is finished or canceled from
-// the controls that appear while it is in progress.
+// the controls that appear while it is in progress. All of it works from the
+// keyboard too: with a drawing tool, the surface takes the focus and the arrow
+// keys move a crosshair that Enter taps at; with Select, every shape and the
+// corners of the selected one take the focus, and the arrow keys move them.
 
 /** The icon grid the glyph paths are drawn on, so a marker can scale one down. */
 const ICON_GRID = 24;
@@ -91,10 +108,15 @@ const MARKER_PX = 11;
 /** A marker's press area: the 44px target a thumb needs, around a smaller ring. */
 const MARKER_HIT_PX = 22;
 const VERTEX_PX = 5;
+/** A corner's press area: small enough to leave a marker beside the corner its own. */
+const CORNER_HIT_PX = 14;
 const SCALE_BAR_INSET_PX = 12;
 const SCALE_BAR_HEIGHT_PX = 4;
 /** A drag shorter than this is a tap, so a plain select never nudges a shape. */
 const DRAG_SLOP_PX = 4;
+const PERCENT = 100;
+/** How much of the plan, from its top, the note about the crosshair may cover. */
+const AIM_NOTE_CLEARANCE = 0.3;
 
 /** The sizes above in plan units, for the scale the plan is drawn at. */
 interface PlanMetrics {
@@ -107,6 +129,7 @@ interface PlanMetrics {
   readonly markerRadius: number;
   readonly hitRadius: number;
   readonly vertexRadius: number;
+  readonly cornerHitRadius: number;
   readonly barInset: number;
   readonly barHeight: number;
   readonly dragSlop: number;
@@ -122,6 +145,7 @@ function planMetrics(unitsPerPixel: number): PlanMetrics {
     markerRadius: MARKER_PX * unitsPerPixel,
     hitRadius: MARKER_HIT_PX * unitsPerPixel,
     vertexRadius: VERTEX_PX * unitsPerPixel,
+    cornerHitRadius: CORNER_HIT_PX * unitsPerPixel,
     barInset: SCALE_BAR_INSET_PX * unitsPerPixel,
     barHeight: SCALE_BAR_HEIGHT_PX * unitsPerPixel,
     dragSlop: DRAG_SLOP_PX * unitsPerPixel,
@@ -130,9 +154,6 @@ function planMetrics(unitsPerPixel: number): PlanMetrics {
 
 /** What counts as a node on this drawing for the shared hover card. */
 const PLAN_NODE = '[data-node-id], [data-drop-id]';
-
-/** The keys that press a focused marker, the way a button is pressed. */
-const ACTIVATE_KEYS: ReadonlySet<string> = new Set([' ', 'Enter']);
 
 /**
  * The data attribute that says which node a shape or a line stands for, read by
@@ -176,11 +197,16 @@ interface PlanCanvasProps {
   readonly connections?: readonly Connection[] | undefined;
   readonly onSelect: (id: string) => void;
   readonly onCommit: (input: PlanShapeInput) => void;
+  /** Which corner of the selected shape is the one to move. */
+  readonly corner: number;
+  readonly onPickCorner: (corner: number) => void;
   /**
-   * Where a dragged shape lands. Left out for an account that may not move
-   * shapes (a field seat): a press then selects the shape and moves nothing.
+   * Where a dragged shape or corner lands. Left out for an account that may not
+   * move shapes (a field seat): a press then selects the shape and moves nothing.
    */
   readonly onMoveShape?: ((id: string, points: readonly PlanPointValue[]) => void) | undefined;
+  /** Where an arrow key puts a shape or a corner: one step of a run of them. */
+  readonly onStepShape: (id: string, points: readonly PlanPointValue[]) => void;
   /** The length, in plan units, of a two-point scale measurement. */
   readonly onMeasure: (units: number) => void;
   /** The two plan points tapped to place the floor on the map. */
@@ -225,6 +251,11 @@ function pointIn(
   );
 }
 
+/** How far along the plan a coordinate is, as a whole percentage. */
+function percentOf(value: number, size: number): number {
+  return Math.round((value / size) * PERCENT);
+}
+
 /** The "x,y x,y" string an SVG polygon or polyline reads. */
 function pointsAttr(points: readonly PlanPoint[]): string {
   return points.map((point) => `${String(point.x)},${String(point.y)}`).join(' ');
@@ -239,7 +270,7 @@ function shapeEndpoints(shapes: readonly PlanShape[]): PlanPoint[] {
 
 export function PlanCanvas({
   floor,
-  shapes,
+  shapes: savedShapes,
   activeTool,
   selectedId,
   activeLink,
@@ -251,13 +282,17 @@ export function PlanCanvas({
   connections = [],
   onSelect,
   onCommit,
+  corner,
+  onPickCorner,
   onMoveShape,
+  onStepShape,
   onMeasure,
   onAlign,
 }: PlanCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [frameRef, drawnWidth] = useElementWidth();
-  const metrics = planMetrics(drawnWidth > 0 ? floor.width / drawnWidth : 1);
+  const unitsPerPixel = drawnWidth > 0 ? floor.width / drawnWidth : 1;
+  const metrics = planMetrics(unitsPerPixel);
   /** The marker or run line the pointer or the focus is on, and where it sits. */
   const [peekedPlace, setPeekedPlace] = useState<PeekPlace | null>(null);
   const [draft, setDraft] = useState<PlanPointValue[]>([]);
@@ -265,9 +300,26 @@ export function PlanCanvas({
   const [measure, setMeasure] = useState<PlanPointValue[]>([]);
   /** The rubber-band being dragged out: a room's four corners, or a line's two ends. */
   const [drag, setDrag] = useState<PlanPoint[] | null>(null);
+  /** The shape under the pointer, drawn where it has been dragged to so far. */
+  const [dragged, setDragged] = useState<{ id: string; points: PlanPoint[] } | null>(null);
+  const surfaceRef = useRef<SVGRectElement>(null);
+  /** Where the keyboard's crosshair is, and whether it is showing. */
+  const [aim, setAim] = useState<PlanPoint | null>(null);
+  const [aiming, setAiming] = useState(false);
+  /** The surface was pressed, so the focus that follows is the pointer's, not the keyboard's. */
+  const pressedRef = useRef(false);
+  const aimHintId = useId();
 
+  const shapes =
+    dragged === null
+      ? savedShapes
+      : savedShapes.map((shape) =>
+          shape.id === dragged.id ? { ...shape, points: dragged.points } : shape,
+        );
   const drawKind = drawKindOf(activeTool);
   const tool = toolById(activeTool);
+  const selecting = activeTool === 'select';
+  const names = planShapeNames(shapes);
   const endpoints = shapeEndpoints(shapes);
 
   /**
@@ -292,12 +344,8 @@ export function PlanCanvas({
     return svg === null ? null : pointIn(svg, event.clientX, event.clientY, floor);
   };
 
-  /** A tap on the drawing surface, dispatched by the active tool. */
-  const onSurfaceTap = (event: ReactPointerEvent<SVGRectElement>) => {
-    const point = at(event);
-    if (point === null) {
-      return;
-    }
+  /** A tap on the drawing surface, or Enter at the crosshair, dispatched by the active tool. */
+  const tapAt = (point: PlanPoint) => {
     if (drawKind !== null) {
       setDraft((points) => [...points, snap(point)]);
       return;
@@ -340,17 +388,55 @@ export function PlanCanvas({
     }
   };
 
-  const finishDraft = () => {
-    if (drawKind !== null && draft.length >= MIN_POINTS[drawKind]) {
-      onCommit({ kind: drawKind, points: draft });
-    }
+  const cancelDraft = () => {
     setDraft([]);
     setCursor(null);
   };
 
-  const cancelDraft = () => {
-    setDraft([]);
-    setCursor(null);
+  const finishDraft = () => {
+    if (drawKind !== null && draft.length >= MIN_POINTS[drawKind]) {
+      onCommit({ kind: drawKind, points: draft });
+    }
+    cancelDraft();
+  };
+
+  /**
+   * Finish and Cancel go once pressed. Pressed by key (a click no pointer made),
+   * they hand the focus back to the surface rather than drop it.
+   */
+  const keepFocus = (event: ReactMouseEvent) => {
+    if (event.detail === 0) {
+      surfaceRef.current?.focus();
+    }
+  };
+
+  /** Where the crosshair starts: where it was, else the pointer's last point, else the middle. */
+  const aimPoint = aim ?? cursor ?? { x: floor.width / 2, y: floor.height / 2 };
+
+  /** The drawing tools from the keyboard: the arrow keys aim, Enter taps, Escape starts over. */
+  const onSurfaceKey = (event: ReactKeyboardEvent<SVGRectElement>) => {
+    const step = planKeyStep(event);
+    if (step !== null) {
+      event.preventDefault();
+      const next = clampToPlan(
+        { x: aimPoint.x + step.x, y: aimPoint.y + step.y },
+        floor.width,
+        floor.height,
+      );
+      setAiming(true);
+      setAim(next);
+      setCursor(next);
+    } else if (PLAN_PRESS_KEYS.has(event.key)) {
+      event.preventDefault();
+      setAiming(true);
+      setAim(aimPoint);
+      setCursor(aimPoint);
+      tapAt(aimPoint);
+    } else if (event.key === 'Escape' && (draft.length > 0 || measure.length > 0)) {
+      event.preventDefault();
+      cancelDraft();
+      setMeasure([]);
+    }
   };
 
   /** An endpoint-snapped point, squared to `anchor` when it caught no endpoint. */
@@ -368,11 +454,16 @@ export function PlanCanvas({
    * to the dragged end exactly as to a tapped one.
    */
   const onSurfacePress = (event: ReactPointerEvent<SVGRectElement>) => {
-    onSurfaceTap(event);
-    // The alignment's two taps are places, not a span, so it is never dragged.
-    const canDrag = drawKind !== null || activeTool === 'scale';
+    pressedRef.current = true;
+    setAiming(false);
+    setAim(null);
     const svg = svgRef.current;
     const rawStart = at(event);
+    if (rawStart !== null) {
+      tapAt(rawStart);
+    }
+    // The alignment's two taps are places, not a span, so it is never dragged.
+    const canDrag = drawKind !== null || activeTool === 'scale';
     if (!canDrag || event.button !== 0 || svg === null || rawStart === null || draft.length > 0) {
       return;
     }
@@ -423,36 +514,34 @@ export function PlanCanvas({
     window.addEventListener('pointerup', finish);
   };
 
-  /** Drag a whole selected shape across the plan; the move saves on release. */
-  const dragShape = (shape: PlanShape) => (event: ReactPointerEvent<SVGGElement>) => {
-    if (activeTool !== 'select' || event.button !== 0) {
-      return;
-    }
-    event.stopPropagation();
-    onSelect(shape.id);
+  /**
+   * Follow a press on a shape or a corner until it is let go: the shape is drawn
+   * where `place` puts it as the pointer moves, and saved where it is dropped.
+   */
+  const dragPoints = (
+    event: ReactPointerEvent<SVGGElement>,
+    shape: PlanShape,
+    place: (start: PlanPoint, now: PlanPoint) => PlanPoint[],
+  ) => {
     const svg = svgRef.current;
     const start = svg === null ? null : pointIn(svg, event.clientX, event.clientY, floor);
-    if (svg === null || start === null) {
+    if (svg === null || start === null || onMoveShape === undefined) {
       return;
     }
-    let moved: readonly PlanPointValue[] | null = null;
+    let moved: PlanPoint[] | null = null;
     const move = (pointer: PointerEvent) => {
       const now = pointIn(svg, pointer.clientX, pointer.clientY, floor);
-      if (now === null || Math.hypot(now.x - start.x, now.y - start.y) < metrics.dragSlop) {
+      if (now === null || (moved === null && distance(start, now) < metrics.dragSlop)) {
         return;
       }
-      moved = shape.points.map((corner) =>
-        clampToPlan(
-          { x: corner.x + (now.x - start.x), y: corner.y + (now.y - start.y) },
-          floor.width,
-          floor.height,
-        ),
-      );
+      moved = place(start, now);
+      setDragged({ id: shape.id, points: moved });
     };
     const end = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
-      if (moved !== null && onMoveShape !== undefined) {
+      setDragged(null);
+      if (moved !== null) {
         onMoveShape(shape.id, moved);
       }
     };
@@ -460,16 +549,100 @@ export function PlanCanvas({
     window.addEventListener('pointerup', end);
   };
 
+  /** Drag a whole shape across the plan; it keeps its form at the plan's edge. */
+  const dragShape = (shape: PlanShape) => (event: ReactPointerEvent<SVGGElement>) => {
+    if (!selecting || event.button !== 0) {
+      return;
+    }
+    event.stopPropagation();
+    onSelect(shape.id);
+    dragPoints(event, shape, (start, now) =>
+      nudgePlanPoints(shape.points, now.x - start.x, now.y - start.y, floor.width, floor.height),
+    );
+  };
+
+  /**
+   * Drag one corner of a shape. A room's, a cloud's, or a wall's catches the
+   * corners of the other rooms and walls; a markup's goes where it is put.
+   */
+  const dragCorner = (shape: PlanShape, index: number) => {
+    const others = shapeEndpoints(shapes.filter((other) => other.id !== shape.id));
+    const free = shape.kind === 'line' || shape.kind === 'arrow';
+    return (event: ReactPointerEvent<SVGGElement>) => {
+      if (event.button !== 0) {
+        return;
+      }
+      event.stopPropagation();
+      onPickCorner(index);
+      dragPoints(event, shape, (_start, now) =>
+        movePlanCorner(
+          shape.points,
+          index,
+          free ? now : snapToEndpoint(now, others),
+          floor.width,
+          floor.height,
+        ),
+      );
+    };
+  };
+
+  /** A shape's keys: Enter selects it, and the arrow keys move it. */
+  const shapeKey = (shape: PlanShape) => (event: ReactKeyboardEvent<SVGGElement>) => {
+    if (PLAN_PRESS_KEYS.has(event.key)) {
+      event.preventDefault();
+      onSelect(shape.id);
+      return;
+    }
+    const step = onMoveShape === undefined ? null : planKeyStep(event);
+    if (step !== null) {
+      event.preventDefault();
+      onSelect(shape.id);
+      onStepShape(
+        shape.id,
+        nudgePlanPoints(shape.points, step.x, step.y, floor.width, floor.height),
+      );
+    }
+  };
+
+  /** The arrow keys on the selected shape's corner move that corner alone. */
+  const cornerKey =
+    (shape: PlanShape, index: number, from: PlanPoint) =>
+    (event: ReactKeyboardEvent<SVGGElement>) => {
+      const step = planKeyStep(event);
+      if (step !== null) {
+        event.preventDefault();
+        onStepShape(
+          shape.id,
+          movePlanCorner(
+            shape.points,
+            index,
+            { x: from.x + step.x, y: from.y + step.y },
+            floor.width,
+            floor.height,
+          ),
+        );
+      }
+    };
+
+  const selected = shapes.find((shape) => shape.id === selectedId);
+  // The corners of the selected shape, where it has more than the one point a
+  // marker or a note has and the account may move it.
+  const cornered =
+    selecting && onMoveShape !== undefined && selected !== undefined && selected.points.length > 1
+      ? selected
+      : null;
+
   const bar = scaleBar(floor.scale, floor.width);
   // The plan keeps its proportions and fits the frame: no wider than the
   // column, no taller than the screen leaves room for (the CSS reads the two
   // numbers to cap the width a tall plan may take).
   const frameStyle: CSSProperties &
-    Record<'--plan-w' | '--plan-h', number> &
+    Record<'--plan-w' | '--plan-h' | '--plan-px', number> &
     Record<'--plan-margin', string> = {
     padding: PLAN_MARGIN_PX,
     '--plan-w': floor.width,
     '--plan-h': floor.height,
+    '--plan-px': unitsPerPixel,
     '--plan-margin': `${String(PLAN_MARGIN_PX)}px`,
   };
   // Where every shape's words go: sized for the screen, kept inside the plan,
@@ -487,7 +660,7 @@ export function PlanCanvas({
             : formatLength(polylineLength(shape.points), floor.scale)
           : shape.kind === 'note'
             ? shape.label
-            : shapeLabel(shape),
+            : planShapeText(shape),
     })),
     {
       width: floor.width,
@@ -607,10 +780,10 @@ export function PlanCanvas({
             band={shape.nodeId === null ? undefined : bands.get(shape.nodeId)}
             metrics={metrics}
             label={shape.kind === 'note' ? labels.get(shape.id) : undefined}
+            name={names.get(shape.id) ?? ''}
+            reachable={selecting}
             onPointerDown={dragShape(shape)}
-            onActivate={() => {
-              onSelect(shape.id);
-            }}
+            onKeyDown={shapeKey(shape)}
           />
         ))}
         {/* Every shape's words, drawn over every shape and line: written inside each shape, a wall or a room drawn
@@ -637,6 +810,16 @@ export function PlanCanvas({
               </g>
             ))}
         </g>
+        {cornered === null ? null : (
+          <Corners
+            shape={cornered}
+            chosen={corner}
+            metrics={metrics}
+            onPick={onPickCorner}
+            onPointerDown={(index) => dragCorner(cornered, index)}
+            onKeyDown={(index, point) => cornerKey(cornered, index, point)}
+          />
+        )}
         {draft.length === 0 ? null : (
           <g className={styles['draft']} aria-hidden="true">
             <polyline points={pointsAttr(preview)} fill="none" />
@@ -694,15 +877,42 @@ export function PlanCanvas({
             </text>
           </g>
         )}
+        {aiming ? (
+          <g className={styles['crosshair']} aria-hidden="true">
+            <line x1="0" y1={aimPoint.y} x2={floor.width} y2={aimPoint.y} />
+            <line x1={aimPoint.x} y1="0" x2={aimPoint.x} y2={floor.height} />
+            <circle cx={aimPoint.x} cy={aimPoint.y} r={metrics.vertexRadius} />
+          </g>
+        ) : null}
         <rect
+          ref={surfaceRef}
           className={styles['surface']}
           x="0"
           y="0"
           width={floor.width}
           height={floor.height}
           fill="transparent"
-          style={{ pointerEvents: activeTool === 'select' ? 'none' : 'fill' }}
+          style={{ pointerEvents: selecting ? 'none' : 'fill' }}
           data-testid="plan-surface"
+          {...(selecting
+            ? {}
+            : {
+                // A screen reader hands an application's keys to the page, which
+                // the arrow keys need to reach the crosshair.
+                role: 'application',
+                tabIndex: 0,
+                'aria-label': t('plan_canvas.drawing_surface', { tool: tool.label }),
+                'aria-describedby': aimHintId,
+                onKeyDown: onSurfaceKey,
+              })}
+          onFocus={() => {
+            setAiming(!pressedRef.current);
+            pressedRef.current = false;
+          }}
+          onBlur={() => {
+            setAiming(false);
+            pressedRef.current = false;
+          }}
           onPointerDown={onSurfacePress}
           onPointerMove={(event) => {
             if (drawKind !== null || activeTool === 'scale' || activeTool === 'align') {
@@ -723,17 +933,40 @@ export function PlanCanvas({
             type="button"
             className={`${buttons['accent'] ?? ''} ${buttons['small'] ?? ''}`}
             disabled={drawKind === null || draft.length < MIN_POINTS[drawKind]}
-            onClick={finishDraft}
+            onClick={(event) => {
+              finishDraft();
+              keepFocus(event);
+            }}
           >
             {t('plan_canvas.finish')} {midSentence(tool.label)}
           </button>
           <button
             type="button"
             className={`${buttons['secondary'] ?? ''} ${buttons['small'] ?? ''}`}
-            onClick={cancelDraft}
+            onClick={(event) => {
+              cancelDraft();
+              keepFocus(event);
+            }}
           >
             {t('checklist_steps.cancel')}
           </button>
+        </div>
+      )}
+      {selecting ? null : (
+        <div
+          className={aiming ? styles['aim'] : surfaces['visually-hidden']}
+          // Out of the crosshair's way: at the foot of the plan while it aims near the top.
+          data-low={aimPoint.y < floor.height * AIM_NOTE_CLEARANCE ? '' : undefined}
+        >
+          <span id={aimHintId}>{t('plan_canvas.aim_hint')}</span>
+          <span role="status">
+            {aiming
+              ? t('plan_canvas.aim', {
+                  across: percentOf(aimPoint.x, floor.width),
+                  down: percentOf(aimPoint.y, floor.height),
+                })
+              : ''}
+          </span>
         </div>
       )}
     </div>
@@ -763,18 +996,15 @@ interface ShapeViewProps {
    * Every other shape's words are drawn over the whole plan instead.
    */
   readonly label?: PlacedPlanLabel | null | undefined;
+  /** What the shape is called where it cannot be seen. */
+  readonly name: string;
+  /**
+   * The Select tool is chosen, so the shape can be pressed and focused. With a
+   * drawing tool the surface lies over every shape, for the keyboard too.
+   */
+  readonly reachable: boolean;
   readonly onPointerDown: (event: ReactPointerEvent<SVGGElement>) => void;
-  /** Select the shape from the keyboard, the way a press on it does. */
-  readonly onActivate: () => void;
-}
-
-/**
- * The text a shape shows: the node it names, or its own typed label. A punch
- * pin and the markups never name a node, so they always read their own words.
- *
- */
-function shapeLabel(shape: PlanShape): string {
-  return shape.nodeName === '' ? shape.label : shape.nodeName;
+  readonly onKeyDown: (event: ReactKeyboardEvent<SVGGElement>) => void;
 }
 
 /**
@@ -840,6 +1070,50 @@ function PlacedText({
   );
 }
 
+interface CornersProps {
+  readonly shape: PlanShape;
+  /** The corner the inspector moves: the one in the tab order. */
+  readonly chosen: number;
+  readonly metrics: PlanMetrics;
+  readonly onPick: (corner: number) => void;
+  readonly onPointerDown: (corner: number) => (event: ReactPointerEvent<SVGGElement>) => void;
+  readonly onKeyDown: (
+    corner: number,
+    at: PlanPoint,
+  ) => (event: ReactKeyboardEvent<SVGGElement>) => void;
+}
+
+/**
+ * The handles on the selected shape's corners: each drags its corner alone. One
+ * of them is in the tab order, however many points a freehand line has; the
+ * inspector chooses which.
+ */
+function Corners({ shape, chosen, metrics, onPick, onPointerDown, onKeyDown }: CornersProps) {
+  const message = hasCorners(shape.kind) ? 'plan_canvas.corner_of' : 'plan_canvas.point_of';
+  const corners = shape.points.map((point, index) => ({ point, index }));
+  return (
+    <g className={styles['corners']}>
+      {corners.map(({ point, index }) => (
+        <g
+          key={index}
+          role="button"
+          tabIndex={index === chosen ? 0 : -1}
+          aria-pressed={index === chosen}
+          aria-label={t(message, { number: index + 1, total: corners.length })}
+          onFocus={() => {
+            onPick(index);
+          }}
+          onPointerDown={onPointerDown(index)}
+          onKeyDown={onKeyDown(index, point)}
+        >
+          <circle className={styles['hit']} cx={point.x} cy={point.y} r={metrics.cornerHitRadius} />
+          <circle cx={point.x} cy={point.y} r={metrics.vertexRadius} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /** One drawn shape: a room outline, a wall, a marker, a note, or a markup. */
 function ShapeView({
   shape,
@@ -847,30 +1121,19 @@ function ShapeView({
   band,
   metrics,
   label: placed,
+  name,
+  reachable,
   onPointerDown,
-  onActivate,
+  onKeyDown,
 }: ShapeViewProps) {
   const cls = `${styles[SHAPE_CLASS[shape.kind]] ?? ''} ${selected ? (styles['selected'] ?? '') : ''}`;
-  const label = shapeLabel(shape);
-  // A marker that stands for a device or a run is a control in its own right —
-  // pressing it selects it into the inspector, and hovering or focusing it
-  // shows the shared card. The node data is what the card reads.
+  // Every shape is a control in its own right: pressing it selects it into the
+  // inspector. Hovering or focusing a marker that stands for a device or a run
+  // shows the shared card too; the node data is what the card reads.
   const node = shape.kind === 'marker' ? nodeData(shape.nodeType, shape.nodeId) : null;
-  const reachable =
-    node === null
-      ? {}
-      : {
-          ...node,
-          tabIndex: 0,
-          role: 'button',
-          'aria-label': label === '' ? 'Unnamed marker' : label,
-          onKeyDown: (event: ReactKeyboardEvent<SVGGElement>) => {
-            if (ACTIVATE_KEYS.has(event.key)) {
-              event.preventDefault();
-              onActivate();
-            }
-          },
-        };
+  const control = reachable
+    ? { tabIndex: 0, role: 'button', 'aria-pressed': selected, onKeyDown }
+    : { role: 'img' };
   const common = {
     className: cls,
     'data-shape': shape.id,
@@ -878,7 +1141,9 @@ function ShapeView({
     // The capacity band the room reads at; the fill comes from the CSS, so the
     // same word means the same color here and on the racks list.
     ...(band === undefined ? {} : { 'data-band': band }),
-    ...reachable,
+    ...node,
+    ...control,
+    'aria-label': name,
     onPointerDown,
   };
   if (shape.kind === 'room') {

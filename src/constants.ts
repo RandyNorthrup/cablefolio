@@ -242,6 +242,10 @@ export const TOPOLOGY_NUDGE_STEP = 20;
 export const TOPOLOGY_NUDGE_SHIFT_MULTIPLIER = 4;
 /** One nudge-button step on a floor plan, as a fraction of the floor's size. */
 export const PLAN_NUDGE_RATIO = 0.025;
+/** How many small steps (PLAN_NUDGE_UNITS) an arrow key moves by on a floor plan while Shift is down. */
+export const PLAN_NUDGE_SHIFT_MULTIPLIER = 10;
+/** How long after the last step or letter a floor plan's shape is saved. */
+export const PLAN_SAVE_DELAY_MS = 400;
 /** Default inserted polygon/line half-span on a floor plan, as a fraction of floor size. */
 export const PLAN_DEFAULT_SPAN_RATIO = 0.1;
 /** One nudge-button step on photo annotations (normalized 0..1 image coords). */

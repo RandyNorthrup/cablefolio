@@ -14,7 +14,7 @@ With a floor selected, the arrow buttons beside the tabs move it earlier or late
 
 The **Drawing tools** palette holds one button per tool, and a line under it says what to do next:
 
-- **Select**: tap a shape to select it, and drag it to move it.
+- **Select**: tap a shape to select it, and drag it to move it. Drag one of its corners to change its form.
 - **Room** and **Wall**: tap each corner or point, then press **Finish room** or **Finish wall**. Corners snap square and wall ends snap to other walls. You can also drag a room or wall out in one gesture.
 - **Outlet**, **Camera**, **Access point**: tap where it goes.
 - **Device**: pick an existing device in **Device to place**, or a type in **Or add a new device**, then tap the plan.
@@ -23,6 +23,17 @@ The **Drawing tools** palette holds one button per tool, and a line under it say
 - **Set scale** and **Place on map**: the two measuring tools below.
 
 **Undo** removes the last shape drawn. While a room or wall is half drawn, **Cancel**, beside **Finish room** or **Finish wall**, drops it.
+
+## Draw without a mouse
+
+Every tool works from the keyboard:
+
+1. Choose a tool, then press `Tab` until the drawing has the focus. A crosshair shows where you are.
+2. Move the crosshair with the arrow keys. Hold `Shift` for bigger steps.
+3. Press `Enter` to set a point, the way a tap does. `Escape` drops a half-drawn shape.
+4. For a room, a wall, a line, an arrow, or a cloud, press `Tab` to **Finish** and press `Enter`.
+
+With **Select**, `Tab` goes from shape to shape. `Enter` selects one, and the arrow keys move it. **Place at center** draws a shape in the middle of the plan with one press.
 
 ## Place a device on the plan
 
@@ -34,7 +45,7 @@ A device or outlet placed inside a room outline is filed in that room. Where roo
 
 ## Change or remove a shape
 
-Choose **Select** and tap the shape. Its panel lets you link it to a room or a device, open the record it names, take a **Photo** of it, move it, and remove it. For a markup or a punch pin the panel has a box for its words. On a desktop this panel sits to the right of the drawing. **Hide panels**, at the end of the row of floors, gives the drawing the whole width.
+Choose **Select** and tap the shape. Its panel lets you link it to a room or a device, open the record it names, take a **Photo** of it, move it, and remove it. To change the form of a room, a wall, or a markup, drag one of its corners, or choose the corner in the panel and press the **Move corner** buttons (**Move point** on a line). For a markup or a punch pin the panel has a box for its words. On a desktop this panel sits to the right of the drawing. **Hide panels**, at the end of the row of floors, gives the drawing the whole width.
 
 ## Show what a camera sees
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { PLAN_NUDGE_UNITS } from '../../shared/constants.ts';
 import {
   isRackOnly,
   ITEM_TYPE_DEFINITIONS,
@@ -13,10 +14,12 @@ import {
   type PlanPoint,
   rectanglePoints,
 } from '../../shared/plan-geometry.ts';
-import { PLAN_DEFAULT_SPAN_RATIO } from '../constants.ts';
+import { PLAN_DEFAULT_SPAN_RATIO, PLAN_NUDGE_SHIFT_MULTIPLIER } from '../constants.ts';
+import { t } from '../i18n/index.ts';
 import type { IconName } from '../../shared/icons.ts';
 import type {
   PlanMarkerKind,
+  PlanShape,
   PlanShapeKind,
   PlanShapeNodeType,
 } from '../../shared/schemas/plan-floor.ts';
@@ -182,4 +185,77 @@ export function nudgePlanPoints(
   return points.map((point) =>
     clampToPlan({ x: point.x + shiftX, y: point.y + shiftY }, width, height),
   );
+}
+
+/** The keys that press a focused shape, or set a point where the crosshair is. */
+export const PLAN_PRESS_KEYS: ReadonlySet<string> = new Set([' ', 'Enter']);
+
+const ARROW_KEYS: Readonly<Record<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/**
+ * How far an arrow key moves the crosshair, a shape, or a corner, in plan
+ * units: a small step, or a bigger one with Shift. Null for any other key.
+ */
+export function planKeyStep(event: {
+  readonly key: string;
+  readonly shiftKey: boolean;
+}): PlanPoint | null {
+  const way = ARROW_KEYS[event.key];
+  if (way === undefined) {
+    return null;
+  }
+  const units = PLAN_NUDGE_UNITS * (event.shiftKey ? PLAN_NUDGE_SHIFT_MULTIPLIER : 1);
+  return { x: way[0] * units, y: way[1] * units };
+}
+
+/** A shape's points with one of them put somewhere else, inside the plan. */
+export function movePlanCorner(
+  points: readonly PlanPoint[],
+  corner: number,
+  to: PlanPoint,
+  width: number,
+  height: number,
+): PlanPoint[] {
+  return points.map((point, index) => (index === corner ? clampToPlan(to, width, height) : point));
+}
+
+/** The kinds whose points ring an area, so each is a corner rather than a point along a line. */
+export function hasCorners(kind: PlanShapeKind): boolean {
+  return kind === 'room' || kind === 'cloud';
+}
+
+/** The words a shape shows: the node it names, or its own typed label. */
+export function planShapeText(shape: PlanShape): string {
+  return shape.nodeName === '' ? shape.label : shape.nodeName;
+}
+
+/**
+ * What each shape is called where it cannot be seen: a marker by the device it
+ * stands for, any other shape by its kind and its words ("Room: Reception"),
+ * and one with no words by its kind and its place among those ("Wall 3").
+ */
+export function planShapeNames(shapes: readonly PlanShape[]): ReadonlyMap<string, string> {
+  const names = new Map<string, string>();
+  const unnamed = new Map<string, number>();
+  for (const shape of shapes) {
+    const kind =
+      PLAN_TOOLS.find((tool) => tool.kind === shape.kind && tool.marker === shape.markerKind)
+        ?.label ?? t('plan_canvas.marker');
+    const text = planShapeText(shape);
+    if (text === '') {
+      const number = (unnamed.get(kind) ?? 0) + 1;
+      unnamed.set(kind, number);
+      names.set(shape.id, t('plan_canvas.numbered_shape', { kind, number }));
+    } else if (shape.kind === 'marker' && shape.nodeName !== '') {
+      names.set(shape.id, text);
+    } else {
+      names.set(shape.id, t('plan_canvas.named_shape', { kind, name: text }));
+    }
+  }
+  return names;
 }
