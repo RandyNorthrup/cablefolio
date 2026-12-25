@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDS } from '../test-utils/fixtures.ts';
 import type { LabelMatch } from '../../shared/label-match.ts';
@@ -111,6 +111,65 @@ describe('ReadTextPanel filling a field', () => {
     expect(screen.queryByRole('button', { name: 'Use' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Read again' }));
     expect(await screen.findByRole('button', { name: 'Read' })).toBeInTheDocument();
+  });
+});
+
+/** The box over the preview, in whole percent: left, top, width, height. */
+function boxOf(): number[] {
+  const box = screen.getByLabelText('Camera preview').nextElementSibling;
+  if (!(box instanceof HTMLElement)) {
+    throw new TypeError('The preview has no box over it');
+  }
+  const { left, top, width, height } = box.style;
+  return [left, top, width, height].map((value) => Math.round(Number.parseFloat(value)));
+}
+
+describe('ReadTextPanel framing the text', () => {
+  const show = () => {
+    render(
+      <ReadTextPanel
+        purpose={{ kind: 'fill', field: 'mac' }}
+        label="MAC address"
+        onUse={vi.fn()}
+      />,
+    );
+  };
+
+  it('moves and sizes the box with buttons alone', () => {
+    show();
+    expect(boxOf()).toEqual([10, 40, 80, 20]);
+    const corner = within(screen.getByRole('group', { name: 'Move the box’s corner' }));
+    fireEvent.click(corner.getByRole('button', { name: 'Move left' }));
+    fireEvent.click(corner.getByRole('button', { name: 'Move down' }));
+    expect(boxOf()).toEqual([10, 40, 75, 25]);
+    const box = within(screen.getByRole('group', { name: 'Move the box' }));
+    fireEvent.click(box.getByRole('button', { name: 'Move right' }));
+    fireEvent.click(box.getByRole('button', { name: 'Move up' }));
+    expect(boxOf()).toEqual([15, 35, 75, 25]);
+  });
+
+  it('draws the box as the finger drags it, and keeps it on a tap', () => {
+    show();
+    const preview = screen.getByLabelText('Camera preview');
+    const viewfinder = preview.parentElement;
+    if (viewfinder === null) {
+      throw new Error('The preview has no viewfinder');
+    }
+    vi.spyOn(viewfinder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 300));
+    fireEvent.pointerDown(viewfinder, { clientX: 40, clientY: 30 });
+    fireEvent.pointerMove(viewfinder, { clientX: 200, clientY: 90 });
+    expect(boxOf()).toEqual([10, 10, 40, 20]);
+    fireEvent.pointerUp(viewfinder, { clientX: 240, clientY: 90 });
+    expect(boxOf()).toEqual([10, 10, 50, 20]);
+    fireEvent.pointerMove(viewfinder, { clientX: 390, clientY: 290 });
+    expect(boxOf()).toEqual([10, 10, 50, 20]);
+    fireEvent.pointerDown(viewfinder, { clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(viewfinder, { clientX: 100, clientY: 100 });
+    expect(boxOf()).toEqual([10, 10, 50, 20]);
+    // Off the preview's side: the box ends at the edge.
+    fireEvent.pointerDown(viewfinder, { clientX: 200, clientY: 150 });
+    fireEvent.pointerLeave(viewfinder, { clientX: 460, clientY: 240 });
+    expect(boxOf()).toEqual([50, 50, 50, 30]);
   });
 });
 

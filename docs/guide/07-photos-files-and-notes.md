@@ -23,8 +23,9 @@ Tap a thumbnail. The **Photo** sheet shows it full size with its size, when and 
 
 1. Open the photo and press **Annotate…** (or **Annotate** while uploading).
 2. Choose **Arrow**, **Box**, or **Text** (type the words in **Text to place** first), and draw on the photo.
-3. **Undo** takes off the last mark; **Clear** takes off every mark.
-4. Press **Done**.
+3. Or press **Place mark** to put the mark in the middle of the photo, then move it and change its size with the arrow buttons.
+4. **Undo** takes off the last mark; **Clear** takes off every mark.
+5. Press **Done**.
 
 The marks are burned into the picture. Marking up a photo that is already filed saves a new copy and archives the original with the reason "{{PHOTO_ANNOTATED_REASON}}", so the picture as it came off the camera is never lost.
 

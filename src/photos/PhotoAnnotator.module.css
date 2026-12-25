@@ -10,6 +10,14 @@
   margin-block-end: var(--space-3);
 }
 
+/* Moving and resizing the last mark, one beside the other where there is room. */
+.pads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-block-end: var(--space-3);
+}
+
 .stage {
   position: relative;
   display: block;

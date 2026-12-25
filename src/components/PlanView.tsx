@@ -28,6 +28,7 @@ import {
 } from '../api/attachments.ts';
 import { usePlanPins, useRemovePin, useSavePin } from '../api/plans.ts';
 import { useMayWrite } from '../auth/session.ts';
+import { type HeldMove, useHeldMove } from '../hooks/use-held-move.ts';
 import { t } from '../i18n/index.ts';
 import { nodeHref, nodeSegment } from '../navigation.ts';
 import { PinCamera } from '../photos/PinCamera.tsx';
@@ -36,6 +37,7 @@ import surfaces from '../styles/surfaces.module.css';
 import { UploadSheet } from './Attachments.tsx';
 import { SelectField } from './form/fields.tsx';
 import { Icon } from './Icon.tsx';
+import { NudgePad } from './NudgePad.tsx';
 import { PlanEditor } from './PlanEditor.tsx';
 import styles from './PlanView.module.css';
 import { StatusMessage } from './StatusMessage.tsx';
@@ -52,8 +54,9 @@ import type { PinTarget, RoomChoice } from '../../shared/tree.ts';
 //
 // Reading, every marker is a link to its node's page. Under "Edit pins" a
 // marker becomes a handle: drag it with a pointer, nudge it with the arrow
-// keys, or pick a node and tap the plan to place it. Every move saves on
-// release, so nothing is lost by walking away mid-drag.
+// keys or the arrow buttons, or pick a node and tap the plan to place it. A drag
+// saves when it is let go and a run of nudges once it stops
+// (use-held-move.ts), and leaving the page saves what is still waiting.
 
 /** How far a key press moves a pin, and which way each arrow goes. */
 const NUDGES: Readonly<Record<string, { readonly dx: number; readonly dy: number }>> = {
@@ -184,15 +187,37 @@ export function PlanView({ plan, targets }: PlanViewProps) {
   const [placing, setPlacing] = useState('');
   const [dragged, setDragged] = useState<{ key: string; at: PlanPoint } | null>(null);
 
-  const list = pins.data?.pins ?? [];
+  const saved = pins.data?.pins ?? [];
+  /** Save where a pin has been moved to; it is drawn there from the move on. */
+  const saveMove = ({ id, points: [at] }: HeldMove, release: () => void) => {
+    const pin = saved.find(({ nodeType, nodeId }) => targetKey(nodeType, nodeId) === id);
+    if (pin === undefined || at === undefined) {
+      release();
+      return;
+    }
+    save
+      .mutateAsync({ nodeType: pin.nodeType, nodeId: pin.nodeId, x: at.x, y: at.y })
+      .catch(() => {
+        // The write has already said that it failed (`toastFailure`).
+      })
+      .finally(release);
+  };
+  const moves = useHeldMove(saveMove);
+  const { held } = moves;
+  const list = saved.map((pin) =>
+    targetKey(pin.nodeType, pin.nodeId) === held?.id ? { ...pin, ...held.points[0] } : pin,
+  );
   const pinned = new Set(list.map((pin) => targetKey(pin.nodeType, pin.nodeId)));
   const iconOf = new Map(targets.map((target) => [targetKey(target.type, target.id), target.icon]));
   const unpinned = targets.filter((target) => !pinned.has(targetKey(target.type, target.id)));
   const chosen = unpinned.find((target) => targetKey(target.type, target.id) === placing);
   const selectedPin = list.find((pin) => targetKey(pin.nodeType, pin.nodeId) === selected);
 
-  const place = (nodeType: PlanPinNodeType, nodeId: string, at: PlanPoint) => {
-    save.mutate({ nodeType, nodeId, x: at.x, y: at.y });
+  const nudge = (pin: PlanPin, dx: number, dy: number) => {
+    moves.step({
+      id: targetKey(pin.nodeType, pin.nodeId),
+      points: [{ x: clampFraction(pin.x + dx), y: clampFraction(pin.y + dy) }],
+    });
   };
 
   /**
@@ -222,7 +247,7 @@ export function PlanView({ plan, targets }: PlanViewProps) {
       window.removeEventListener('pointerup', end);
       setDragged(null);
       if (landed !== null) {
-        place(pin.nodeType, pin.nodeId, landed);
+        moves.drop({ id: key, points: [landed] });
       }
     };
     window.addEventListener('pointermove', move);
@@ -292,7 +317,7 @@ export function PlanView({ plan, targets }: PlanViewProps) {
                   ? PLAN_CENTRE
                   : fractionAt(event.currentTarget, event.clientX, event.clientY);
               if (at !== null) {
-                place(chosen.type, chosen.id, at);
+                save.mutate({ nodeType: chosen.type, nodeId: chosen.id, x: at.x, y: at.y });
                 setPlacing('');
                 setSelected(targetKey(chosen.type, chosen.id));
               }
@@ -314,18 +339,14 @@ export function PlanView({ plan, targets }: PlanViewProps) {
               }}
               onDrag={dragPin(pin)}
               onNudge={(dx, dy) => {
-                place(pin.nodeType, pin.nodeId, {
-                  x: clampFraction(pin.x + dx),
-                  y: clampFraction(pin.y + dy),
-                });
+                nudge(pin, dx, dy);
               }}
             />
           );
         })}
       </div>
-      <PlanRevisions plan={plan} />
       {selectedPin === undefined ? null : (
-        <p className={styles['caption']}>
+        <div className={styles['caption']}>
           <span>{selectedPin.name}</span>
           {/* Standing in front of the device, file the photo on it rather than walking back through the tree to its page. */}
           <PinCamera
@@ -334,11 +355,20 @@ export function PlanView({ plan, targets }: PlanViewProps) {
             name={selectedPin.name}
           />
           {editing ? (
+            <NudgePad
+              label={t('plan_view.move_pin')}
+              onMove={(dx, dy) => {
+                nudge(selectedPin, dx * PIN_NUDGE, dy * PIN_NUDGE);
+              }}
+            />
+          ) : null}
+          {editing ? (
             <button
               className={`${buttons['danger'] ?? ''} ${buttons['small'] ?? ''}`}
               type="button"
               disabled={remove.isPending}
               onClick={() => {
+                moves.forget(targetKey(selectedPin.nodeType, selectedPin.nodeId));
                 remove.mutate({ nodeType: selectedPin.nodeType, nodeId: selectedPin.nodeId });
                 setSelected(null);
               }}
@@ -346,8 +376,9 @@ export function PlanView({ plan, targets }: PlanViewProps) {
               {t('plan_view.remove_pin')}
             </button>
           ) : null}
-        </p>
+        </div>
       )}
+      <PlanRevisions plan={plan} />
     </div>
   );
 }

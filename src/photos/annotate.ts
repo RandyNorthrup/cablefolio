@@ -140,6 +140,19 @@ export function nudgeAnnotation(shape: Annotation, dx: number, dy: number): Anno
   return { ...shape, from: shift(shape.from), to: shift(shape.to) };
 }
 
+/**
+ * Resize a mark by moving the end it was dragged to: an arrow's point, or a
+ * box's far corner. A word has no size of its own, and a step that would leave
+ * too small a mark to see changes nothing.
+ */
+export function stretchAnnotation(shape: Annotation, dx: number, dy: number): Annotation {
+  if (shape.tool === 'text') {
+    return shape;
+  }
+  const to = { x: within(shape.to.x + dx), y: within(shape.to.y + dy) };
+  return isDrag(shape.from, to) ? { ...shape, to } : shape;
+}
+
 /** The scale every mark is drawn against: the image's longest edge. */
 function edgeOf(size: Size): number {
   return Math.max(size.width, size.height);

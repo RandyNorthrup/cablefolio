@@ -2,7 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest';
-import { binarise, cropBetween, cropPixels, frameCrop, otsuThreshold } from './ocr-image.ts';
+import {
+  binarise,
+  cropBetween,
+  cropPixels,
+  frameCrop,
+  moveCrop,
+  otsuThreshold,
+  stretchCrop,
+} from './ocr-image.ts';
 
 // Getting a label ready for OCR: the crop the technician drew is mapped onto
 // the camera's own frame, and the pixels cut to black and white at the level
@@ -24,6 +32,36 @@ describe('cropBetween', () => {
   it('reads a tap, or a sliver, as no rectangle at all', () => {
     expect(cropBetween({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 })).toBeNull();
     expect(cropBetween({ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.52 })).toBeNull();
+  });
+});
+
+describe('moveCrop and stretchCrop', () => {
+  const crop = { x: 0.1, y: 0.4, width: 0.8, height: 0.2 };
+
+  it('moves the box a step at a time and stops it whole at the edge', () => {
+    expect(moveCrop(crop, 1, -1)).toEqual({
+      ...crop,
+      x: expect.closeTo(0.15),
+      y: expect.closeTo(0.35),
+    });
+    let moved = crop;
+    for (let press = 0; press < 20; press += 1) {
+      moved = moveCrop(moved, 1, 1);
+    }
+    expect(moved.x + moved.width).toBeCloseTo(1);
+    expect(moved.y + moved.height).toBeCloseTo(1);
+    expect([moved.width, moved.height]).toEqual([crop.width, crop.height]);
+  });
+
+  it('moves the corner between the smallest box and the edge, and leaves the other corner', () => {
+    let small = crop;
+    let large = crop;
+    for (let press = 0; press < 20; press += 1) {
+      small = stretchCrop(small, -1, -1);
+      large = stretchCrop(large, 1, 1);
+    }
+    expect(small).toEqual({ x: 0.1, y: 0.4, width: 0.05, height: 0.05 });
+    expect(large).toEqual({ x: 0.1, y: 0.4, width: 0.9, height: 0.6 });
   });
 });
 

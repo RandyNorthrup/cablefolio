@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import {
   type CapacityBand,
@@ -15,6 +15,7 @@ import {
   CAMERA_FOV_MAX_ANGLE,
   CAMERA_FOV_MIN_ANGLE,
   CAMERA_FOV_MIN_RANGE,
+  PLAN_CORNER_STEP_UNITS,
   PLAN_UNITS_WIDE,
 } from '../../shared/constants.ts';
 import {
@@ -56,8 +57,10 @@ import {
   useUpdateShape,
 } from '../api/plan-floors.ts';
 import { useMayWrite } from '../auth/session.ts';
-import { DESKTOP_WIDTH_QUERY, PLAN_NUDGE_RATIO } from '../constants.ts';
+import { DESKTOP_WIDTH_QUERY, PLAN_NUDGE_RATIO, PLAN_SAVE_DELAY_MS } from '../constants.ts';
+import { useDelayedSave } from '../hooks/use-delayed-save.ts';
 import { useEditorPanels } from '../hooks/use-editor-panels.ts';
+import { type HeldMove, useHeldMove } from '../hooks/use-held-move.ts';
 import { useMediaQuery } from '../hooks/use-media-query.ts';
 import { t } from '../i18n/index.ts';
 import { nodeHref } from '../navigation.ts';
@@ -72,7 +75,9 @@ import { Icon } from './Icon.tsx';
 import { NudgePad } from './NudgePad.tsx';
 import {
   defaultShapePoints,
+  hasCorners,
   linkTypesFor,
+  movePlanCorner,
   nudgePlanPoints,
   placeableDeviceOptions,
   toolById,
@@ -251,7 +256,7 @@ const MARKUP_LABELS: Readonly<Record<string, string>> = {
 
 /** The word that describes what the active tool does, shown as a hint. */
 const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
-  select: 'Tap a shape to select it; drag it to move it.',
+  select: 'Tap a shape to select it; drag it to move it, or a corner to reshape it.',
   room: 'Tap each corner, then Finish to close the room. Corners snap square.',
   wall: 'Tap along the wall, then Finish. Ends snap to other walls.',
   outlet: 'Tap to place a wall outlet.',
@@ -320,6 +325,8 @@ function capacityBands(
 interface RoomPrompt {
   readonly candidates: readonly string[];
   readonly send: (roomId: string) => void;
+  /** Closed without an answer: nothing is saved, and a moved marker goes back. */
+  readonly cancel: () => void;
 }
 
 function devices(count: number): string {
@@ -352,7 +359,7 @@ function FloorBoard({
 }: FloorBoardProps) {
   const shapesQuery = useShapes(floor.id);
   const createShape = useCreateShape(floor.id);
-  const updateShape = useUpdateShape();
+  const updateShape = useUpdateShape(floor.id);
   const deleteShape = useDeleteShape();
   const updateFloor = useUpdateFloor(floor.id);
   const attachments = useAttachments('property', floor.propertyId);
@@ -379,10 +386,100 @@ function FloorBoard({
   const [roomChoice, setRoomChoice] = useState<RoomPrompt | null>(null);
   /** Which measure the room outlines are colored by; none by default. */
   const [colourMode, setColourMode] = useState<ColourMode>('none');
+  /** The corner the inspector moves, of the shape it was picked on. */
+  const [pickedCorner, setPickedCorner] = useState({ shapeId: '', index: 0 });
   const { notify } = useToast();
+  const savedShapes = useMemo(() => shapesQuery.data?.shapes ?? [], [shapesQuery.data]);
 
-  const shapes = useMemo(() => shapesQuery.data?.shapes ?? [], [shapesQuery.data]);
+  /** Whether this floor is still on screen: a move may be saved just after it is left. */
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
+
+  // Overlapping room outlines: a marker landing where more than one encloses it
+  // asks which room its device files in; the answer travels as `roomId`.
+  // Anywhere else the write goes as it is, and so does one saved after the floor
+  // was left, when nobody is there to ask: the server files it in the topmost
+  // room, and the toast says that the device moved.
+  const withRoomChoice = (
+    point: PlanPoint | undefined,
+    excludeId: string | null,
+    send: (roomId?: string) => void,
+    cancel?: () => void,
+  ) => {
+    const candidates = point === undefined ? [] : enclosingRooms(point, savedShapes, excludeId);
+    if (candidates.length > 1 && onScreen.current) {
+      setRoomChoice({
+        candidates,
+        send: (roomId) => {
+          setRoomChoice(null);
+          send(roomId);
+        },
+        cancel: () => {
+          setRoomChoice(null);
+          cancel?.();
+        },
+      });
+    } else {
+      send();
+    }
+  };
+
+  /** Save where a shape has been moved to; it is drawn there from the move on. */
+  const saveMove = ({ id, points }: HeldMove, release: () => void) => {
+    const send = (roomId?: string) => {
+      // As a promise: `mutate` drops an earlier write's callbacks when another
+      // follows it, and a move that failed must still go back.
+      void updateShape
+        .mutateAsync({
+          id,
+          patch: roomId === undefined ? { points: [...points] } : { points: [...points], roomId },
+        })
+        .then(({ rehomed, held: kept }) => {
+          if (rehomed > 0 || kept > 0) {
+            notify(rehomedNotice(rehomed, kept));
+          }
+        })
+        .catch(() => {
+          // The write has already said that it failed (`toastFailure`).
+        })
+        .finally(release);
+    };
+    if (savedShapes.find((shape) => shape.id === id)?.kind === 'marker') {
+      withRoomChoice(points[0], id, send, release);
+    } else {
+      send();
+    }
+  };
+
+  const moves = useHeldMove(saveMove);
+  const { held } = moves;
+  const shapes = useMemo(
+    () =>
+      savedShapes.map((shape) =>
+        shape.id === held?.id ? { ...shape, points: [...held.points] } : shape,
+      ),
+    [savedShapes, held],
+  );
+  /** Shapes erased here: words typed on one just before are not sent after it. */
+  const erased = useRef(new Set<string>());
+  const erase = (id: string) => {
+    erased.current.add(id);
+    moves.forget(id);
+    deleteShape.mutateAsync({ id }).catch(() => {
+      // It is still there, and the write has already said that it failed.
+      erased.current.delete(id);
+    });
+  };
   const selected = shapes.find((shape) => shape.id === selectedShapeId) ?? null;
+  const corner =
+    selected?.id === pickedCorner.shapeId
+      ? Math.min(pickedCorner.index, selected.points.length - 1)
+      : 0;
   const planImages = (attachments.data?.attachments ?? []).filter((entry) => isPlanImage(entry));
   const planPdfs = (attachments.data?.attachments ?? []).filter((entry) => isPlanPdf(entry));
   // A device marker either links an existing device or creates a new one of the
@@ -405,28 +502,6 @@ function FloorBoard({
     [lines, selected],
   );
 
-  // Overlapping room outlines: a marker landing where more than one encloses it
-  // asks which room its device files in; the answer travels as `roomId`.
-  // Anywhere else the write goes as it is.
-  const withRoomChoice = (
-    point: PlanPoint | undefined,
-    excludeId: string | null,
-    send: (roomId?: string) => void,
-  ) => {
-    const candidates = point === undefined ? [] : enclosingRooms(point, shapes, excludeId);
-    if (candidates.length > 1) {
-      setRoomChoice({
-        candidates,
-        send: (roomId) => {
-          setRoomChoice(null);
-          send(roomId);
-        },
-      });
-    } else {
-      send();
-    }
-  };
-
   const commit = (input: PlanShapeInput) => {
     const send = (roomId?: string) => {
       createShape.mutate(roomId === undefined ? input : { ...input, roomId }, {
@@ -442,27 +517,8 @@ function FloorBoard({
     }
   };
 
-  const moveShape = (id: string, points: readonly PlanPoint[]) => {
-    const send = (roomId?: string) => {
-      updateShape.mutate(
-        {
-          id,
-          patch: roomId === undefined ? { points: [...points] } : { points: [...points], roomId },
-        },
-        {
-          onSuccess: ({ rehomed, held }) => {
-            if (rehomed > 0 || held > 0) {
-              notify(rehomedNotice(rehomed, held));
-            }
-          },
-        },
-      );
-    };
-    if (shapes.find((shape) => shape.id === id)?.kind === 'marker') {
-      withRoomChoice(points[0], id, send);
-    } else {
-      send();
-    }
+  const pickCorner = (index: number) => {
+    setPickedCorner({ shapeId: selectedShapeId ?? '', index });
   };
 
   const pickUnderlay = () => {
@@ -502,7 +558,7 @@ function FloorBoard({
   };
 
   const palette = (
-    <>
+    <div className={styles['tools']}>
       <PlanPalette
         activeTool={activeTool}
         onPick={(tool) => {
@@ -514,22 +570,12 @@ function FloorBoard({
         onUndo={() => {
           const last = shapes.at(-1);
           if (last !== undefined) {
-            deleteShape.mutate({ id: last.id });
+            erase(last.id);
           }
         }}
         canUndo={shapes.length > 0}
       />
       <p className={styles['hint']}>{TOOL_HINTS[activeTool]}</p>
-      {chosenTool.kind === null ? null : (
-        <button
-          type="button"
-          className={`${buttons['secondary'] ?? ''} ${buttons['small'] ?? ''}`}
-          disabled={deviceChoiceMissing}
-          onClick={placeAtCenter}
-        >
-          {t('a11y.place_at_center')}
-        </button>
-      )}
       {activeTool === 'device' ? (
         <div className={styles['device-picks']}>
           <SelectField
@@ -570,7 +616,17 @@ function FloorBoard({
           />
         </div>
       ) : null}
-    </>
+      {chosenTool.kind === null ? null : (
+        <button
+          type="button"
+          className={`${buttons['secondary'] ?? ''} ${buttons['small'] ?? ''}`}
+          disabled={deviceChoiceMissing}
+          onClick={placeAtCenter}
+        >
+          {t('a11y.place_at_center')}
+        </button>
+      )}
+    </div>
   );
   const canvas = (
     <>
@@ -591,7 +647,18 @@ function FloorBoard({
         connections={connections}
         onSelect={setSelectedShapeId}
         onCommit={commit}
-        onMoveShape={changesShapes ? moveShape : undefined}
+        corner={corner}
+        onPickCorner={pickCorner}
+        onMoveShape={
+          changesShapes
+            ? (id, points) => {
+                moves.drop({ id, points });
+              }
+            : undefined
+        }
+        onStepShape={(id, points) => {
+          moves.step({ id, points });
+        }}
         onMeasure={setMeasured}
         onAlign={(a, b) => {
           setAligning([a, b]);
@@ -602,6 +669,8 @@ function FloorBoard({
   const inspector =
     selected === null ? undefined : (
       <ShapeInspector
+        // Another shape's words and lists start afresh.
+        key={selected.id}
         shape={selected}
         changes={changesShapes}
         targets={targets}
@@ -623,22 +692,44 @@ function FloorBoard({
           });
         }}
         onRelabel={(shape, label) => {
-          updateShape.mutate({ id: shape.id, patch: { label } });
+          if (!erased.current.has(shape.id)) {
+            updateShape.mutate({ id: shape.id, patch: { label } });
+          }
         }}
         onMove={(dx, dy) => {
-          moveShape(
-            selected.id,
-            nudgePlanPoints(
+          moves.step({
+            id: selected.id,
+            points: nudgePlanPoints(
               selected.points,
               dx * floor.width * PLAN_NUDGE_RATIO,
               dy * floor.height * PLAN_NUDGE_RATIO,
               floor.width,
               floor.height,
             ),
-          );
+          });
+        }}
+        corner={corner}
+        onPickCorner={pickCorner}
+        onMoveCorner={(dx, dy) => {
+          const from = selected.points[corner];
+          if (from !== undefined) {
+            moves.step({
+              id: selected.id,
+              points: movePlanCorner(
+                selected.points,
+                corner,
+                {
+                  x: from.x + dx * PLAN_CORNER_STEP_UNITS,
+                  y: from.y + dy * PLAN_CORNER_STEP_UNITS,
+                },
+                floor.width,
+                floor.height,
+              ),
+            });
+          }
         }}
         onRemove={() => {
-          deleteShape.mutate({ id: selected.id });
+          erase(selected.id);
           setSelectedShapeId(null);
         }}
       />
@@ -728,12 +819,7 @@ function FloorBoard({
         }
       />
       {roomChoice === null ? null : (
-        <Sheet
-          title={t('plan_editor.which_room')}
-          onClose={() => {
-            setRoomChoice(null);
-          }}
-        >
+        <Sheet title={t('plan_editor.which_room')} onClose={roomChoice.cancel}>
           <p className={styles['hint']}>{t('plan_editor.the_marker_sits_where_these')}</p>
           <div className={styles['device-picks']}>
             {roomChoice.candidates.map((id) => (
@@ -1261,7 +1347,37 @@ interface ShapeInspectorProps {
   readonly onRelink: (shape: PlanShape, value: string) => void;
   readonly onRelabel: (shape: PlanShape, label: string) => void;
   readonly onMove: (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => void;
+  /** Which corner of the shape **Move corner** moves, counted from 0. */
+  readonly corner: number;
+  readonly onPickCorner: (corner: number) => void;
+  readonly onMoveCorner: (dx: -1 | 0 | 1, dy: -1 | 0 | 1) => void;
   readonly onRemove: () => void;
+}
+
+interface ShapeWordsProps {
+  readonly label: string;
+  readonly value: string;
+  readonly onSave: (words: string) => void;
+}
+
+/**
+ * The words typed on a shape. The field holds what is being typed and saves it
+ * once the typing stops: saved letter by letter against the server's answer, a
+ * slow connection lost letters.
+ */
+function ShapeWords({ label, value, onSave }: ShapeWordsProps) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const words = useDelayedSave(onSave, PLAN_SAVE_DELAY_MS);
+  return (
+    <TextField
+      label={label}
+      value={typed ?? value}
+      onChange={(next) => {
+        setTyped(next);
+        words.later(next);
+      }}
+    />
+  );
 }
 
 /** The selected shape: its link, its label, a link out to the node, and Remove. */
@@ -1278,8 +1394,12 @@ function ShapeInspector({
   onRelink,
   onRelabel,
   onMove,
+  corner,
+  onPickCorner,
+  onMoveCorner,
   onRemove,
 }: ShapeInspectorProps) {
+  const cornered = hasCorners(shape.kind);
   const punch = shape.kind === 'marker' && shape.markerKind === 'punch';
   const linkable = !punch && (shape.kind === 'room' || shape.kind === 'marker');
   // A punch pin's photo files on the room its pin sits in, and on the property
@@ -1330,10 +1450,10 @@ function ShapeInspector({
         </p>
       ) : null}
       {changes && (punch || isMarkupKind(shape.kind)) ? (
-        <TextField
+        <ShapeWords
           label={punch ? 'Task or fault' : (MARKUP_LABELS[shape.kind] ?? 'Note')}
           value={shape.label}
-          onChange={(label) => {
+          onSave={(label) => {
             onRelabel(shape, label);
           }}
         />
@@ -1359,6 +1479,25 @@ function ShapeInspector({
         <CameraFovControls key={shape.id} shape={shape} scale={scale} onSetFov={onSetFov} />
       ) : null}
       {changes ? <NudgePad label={t('a11y.move_shape')} onMove={onMove} /> : null}
+      {changes && shape.points.length > 1 ? (
+        <>
+          <SelectField
+            label={cornered ? t('plan_editor.corner_to_move') : t('plan_editor.point_to_move')}
+            value={String(corner)}
+            onChange={(value) => {
+              onPickCorner(Number(value));
+            }}
+            options={shape.points.map((_point, index) => ({
+              value: String(index),
+              label: t('plan_editor.number_of', { number: index + 1, total: shape.points.length }),
+            }))}
+          />
+          <NudgePad
+            label={cornered ? t('a11y.move_corner') : t('a11y.move_point')}
+            onMove={onMoveCorner}
+          />
+        </>
+      ) : null}
       {changes ? (
         <button
           type="button"

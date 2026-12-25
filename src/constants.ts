@@ -221,6 +221,8 @@ export const OCR_LINE_CROP = { x: 0.1, y: 0.4, width: 0.8, height: 0.2 } as cons
 export const OCR_BLOCK_CROP = { x: 0.1, y: 0.25, width: 0.8, height: 0.5 } as const;
 /** A dragged crop smaller than this fraction of the frame on either side is a tap, kept as it was. */
 export const OCR_MIN_CROP = 0.05;
+/** How far one press of an arrow button moves the crop, or its corner, as a fraction of the frame. */
+export const OCR_CROP_STEP = 0.05;
 /** The characters a field's label holds, for OCR to choose among (upper and lower case alike). */
 export const OCR_SERIAL_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./:';
 export const OCR_MAC_CHARACTERS = '0123456789ABCDEFabcdef:-.';
@@ -242,6 +244,10 @@ export const TOPOLOGY_NUDGE_STEP = 20;
 export const TOPOLOGY_NUDGE_SHIFT_MULTIPLIER = 4;
 /** One nudge-button step on a floor plan, as a fraction of the floor's size. */
 export const PLAN_NUDGE_RATIO = 0.025;
+/** How many small steps (PLAN_NUDGE_UNITS) an arrow key moves by on a floor plan while Shift is down. */
+export const PLAN_NUDGE_SHIFT_MULTIPLIER = 10;
+/** How long after the last step or letter a floor plan's shape is saved. */
+export const PLAN_SAVE_DELAY_MS = 400;
 /** Default inserted polygon/line half-span on a floor plan, as a fraction of floor size. */
 export const PLAN_DEFAULT_SPAN_RATIO = 0.1;
 /** One nudge-button step on photo annotations (normalized 0..1 image coords). */

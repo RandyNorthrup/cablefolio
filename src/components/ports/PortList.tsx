@@ -106,9 +106,14 @@ export function PortList({ rows, holders, panel, vlanNames, onLink, onTrace }: P
                   {row.number}
                 </td>
                 <td data-label={t('item_links.label')}>
-                  {row.label}
-                  {row.enabled ? null : (
-                    <span className={surfaces['chip']}>{t('port_list.disabled')}</span>
+                  {row.enabled ? (
+                    row.label
+                  ) : (
+                    // One piece, so a phone's card keeps the two on one line.
+                    <span>
+                      {row.label}{' '}
+                      <span className={surfaces['chip']}>{t('port_list.disabled')}</span>
+                    </span>
                   )}
                 </td>
                 {panel && holder === undefined && row.connectedTo !== '' ? (

@@ -138,7 +138,11 @@ export function RackConnections({ items, index, connections }: RackConnectionsPr
                   </td>
                   <td data-label={t('rack_page.where')}>{view.otherPlace}</td>
                   <td data-label={t('panel_schedule.cable')}>
-                    <RowText text={cableText(view)} />
+                    {/* One piece, so a phone's card keeps a test's date beside
+                        the cable rather than under the column's word. */}
+                    <span>
+                      <RowText text={cableText(view)} />
+                    </span>
                   </td>
                 </tr>
               ))}

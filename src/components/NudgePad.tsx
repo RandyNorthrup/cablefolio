@@ -3,6 +3,7 @@
 
 import { t } from '../i18n/index.ts';
 import buttons from '../styles/buttons.module.css';
+import { Icon } from './Icon.tsx';
 import styles from './NudgePad.module.css';
 
 // Single-pointer and keyboard movement buttons (WCAG 2.2 SC 2.5.7 Dragging
@@ -34,7 +35,7 @@ export function NudgePad({ label, onMove, onReset, disabled = false }: NudgePadP
           onMove(-1, 0);
         }}
       >
-        ←
+        <Icon name="arrow-left" />
       </button>
       <button
         type="button"
@@ -45,7 +46,7 @@ export function NudgePad({ label, onMove, onReset, disabled = false }: NudgePadP
           onMove(0, -1);
         }}
       >
-        ↑
+        <Icon name="arrow-up" />
       </button>
       <button
         type="button"
@@ -56,7 +57,7 @@ export function NudgePad({ label, onMove, onReset, disabled = false }: NudgePadP
           onMove(0, 1);
         }}
       >
-        ↓
+        <Icon name="arrow-down" />
       </button>
       <button
         type="button"
@@ -67,7 +68,7 @@ export function NudgePad({ label, onMove, onReset, disabled = false }: NudgePadP
           onMove(1, 0);
         }}
       >
-        →
+        <Icon name="arrow-right" />
       </button>
       {onReset === undefined ? null : (
         <button type="button" className={buttonClass} disabled={disabled} onClick={onReset}>

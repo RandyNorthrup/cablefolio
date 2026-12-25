@@ -255,6 +255,71 @@
   cursor: crosshair;
 }
 
+/* A length in the drawing is in plan units, so the focus ring is turned into
+   them: three plan units are under a pixel on a phone. `--plan-px` is how many
+   make a pixel. */
+.canvas :focus-visible {
+  outline-width: calc(3px * var(--plan-px));
+  outline-offset: calc(2px * var(--plan-px));
+}
+
+/* The keyboard's crosshair: across the whole plan, so a wall can be lined up
+   with another at the far side. */
+.crosshair {
+  pointer-events: none;
+}
+
+.crosshair :is(line, circle) {
+  fill: none;
+  stroke: var(--color-accent-strong);
+  stroke-width: 1.5;
+}
+
+/* Where the crosshair is and what the keys do, over the plan's top corner
+   while the keyboard is drawing, or over Finish and Cancel at its foot. */
+.aim {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  pointer-events: none;
+}
+
+.aim[data-low] {
+  top: auto;
+  bottom: calc(var(--space-2) + var(--control-h-sm) + var(--space-2));
+}
+
+/* The handles on the selected shape's corners. The chosen one, which the
+   inspector's buttons move, is filled. */
+.corners g {
+  cursor: move;
+}
+
+.corners circle {
+  fill: var(--color-surface);
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.corners [aria-pressed='true'] circle {
+  fill: var(--color-text);
+}
+
+.canvas .corners .hit {
+  fill: transparent;
+  stroke: none;
+}
+
 .draft-controls {
   position: absolute;
   right: var(--space-2);

@@ -8,6 +8,47 @@ until then.
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-25
+
+Updating needs no migration.
+
+### Added
+
+- The corners of a room, a wall, or a markup on a floor plan can be moved one at
+  a time: drag a corner of the selected shape, or choose it in the panel and
+  press **Move corner**. Before, a wrong outline had to be drawn again.
+- Floor plans can be drawn from the keyboard. With any drawing tool the arrow keys
+  move a crosshair and Enter sets a point, for the scale and the map placement
+  too. With **Select**, every shape can be reached with Tab, selected with Enter,
+  and moved with the arrow keys; before, only markers linked to a device or a run
+  could be.
+- An arrow or a box on a photo can be resized with buttons, not only by drawing it
+  again.
+- When the camera reads a label's text, arrow buttons move and size the box that is
+  read, and the box follows a finger as it is dragged. A pin on a room's plan
+  picture can be moved with buttons too. Nothing in the app now needs dragging.
+
+### Changed
+
+- A shape dragged on a floor plan moves with the pointer, and keeps its form at the
+  plan's edge. It used to jump to its new place when it was let go.
+- On a touch screen the smaller buttons and fields are as high as the main ones, 44
+  pixels; they were 32 to 40. Links in tables and lists are easier to hit too.
+- Restoring a backup to Cloudflare uploads eight files at a time instead of one,
+  tries one that fails again, and names any that still did not go up instead of
+  stopping at the first. The restore runbook now records a full restore to a new
+  Cloudflare database and bucket, which had not been tried before.
+
+### Fixed
+
+- Typing a note, or the words on a markup or a punch pin, on a slow connection no
+  longer loses letters. The words are saved once, when the typing stops.
+- Pressing **Move shape** several times quickly moves the shape by every press, and
+  so do the arrow keys on a pin.
+- On a phone, a rack's **Connections** showed the date a cable was tested where the
+  line's label belongs. A port with two ends, or a label and **Disabled**, could
+  break the same way.
+
 ## [4.1.0] - 2026-12-25
 
 Updating needs migrations 0142 and 0143.

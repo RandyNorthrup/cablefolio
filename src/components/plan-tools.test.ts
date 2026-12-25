@@ -4,17 +4,42 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultShapePoints,
+  hasCorners,
   linkTypesFor,
   MIN_POINTS,
+  movePlanCorner,
   nudgePlanPoints,
   PLAN_TOOLS,
   placeableDeviceOptions,
+  planKeyStep,
+  planShapeNames,
   toolById,
 } from './plan-tools.ts';
+import type { PlanShape } from '../../shared/schemas/plan-floor.ts';
 
 // The palette's vocabulary: each tool is found by its id, a room and a wall
 // know how many points they need, and a marker knows which nodes it may link
 // to.
+
+/** A shape on the plan, a wall unless said otherwise. */
+const drawn = (id: string, fields: Partial<PlanShape>): PlanShape => ({
+  id,
+  floorId: 'floor',
+  kind: 'wall',
+  points: [{ x: 0, y: 0 }],
+  nodeType: null,
+  nodeId: null,
+  markerKind: null,
+  checklistItemId: null,
+  checklistItemText: '',
+  fov: null,
+  label: '',
+  z: 0,
+  nodeName: '',
+  createdAt: '2026-09-07T00:00:00.000Z',
+  updatedAt: '2026-09-07T00:00:00.000Z',
+  ...fields,
+});
 
 describe('plan tools', () => {
   it('finds a tool by its id', () => {
@@ -107,6 +132,48 @@ describe('plan tools', () => {
       { x: 200, y: 1050 },
       { x: 200, y: 1200 },
       { x: 0, y: 1200 },
+    ]);
+  });
+
+  it('moves one corner alone, and never off the plan', () => {
+    const wall = [
+      { x: 100, y: 100 },
+      { x: 300, y: 100 },
+    ];
+    expect(movePlanCorner(wall, 0, { x: 1700, y: -4 }, 1600, 1200)).toEqual([
+      { x: 1600, y: 0 },
+      { x: 300, y: 100 },
+    ]);
+    expect(['room', 'cloud', 'wall', 'arrow'].map((kind) => hasCorners(kind as 'room'))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('steps by the arrow keys, further with Shift, and by no other key', () => {
+    expect(planKeyStep({ key: 'ArrowLeft', shiftKey: false })).toEqual({ x: -8, y: 0 });
+    expect(planKeyStep({ key: 'ArrowDown', shiftKey: true })).toEqual({ x: 0, y: 80 });
+    expect(planKeyStep({ key: 'a', shiftKey: false })).toBeNull();
+  });
+
+  it('names every shape apart from the others', () => {
+    const names = planShapeNames([
+      drawn('a', {}),
+      drawn('b', { kind: 'room', nodeName: 'Reception' }),
+      drawn('c', {}),
+      drawn('d', { kind: 'marker', markerKind: 'device', nodeName: 'Core switch' }),
+      drawn('e', { kind: 'marker', markerKind: 'punch', label: 'Loose plate' }),
+      drawn('f', { kind: 'marker', markerKind: 'drop' }),
+    ]);
+    expect([...names.values()]).toEqual([
+      'Wall 1',
+      'Room: Reception',
+      'Wall 2',
+      'Core switch',
+      'Punch pin: Loose plate',
+      'Marker 1',
     ]);
   });
 });

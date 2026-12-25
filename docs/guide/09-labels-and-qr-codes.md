@@ -49,7 +49,7 @@ Where a label has no QR code — a manufacturer's sticker, a hand-written cable 
 
 1. Open **Scan a code** and choose **Text** in **Read with**.
 2. Choose **One line** or **Several lines** under **Text on the label**.
-3. Fit the text inside the box (or drag a new box over it) and press **Read**.
+3. Fit the text inside the box and press **Read**. To change the box, drag a new one over the text, or use the arrow buttons: **Move the box** moves it, and **Move the box's corner** sizes it.
 4. The sheet lists the records the text names. Press **Open …** on the right one, or **Search for it** if nothing matched. **Read again** tries once more.
 
 If the camera cannot be used, the sheet says why and offers a box to type the value in.

@@ -201,7 +201,7 @@ describe('PlanView', () => {
     });
   });
 
-  it('nudges the focused pin by one step per arrow key and saves where it lands', async () => {
+  it('nudges the focused pin by one step per arrow key and saves once where the run of them ends', async () => {
     const api = renderPlan(
       {
         [`PUT /api/attachments/${PLAN_IDS.ground}/pins/item/${IDS.switchItem}`]: {
@@ -219,8 +219,34 @@ describe('PlanView', () => {
     fireEvent.keyDown(marker, { key: 'Enter' });
     await waitFor(() => {
       expect(puts(api.calls).map((call) => call.body)).toEqual([
-        { x: 0.25 + PIN_NUDGE, y: 0.5 },
-        { x: 0.25, y: 0.5 - PIN_NUDGE },
+        { x: 0.25 + PIN_NUDGE, y: 0.5 - PIN_NUDGE },
+      ]);
+    });
+  });
+
+  it('moves the selected pin with buttons alone', async () => {
+    const api = renderPlan(
+      {
+        [`PUT /api/attachments/${PLAN_IDS.ground}/pins/item/${IDS.switchItem}`]: {
+          status: HTTP_STATUS.OK,
+          body: { pin: pin() },
+        },
+      },
+      [pin()],
+    );
+    await startEditing();
+    expect(screen.queryByRole('group', { name: 'Move pin' })).not.toBeInTheDocument();
+    const marker = await screen.findByRole('button', { name: 'Move the pin for Core switch' });
+    fireEvent.click(marker);
+    const pad = within(screen.getByRole('group', { name: 'Move pin' }));
+    fireEvent.click(pad.getByRole('button', { name: 'Move left' }));
+    fireEvent.click(pad.getByRole('button', { name: 'Move left' }));
+    fireEvent.click(pad.getByRole('button', { name: 'Move down' }));
+    // Drawn where it is going before the save is answered.
+    expect(marker).toHaveStyle({ left: '23%', top: '51%' });
+    await waitFor(() => {
+      expect(puts(api.calls).map((call) => call.body)).toEqual([
+        { x: 0.25 - PIN_NUDGE - PIN_NUDGE, y: 0.5 + PIN_NUDGE },
       ]);
     });
   });

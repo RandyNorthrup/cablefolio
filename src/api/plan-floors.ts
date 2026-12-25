@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type PlanLengthEstimate, planRunLengths } from '../../shared/plan-lines.ts';
 import {
   type FloorInput,
@@ -11,6 +11,7 @@ import {
   type FloorPatch,
   planShapeEnvelopeSchema,
   type PlanShapeInput,
+  type PlanShapeList,
   planShapeListSchema,
   type PlanShapePatch,
 } from '../../shared/schemas/plan-floor.ts';
@@ -109,14 +110,26 @@ export function useCreateShape(floorId: string) {
   );
 }
 
-/** Move, relabel, reorder, or relink one shape. */
-export function useUpdateShape() {
+/**
+ * Move, relabel, reorder, or relink one shape. The answer goes into the floor's
+ * list at once, so a moved shape is drawn where it was put, not where the list
+ * still has it, until the refetch lands.
+ */
+export function useUpdateShape(floorId: string) {
+  const queryClient = useQueryClient();
   return useInvalidatingMutation(
-    async ({ id, patch }: { id: string; patch: PlanShapePatch }) =>
-      await apiRequest(`/api/shapes/${id}`, planShapeEnvelopeSchema, {
+    async ({ id, patch }: { id: string; patch: PlanShapePatch }) => {
+      const answer = await apiRequest(`/api/shapes/${id}`, planShapeEnvelopeSchema, {
         method: 'PATCH',
         body: patch,
-      }),
+      });
+      queryClient.setQueryData<PlanShapeList>(planFloorKeys.shapes(floorId), (list) =>
+        list === undefined
+          ? list
+          : { shapes: list.shapes.map((shape) => (shape.id === id ? answer.shape : shape)) },
+      );
+      return answer;
+    },
     { done: null, toastFailure: true },
   );
 }

@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ClientIndex, indexClient } from '../../shared/connections.ts';
 import { HTTP_STATUS } from '../../shared/constants.ts';
 import { CABLE_TYPE_HEX } from '../../shared/wiring-colors.ts';
 import { createQueryClient } from '../App.tsx';
+import { PLAN_SAVE_DELAY_MS } from '../constants.ts';
 import {
   CHECKLIST_IDS,
   commissioning,
@@ -642,8 +643,7 @@ describe('PlanEditor', () => {
       }
       return found;
     });
-    // A room is not a node the card describes, so it stays a plain outline.
-    expect(drawn).not.toHaveAttribute('tabindex');
+    // A room is not a node the card describes.
     fireEvent.mouseOver(drawn);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
@@ -1152,7 +1152,10 @@ describe('PlanCanvas: words a fixed size on screen, placed clear of each other',
         bands={new Map()}
         onSelect={onSelect}
         onCommit={vi.fn()}
+        corner={0}
+        onPickCorner={vi.fn()}
         onMoveShape={vi.fn()}
+        onStepShape={vi.fn()}
         onMeasure={vi.fn()}
         onAlign={vi.fn()}
       />,
@@ -1390,5 +1393,349 @@ describe('PlanEditor non-dragging controls (WCAG 2.5.7)', () => {
     const moved = (patch?.body as { points: readonly { x: number; y: number }[] }).points;
     expect(moved[0]?.x).toBeGreaterThan(created.points[0]?.x ?? 0);
     expect(moved[0]?.y).toBe(created.points[0]?.y);
+  });
+});
+
+/** Press a key on whatever has the focus, `times` over. */
+function press(key: string, times = 1, shiftKey = false): void {
+  for (let count = 0; count < times; count += 1) {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key, shiftKey });
+  }
+}
+
+/** What the drawing says about where the crosshair is; empty while it is hidden. */
+function crosshair(): string {
+  const drawing = screen.getByRole('region', { name: 'Floor plan drawing' });
+  return within(drawing).getByRole('status').textContent;
+}
+
+/** Whether a shape is half drawn, which is when it can be canceled. */
+function halfDrawn(): boolean {
+  return screen.queryByRole('button', { name: 'Cancel' }) !== null;
+}
+
+/** The outline a shape is drawn with, as its points read in the drawing. */
+function outlineOf(drawn: HTMLElement): string | null | undefined {
+  return drawn.querySelector('polygon')?.getAttribute('points');
+}
+
+/** Choose a tool, and put the focus on the surface it draws on, as Tab would. */
+async function aimWith(tool: string): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: tool }));
+  const surface = screen.getByRole('application', { name: `Drawing surface: ${tool}` });
+  act(() => {
+    surface.focus();
+  });
+  return surface;
+}
+
+/** The points of the last write to a shape. */
+function lastPoints(calls: readonly FakeApiCall[]): unknown {
+  return (calls.findLast((call) => call.method === 'PATCH')?.body as { points?: unknown }).points;
+}
+
+function patches(calls: readonly FakeApiCall[]): number {
+  return calls.filter((call) => call.method === 'PATCH').length;
+}
+
+describe('PlanEditor from the keyboard (WCAG 2.1.1)', () => {
+  const square = shape({
+    kind: 'room',
+    label: 'Reception',
+    points: [
+      { x: 400, y: 400 },
+      { x: 800, y: 400 },
+      { x: 800, y: 800 },
+      { x: 400, y: 800 },
+    ],
+  });
+
+  /** One room on the floor, whose moves the server keeps and answers with. */
+  function renderSquare(more: readonly PlanShape[] = []): ReturnType<typeof renderEditor> {
+    let saved = square;
+    return renderEditor({
+      [SHAPES]: () => ({ status: HTTP_STATUS.OK, body: { shapes: [saved, ...more] } }),
+      [`PATCH /api/shapes/${square.id}`]: (body) => {
+        saved = { ...saved, ...(body as Partial<PlanShape>) };
+        return { status: HTTP_STATUS.OK, body: { shape: saved, rehomed: 0, held: 0 } };
+      },
+    });
+  }
+
+  it('draws a room with the arrow keys and Enter, and says where the crosshair is', async () => {
+    const api = renderForShape();
+    const surface = await aimWith('Room');
+    // It starts in the middle, and says so.
+    expect(crosshair()).toBe('50% across, 50% down');
+    expect(surface).toHaveAccessibleDescription(/Arrow keys move, Shift for bigger steps/u);
+    press('Enter');
+    press('ArrowRight', 2, true);
+    press('Enter');
+    press('ArrowDown', 5);
+    press(' ');
+    expect(crosshair()).toBe('60% across, 53% down');
+    const finish = screen.getByRole('button', { name: 'Finish room' });
+    act(() => {
+      finish.focus();
+    });
+    fireEvent.click(finish);
+    await waitFor(() => {
+      expect(posts(api.calls)).toHaveLength(1);
+    });
+    expect(posts(api.calls)[0]?.body).toEqual({
+      kind: 'room',
+      points: [
+        { x: 800, y: 600 },
+        { x: 960, y: 600 },
+        { x: 960, y: 640 },
+      ],
+    });
+    // The button is gone, and the focus is back on the surface.
+    expect(surface).toHaveFocus();
+  });
+
+  it('starts a half-drawn shape over on Escape, and leaves other keys alone', async () => {
+    renderForShape();
+    await aimWith('Wall');
+    press('Enter');
+    expect(halfDrawn()).toBe(true);
+    press('a');
+    expect(halfDrawn()).toBe(true);
+    press('Escape');
+    expect(halfDrawn()).toBe(false);
+  });
+
+  it('measures the scale between two points set with Enter', async () => {
+    const api = renderForScale();
+    await aimWith('Set scale');
+    press('Enter');
+    press('ArrowRight', 4, true);
+    press('Enter');
+    await typeScaleDistance();
+    await waitFor(() => {
+      expect(bodyOf(api.calls, 'PATCH', `/api/floors/${FID}`)).toEqual({
+        scale: { unit: 'ft', factor: 10 / 320 },
+      });
+    });
+  });
+
+  it('hides the crosshair while the pointer draws, and picks up where it left off', async () => {
+    layOut();
+    renderForShape();
+    const surface = await aimWith('Wall');
+    tap(40, 40);
+    expect(crosshair()).toBe('');
+    fireEvent.pointerMove(surface, { clientX: 100, clientY: 100 });
+    press('ArrowRight');
+    expect(crosshair()).toBe('26% across, 50% down');
+    act(() => {
+      surface.blur();
+    });
+    expect(crosshair()).toBe('');
+    // Pressed, the surface takes the focus without showing the keyboard's crosshair.
+    tap(40, 40);
+    act(() => {
+      surface.focus();
+    });
+    expect(crosshair()).toBe('');
+  });
+
+  it('names every shape, selects one with Enter, and moves it with one save', async () => {
+    const wall = shape({ id: NOOK_ID, kind: 'wall', label: '' });
+    const api = renderSquare([wall]);
+    expect(await screen.findByRole('button', { name: 'Wall 1' })).toBeInTheDocument();
+    const room = screen.getByRole('button', { name: 'Room: Reception' });
+    act(() => {
+      room.focus();
+    });
+    press('Enter');
+    expect(room.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('group', { name: 'Move shape' })).toBeInTheDocument();
+    press('ArrowRight', 5);
+    press('ArrowUp', 1, true);
+    // Each step starts from the last, and is drawn at once; the save waits for the run to end.
+    expect(patches(api.calls)).toBe(0);
+    expect(outlineOf(room)).toBe('440,320 840,320 840,720 440,720');
+    await waitFor(() => {
+      expect(patches(api.calls)).toBe(1);
+    });
+    expect(lastPoints(api.calls)).toEqual([
+      { x: 440, y: 320 },
+      { x: 840, y: 320 },
+      { x: 840, y: 720 },
+      { x: 440, y: 720 },
+    ]);
+    // With a drawing tool the surface lies over the shapes, for the keyboard too.
+    fireEvent.click(screen.getByRole('button', { name: 'Room' }));
+    expect(screen.queryByRole('button', { name: 'Room: Reception' })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Room: Reception' })).toBeInTheDocument();
+  });
+
+  it('reshapes a room by its corner: the inspector’s buttons, the arrow keys, and a drag', async () => {
+    layOut();
+    const api = renderSquare();
+    const room = await screen.findByRole('button', { name: 'Room: Reception' });
+    act(() => {
+      room.focus();
+    });
+    press('Enter');
+    fireEvent.change(screen.getByLabelText('Corner to move'), { target: { value: '2' } });
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Move corner' })).getByRole('button', {
+        name: 'Move right',
+      }),
+    );
+    await waitFor(() => {
+      expect(lastPoints(api.calls)).toEqual([
+        { x: 400, y: 400 },
+        { x: 800, y: 400 },
+        { x: 816, y: 800 },
+        { x: 400, y: 800 },
+      ]);
+    });
+    // The corner chosen there is the handle in the tab order.
+    const third = screen.getByRole('button', { name: 'Corner 3 of 4' });
+    expect(third).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('button', { name: 'Corner 1 of 4' })).toHaveAttribute('tabindex', '-1');
+    act(() => {
+      third.focus();
+    });
+    press('ArrowDown', 2);
+    await waitFor(() => {
+      expect(lastPoints(api.calls)).toContainEqual({ x: 816, y: 816 });
+    });
+    // Dragged, the corner follows the pointer and is saved where it is let go.
+    const first = screen.getByRole('button', { name: 'Corner 1 of 4' });
+    fireEvent.pointerDown(first, { button: 0, clientX: 100, clientY: 67 });
+    fireEvent.pointerMove(window, { clientX: 50, clientY: 25 });
+    expect(outlineOf(room)).toBe('200,150 800,400 816,816 400,800');
+    fireEvent.pointerUp(window, { clientX: 50, clientY: 25 });
+    await waitFor(() => {
+      expect(lastPoints(api.calls)).toContainEqual({ x: 200, y: 150 });
+    });
+    expect(screen.getByLabelText('Corner to move')).toHaveValue('0');
+  });
+
+  it('puts a moved shape back when the save fails', async () => {
+    renderEditor({
+      [SHAPES]: { status: HTTP_STATUS.OK, body: { shapes: [square] } },
+      [`PATCH /api/shapes/${square.id}`]: { status: HTTP_STATUS.INTERNAL_SERVER_ERROR, body: {} },
+    });
+    const room = await screen.findByRole('button', { name: 'Room: Reception' });
+    act(() => {
+      room.focus();
+    });
+    press('ArrowRight');
+    expect(outlineOf(room)).toBe('408,400 808,400 808,800 408,800');
+    await waitFor(() => {
+      expect(outlineOf(room)).toBe('400,400 800,400 800,800 400,800');
+    });
+  });
+
+  it('saves the last step when the floor is left before the steps have settled', async () => {
+    const api = renderSquare();
+    const room = await screen.findByRole('button', { name: 'Room: Reception' });
+    act(() => {
+      room.focus();
+    });
+    press('ArrowLeft');
+    cleanup();
+    await waitFor(() => {
+      expect(patches(api.calls)).toBe(1);
+    });
+  });
+
+  /** A camera beside two rooms drawn over each other, moved into both of them. */
+  async function moveIntoTwoRooms() {
+    const first = shape({ ...square, nodeType: 'room', nodeId: FRONT_CLOSET_ID });
+    const over = shape({ ...first, id: NOOK_ID, nodeId: NOOK_ID });
+    const pin = shape({
+      id: PUNCH_ID,
+      kind: 'marker',
+      markerKind: 'camera',
+      label: 'Door camera',
+      points: [{ x: 396, y: 600 }],
+    });
+    const api = renderEditor({
+      [SHAPES]: { status: HTTP_STATUS.OK, body: { shapes: [first, over, pin] } },
+    });
+    const camera = await screen.findByRole('button', { name: 'Camera: Door camera' });
+    act(() => {
+      camera.focus();
+    });
+    press('ArrowRight', 2);
+    return { api, camera };
+  }
+
+  it('puts a marker back when nobody says which of two rooms it is in', async () => {
+    const { api, camera } = await moveIntoTwoRooms();
+    const sheet = await screen.findByRole('dialog', { name: 'Which room?' });
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Close/u }));
+    await waitFor(() => {
+      expect(camera.querySelector('circle')?.getAttribute('cx')).toBe('396');
+    });
+    expect(patches(api.calls)).toBe(0);
+  });
+
+  it('saves a marker moved into two rooms when the floor is left before anyone is asked', async () => {
+    const { api } = await moveIntoTwoRooms();
+    cleanup();
+    await waitFor(() => {
+      expect(patches(api.calls)).toBe(1);
+    });
+    // No room is named: the server files it in the topmost one.
+    expect(bodyOf(api.calls, 'PATCH', `/api/shapes/${PUNCH_ID}`)).toEqual({
+      points: [{ x: 412, y: 600 }],
+    });
+  });
+
+  it.each(['Remove note', 'Undo'])(
+    'sends no words after the note they were typed on is erased with %s',
+    async (button) => {
+      const note = shape({ id: PUNCH_ID, kind: 'note', label: '', points: [{ x: 400, y: 400 }] });
+      const api = renderEditor({
+        [SHAPES]: { status: HTTP_STATUS.OK, body: { shapes: [note] } },
+        [`DELETE /api/shapes/${note.id}`]: { status: HTTP_STATUS.NO_CONTENT },
+      });
+      const drawn = await screen.findByRole('button', { name: 'Note 1' });
+      act(() => {
+        drawn.focus();
+      });
+      press('Enter');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), {
+        target: { value: 'Tray' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${button}`, 'u') }));
+      await new Promise((resolve) => {
+        setTimeout(resolve, PLAN_SAVE_DELAY_MS * 2);
+      });
+      expect(api.calls.filter(({ method }) => method === 'DELETE')).toHaveLength(1);
+      expect(patches(api.calls)).toBe(0);
+    },
+  );
+
+  it('keeps every letter typed on a shape while the server is slow, and saves the words once', async () => {
+    const note = shape({ id: PUNCH_ID, kind: 'note', label: '', points: [{ x: 400, y: 400 }] });
+    const api = renderEditor({
+      [SHAPES]: { status: HTTP_STATUS.OK, body: { shapes: [note] } },
+      [`PATCH /api/shapes/${note.id}`]: (body) => ({
+        status: HTTP_STATUS.OK,
+        body: { shape: { ...note, ...(body as Partial<PlanShape>) }, rehomed: 0, held: 0 },
+      }),
+    });
+    const drawn = await screen.findByRole('button', { name: 'Note 1' });
+    act(() => {
+      drawn.focus();
+    });
+    press('Enter');
+    const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Note' });
+    for (const words of ['T', 'Tr', 'Tra', 'Tray']) {
+      fireEvent.change(field, { target: { value: words } });
+      expect(field.value).toBe(words);
+    }
+    await waitFor(() => {
+      expect(patches(api.calls)).toBe(1);
+    });
+    expect(bodyOf(api.calls, 'PATCH', `/api/shapes/${note.id}`)).toEqual({ label: 'Tray' });
   });
 });

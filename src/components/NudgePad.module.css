@@ -10,7 +10,10 @@
   gap: var(--space-1);
 }
 
+/* Pads one above another line their arrows up when their box gives the labels a
+   width (--pad-label). */
 .label {
+  min-width: var(--pad-label, auto);
   margin-inline-end: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);

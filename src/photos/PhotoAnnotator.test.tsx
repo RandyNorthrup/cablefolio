@@ -3,6 +3,7 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PHOTO_DEFAULT_SPAN, PHOTO_NUDGE_STEP } from '../constants.ts';
 import { PhotoAnnotator } from './PhotoAnnotator.tsx';
 import type { Annotation } from './annotate.ts';
 
@@ -168,6 +169,30 @@ describe('PhotoAnnotator', () => {
     expect(first?.tool === 'arrow' ? first.from.x : 0).toBeGreaterThan(0.4);
     expect(first?.tool === 'arrow' ? first.from.y : 1).toBeLessThan(0.4);
     expect(shapes[1]).toEqual({ tool: 'text', at: { x: 0.5, y: 0.5 }, text: 'Uplink' });
+  });
+
+  it('resizes the last mark with buttons alone, and offers no size for a word', () => {
+    const { onDone } = renderAnnotator();
+    fireEvent.click(screen.getByRole('button', { name: 'Place mark' }));
+    const point = screen.getByRole('group', { name: 'Move the arrow’s point' });
+    fireEvent.click(within(point).getByRole('button', { name: 'Move left' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Box' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Place mark' }));
+    const corner = screen.getByRole('group', { name: 'Move the box’s corner' });
+    fireEvent.click(within(corner).getByRole('button', { name: 'Move down' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }));
+    fireEvent.change(screen.getByLabelText('Text to place'), { target: { value: 'Uplink' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Place mark' }));
+    expect(screen.queryByRole('group', { name: 'Move the box’s corner' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    const [arrow, box] = onDone.mock.calls[0]?.[0] as readonly Annotation[];
+    const half = PHOTO_DEFAULT_SPAN / 2;
+    expect(arrow).toMatchObject({ from: { x: 0.5 - half, y: 0.5 - half } });
+    expect(arrow?.tool === 'arrow' ? arrow.to.x : 0).toBeCloseTo(0.5 + half - PHOTO_NUDGE_STEP);
+    expect(box?.tool === 'rectangle' ? box.to.y : 0).toBeCloseTo(0.5 + half + PHOTO_NUDGE_STEP);
   });
 
   it('says so where the browser cannot draw on a photo at all', async () => {

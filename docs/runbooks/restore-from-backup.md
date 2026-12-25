@@ -54,6 +54,8 @@ node scripts/wrangler.ts d1 execute DB --remote --file restore-2026-11-14/restor
 node scripts/wrangler.ts r2 object put <your bucket>/<key> --file restore-2026-11-14/files/<key> --content-type <type> --remote
 ```
 
+The script uploads eight files at a time to a remote bucket, tries one that fails twice more, and, if any still did not go up, ends by naming them: put those back with the second command above. It went at about four files a second when it was measured (small photos, a home connection), which would make the most a backup can hold, 8,000 files, take around half an hour. A local restore writes one at a time, since the state folder is a single database file.
+
 `restore.sql` defers foreign keys, checks that the database holds no other organization (its first statements fail with a CHECK constraint otherwise, and nothing is deleted), empties each exported table of the organization's rows, writes every row under the organization, gives every account its membership back, and names the organization as the archive does; a value too long for one D1 statement is built up in a scratch table first, so no statement nears D1's 100,000-byte limit. If it stops part-way, recreate the database, migrate it again, and load the file again: it is meant for a fresh database, not for resuming.
 
 ## 4. After the restore
@@ -88,6 +90,10 @@ archive over 2 GiB has been restored yet.
 
 What has been tested: `test/backups.test.ts` writes an archive back into a local database and checks
 that it reads as the same export, that a field seat comes back as a field seat, and that a database
-holding another organization is refused before anything is emptied. The local commands above were run
-end to end on 2026-11-14 with the earlier archive format, and have not been run again by hand since.
-Step 3 with `--remote` has not been run against a live database, so rehearse it before you rely on it.
+holding another organization is refused before anything is emptied. On 2026-12-25 the whole runbook was
+run by hand with the current archive format and made-up data: an archive of 2,050 rows and 626 files
+(47 MB, in six parts) was restored with `--remote` into a new D1 database and R2 bucket on Cloudflare in
+three minutes, the app was deployed on them, and the owner signed in with the new login. The restored
+export matched the original in all 50 tables, and all 616 photo files came back byte for byte. The local
+commands were run the same day with a smaller archive. The archive was written on a workstation by the
+app's own backup code to a stand-in for a bucket, so your own provider is still worth a rehearsal.

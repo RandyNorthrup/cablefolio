@@ -317,6 +317,7 @@ export type PlanShapePatch = z.infer<typeof planShapePatchSchema>;
 export const floorListSchema = z.object({ floors: z.array(floorSchema) });
 export const floorEnvelopeSchema = z.object({ floor: floorSchema });
 export const planShapeListSchema = z.object({ shapes: z.array(planShapeSchema) });
+export type PlanShapeList = z.infer<typeof planShapeListSchema>;
 export const planShapeEnvelopeSchema = z.object({
   shape: planShapeSchema,
   /** How many devices a redrawn room outline moved into the rooms their markers now sit in; 0 on any other write. */
