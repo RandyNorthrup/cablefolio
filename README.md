@@ -6,6 +6,7 @@
   <a href="https://github.com/RandyNorthrup/cablefolio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/RandyNorthrup/cablefolio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/RandyNorthrup/cablefolio/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/RandyNorthrup/cablefolio/actions/workflows/codeql.yml/badge.svg?branch=main"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/RandyNorthrup/cablefolio"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/RandyNorthrup/cablefolio/badge"></a>
+  <a href="https://www.bestpractices.dev/projects/18690"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/18690/badge"></a>
   <a href="https://github.com/RandyNorthrup/cablefolio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/RandyNorthrup/cablefolio"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2457d6"></a>
 </p>

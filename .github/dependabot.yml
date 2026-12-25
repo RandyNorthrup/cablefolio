@@ -34,6 +34,11 @@ updates:
       # typescript-eslint accepts TypeScript below 6.1.
       - dependency-name: typescript
         versions: ['>=6.1.0']
+      # From 2, the plugin reads cloudflare.config.ts and no longer wrangler.jsonc,
+      # which is also where every installation keeps its own settings. Moving
+      # needs a change of format, and steps for the people who host it.
+      - dependency-name: '@cloudflare/vite-plugin'
+        versions: ['>=2.0.0']
       # The types follow the runtime: Node 24 is the supported engine.
       - dependency-name: '@types/node'
         versions: ['>=25.0.0']
