@@ -5253,7 +5253,7 @@
     "gap": "T3",
     "label": "T3-NO-WAY-IN: the sign-in page stops linking to the accessibility and privacy pages",
     "file": "src/pages/LoginPage.tsx",
-    "find": "      <DocsLinks className={styles['docs']} linkClassName={styles['link']} />\n",
+    "find": "      <DocsLinks className={styles['docs']} linkClassName={styles['link']} terms={terms} />\n",
     "replace": "",
     "project": "client",
     "tests": ["src/pages/LoginPage.test.tsx"],
@@ -14724,7 +14724,7 @@
     "expectedFailure": {
       "file": "site/src/site.test.tsx",
       "test": "the built site dates a legal page by the change of the name in it as well as of its own text",
-      "diagnostic": "AssertionError: expected [ '2026-11-13', '2026-11-13', …(2) ] to deeply equal [ '2026-11-20', '2026-11-20', …(2) ]"
+      "diagnostic": "AssertionError: expected [ '2026-11-13', '2026-11-13' ] to deeply equal [ '2026-11-20', '2026-11-13' ]"
     }
   },
   {
@@ -15593,6 +15593,34 @@
       "file": "test/renewal-reminder.test.ts",
       "test": "the renewal reminder tells the owner and the organization-wide admins, at confirmed addresses, once for two nights",
       "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the website dates them by a commit, not by the version the app asks for",
+    "file": "site/src/pages/company.tsx",
+    "find": "      ? ['Version of', TERMS_VERSION]\n",
+    "replace": "      ? ['Version of', context.lastmod(sources)]\n",
+    "project": "node",
+    "tests": ["site/src/site.test.tsx"],
+    "expectedFailure": {
+      "file": "site/src/site.test.tsx",
+      "test": "the built site dates the terms an organization accepts by the version its app asks for",
+      "diagnostic": "Version of <time"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the sign-in page links two pages about privacy",
+    "file": "src/docs/DocsLinks.tsx",
+    "find": "page.href !== PRIVACY_NOTICE)",
+    "replace": "page.href !== '')",
+    "project": "client",
+    "tests": ["src/pages/IdentityPages.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/IdentityPages.test.tsx",
+      "test": "the sign-in page with Google and Microsoft links the service’s terms and privacy policy, where it has them",
+      "diagnostic": "expected document not to contain element"
     }
   }
 ]

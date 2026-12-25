@@ -256,16 +256,6 @@
   font-size: var(--font-size-sm);
 }
 
-/* The terms and the privacy policy at the foot of the sign-in card: two links
-   side by side, the size of the ones above them but lighter. */
-.legal {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 var(--space-4);
-  font-size: var(--font-size-sm);
-}
-
 /* Links and link-like buttons at a readable size and a whole tap's height. */
 .link,
 .link-button {
@@ -340,7 +330,6 @@
   font-size: var(--font-size-sm);
 }
 
-.docs .link,
-.legal .link {
+.docs .link {
   font-weight: 500;
 }

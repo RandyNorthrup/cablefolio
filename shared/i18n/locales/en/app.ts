@@ -2484,6 +2484,7 @@ export const APP_EN = {
   'templates_page.use_for_a_new_property': 'Use for a new property',
   'templates_page.vlans_and_the': 'VLANs, and the',
   'templates_page.work_order_templates': 'Work-order templates',
+  'terms.accepted': 'Terms accepted',
   'terms.and_i_am_allowed': ', and I am allowed to accept them for it.',
   'terms.and_the': 'and the',
   'terms.continue': 'Continue',

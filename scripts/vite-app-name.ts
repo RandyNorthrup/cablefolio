@@ -12,6 +12,7 @@ import {
   type TierConfig,
   tierConfigSchema,
 } from '../shared/schemas/organization.ts';
+import { type TermsConfig, termsConfigSchema } from '../shared/schemas/terms.ts';
 import { escapeHtml } from '../worker/report/escape.ts';
 import { configPath, deployConfig, HOSTED_CONFIG } from './deploy-config.ts';
 import type { PluginOption } from 'vite';
@@ -56,6 +57,8 @@ const configSchema = z.object({
 const planConfigSchema = z.object({
   vars: z.object({ PLAN_TIERS: tierConfigSchema, PLAN_POLICY: planPolicySchema }),
 });
+
+const termsVarsSchema = z.object({ vars: z.object({ TERMS: termsConfigSchema }) });
 
 const anyVarsSchema = z.object({ vars: z.record(z.string(), z.unknown()) });
 
@@ -103,6 +106,16 @@ export function planConfigFromConfig(text: string, fileName: string): PlanConfig
 /** The paid service's plan matrix and policies (wrangler.hosted.jsonc). */
 export function readPlanConfig(): PlanConfig {
   return planConfigFromConfig(readFileSync(configPath(HOSTED_CONFIG), 'utf8'), HOSTED_CONFIG);
+}
+
+/**
+ * The terms the paid service asks each organization to accept (`vars.TERMS` in
+ * wrangler.hosted.jsonc). The website dates its terms by the same `version`, so
+ * what is accepted and what is published cannot name two different days.
+ */
+export function readTermsConfig(): TermsConfig {
+  const config = wranglerConfig(readFileSync(configPath(HOSTED_CONFIG), 'utf8'), HOSTED_CONFIG);
+  return z.parse(termsVarsSchema, config).vars.TERMS;
 }
 
 /** What the documents say where they name a plan's figure or a policy. */

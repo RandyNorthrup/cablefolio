@@ -129,7 +129,7 @@ export function useAcceptTerms() {
       });
       queryClient.setQueryData(identityKeys.organization, reply);
     },
-    { done: 'Terms accepted' },
+    { done: t('terms.accepted') },
   );
 }
 

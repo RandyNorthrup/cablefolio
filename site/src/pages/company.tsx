@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { readTermsConfig } from '../../../scripts/vite-app-name.ts';
 import { releasesFromChangelog } from '../../../shared/documents.ts';
 import { Icon } from '../../../src/components/Icon.tsx';
 import { SITE } from '../../config.ts';
@@ -34,6 +35,8 @@ const LEGAL_DIR = 'site/content/legal';
 /** Where a legal page's {{SITE_OWNER}} comes from: a new name there is a change to the page. */
 const SITE_CONFIG_FILE = 'site/config.ts';
 const OWNER_PLACEHOLDER = '{{SITE_OWNER}}';
+/** The version of the terms that the hosted app asks organizations to accept. */
+const TERMS_VERSION = readTermsConfig().version;
 const APP_PRIVACY = 'docs/privacy.md';
 const APP_ACCESSIBILITY = 'docs/accessibility.md';
 
@@ -225,6 +228,11 @@ interface LegalSpec {
   readonly description: string;
   /** Whether it is about the hosted service, and so applies only once that is open. */
   readonly hosted: boolean;
+  /**
+   * Whether an organization accepts it (the app's TERMS setting): it then has a
+   * version, the day the app asks for, in place of the day its text last changed.
+   */
+  readonly accepted?: true;
   /** The app's own notice, appended under its own heading. */
   readonly app?: { readonly file: string; readonly heading: string };
 }
@@ -244,6 +252,7 @@ const LEGAL: readonly LegalSpec[] = [
     description:
       'The terms for using Cablefolio: accounts, plans and the free trial, your data, acceptable use, and ending the agreement.',
     hosted: true,
+    accepted: true,
   },
   {
     slug: 'acceptable-use',
@@ -258,6 +267,7 @@ const LEGAL: readonly LegalSpec[] = [
     description:
       'Data processing agreement for the hosted Cablefolio service: roles, security safeguards, envelope encryption, subprocessors, breach notification, export, and deletion.',
     hosted: true,
+    accepted: true,
   },
   {
     slug: 'subprocessors',
@@ -310,7 +320,10 @@ function legalPage(context: BuildContext, spec: LegalSpec): PageDraft {
     ...(source.includes(OWNER_PLACEHOLDER) ? [SITE_CONFIG_FILE] : []),
     ...(spec.app === undefined ? [] : [spec.app.file]),
   ];
-  const updated = context.lastmod(sources);
+  const [dated, date] =
+    spec.accepted === true
+      ? ['Version of', TERMS_VERSION]
+      : ['Last updated', context.lastmod(sources)];
   const pending = spec.hosted && context.waitlist;
   return {
     path: `/${spec.slug}/`,
@@ -327,7 +340,7 @@ function legalPage(context: BuildContext, spec: LegalSpec): PageDraft {
       <>
         <PageHeader kicker="Legal" title={own.title} lead={own.summary}>
           <p className="updated">
-            Last updated <time dateTime={updated}>{updated}</time>
+            {dated} <time dateTime={date}>{date}</time>
           </p>
         </PageHeader>
         <div className="container prose-layout">
@@ -359,7 +372,7 @@ function legalPage(context: BuildContext, spec: LegalSpec): PageDraft {
       twin([
         heading(1, own.title),
         pending ? `> **${NOT_IN_FORCE}** ${NOT_IN_FORCE_WHY}` : null,
-        `Last updated ${updated}.`,
+        `${dated} ${date}.`,
         blocksMarkdown(own.blocks, resolve),
         app === null || spec.app === undefined
           ? null

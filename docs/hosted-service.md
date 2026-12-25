@@ -41,9 +41,10 @@ an admin who sees every client:
   change with `403 terms_required`. Reading, the client portal, a person's own
   account, and exporting and deleting the organization stay open, so that whoever
   does not agree can leave. The installation's own organization is never asked.
-- When you publish new terms, set `version` to their date. Every owner and admin
-  then sees a line above each page with the way to accept them. Nothing is
-  refused meanwhile.
+- When you publish new terms, set `version` to the day they apply from. The
+  website's terms and data processing agreement show that day as their version,
+  and every owner and admin sees a line above each page with the way to accept
+  them. Nothing is refused meanwhile.
 - The sign-up page says that the terms are asked for next, and the sign-in page
   links them.
 - Checkout asks again, with a box to tick, and says that the plan renews until it
@@ -169,9 +170,11 @@ organization's never does, and nobody's changes twice in 12 months.
    amount.
 
 **A new subprocessor, or changed terms.** Send a service notice at least 30 days
-before it applies, and change the page on the website in the same week. If
-somebody objects and cancels, refund the unused part of what they paid in
-advance.
+before it applies. For a subprocessor, change the page on the website in the same
+week. For the terms or the data processing agreement, put the new text in the
+notice, and on the day it applies deploy it with the website, and the app with
+that day as `version` in `TERMS`. If somebody objects and cancels, refund the
+unused part of what they paid in advance.
 
 **Moving in.** A yearly plan of 5 or more staff seats gets up to 4 hours of help
 with bringing records over. Agree on a time by email, have the customer make the

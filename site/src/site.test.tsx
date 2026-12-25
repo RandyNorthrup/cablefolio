@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readTermsConfig } from '../../scripts/vite-app-name.ts';
 import { SITE, type SiteConfig } from '../config.ts';
 import { GUIDE_DIR, HELP_DIR, KB_CATEGORIES } from '../content/kb.ts';
 import { PLAN_FEATURES, PLANS } from '../content/plans.ts';
@@ -75,12 +76,21 @@ describe('the built site', () => {
       /Last updated <time dateTime="(?<date>[^"]+)"/iu.exec(
         files.find((each) => each.path === `${slug}/index.html`)?.body ?? '',
       )?.groups?.['date'];
-    expect(['terms', 'privacy', 'dpa', 'cookies'].map((slug) => updated(slug))).toEqual([
-      '2026-11-20',
-      '2026-11-20',
+    expect(['privacy', 'cookies'].map((slug) => updated(slug))).toEqual([
       '2026-11-20',
       '2026-11-13',
     ]);
+  });
+
+  it('dates the terms an organization accepts by the version its app asks for', () => {
+    const { version } = readTermsConfig();
+    for (const slug of ['terms', 'dpa']) {
+      expect(file(`${slug}/index.html`)).toContain(
+        `Version of <time dateTime="${version}">${version}</time>`,
+      );
+      expect(file(`${slug}/index.html`)).not.toContain('Last updated');
+      expect(file(`${slug}.md`)).toContain(`Version of ${version}.`);
+    }
   });
 
   it('makes a help article of every guide and help file, in a category, sourced from that file', () => {

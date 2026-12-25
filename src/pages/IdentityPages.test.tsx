@@ -83,11 +83,14 @@ describe('the sign-in page with Google and Microsoft', () => {
       'href',
       TERMS.privacyUrl,
     );
+    // The service's policy carries the app's notice: one link about privacy, not two.
+    expect(screen.queryByRole('link', { name: 'Privacy' })).not.toBeInTheDocument();
     cleanup();
     fakeApi({ 'GET /api/auth/session': signedOut() });
     render(<App initialPath="/" />);
     expect(await screen.findByLabelText('Email or username')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Privacy policy/u })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Privacy' })).toBeInTheDocument();
   });
 
   it('draws no provider and no sign-up where the server has neither', async () => {
