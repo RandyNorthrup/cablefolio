@@ -345,7 +345,6 @@ export function PlanView({ plan, targets }: PlanViewProps) {
           );
         })}
       </div>
-      <PlanRevisions plan={plan} />
       {selectedPin === undefined ? null : (
         <div className={styles['caption']}>
           <span>{selectedPin.name}</span>
@@ -379,6 +378,7 @@ export function PlanView({ plan, targets }: PlanViewProps) {
           ) : null}
         </div>
       )}
+      <PlanRevisions plan={plan} />
     </div>
   );
 }

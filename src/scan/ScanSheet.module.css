@@ -80,6 +80,8 @@
 
 /* The arrow buttons that move and size the box without dragging. */
 .pads {
+  --pad-label: 8rem;
+
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
@@ -129,7 +131,8 @@
   flex: none;
 }
 
-/* The choice between a barcode, the label's text, and an NFC tag, above the panel it picks. */
+/* The choice between a barcode, the label's text, and an NFC tag, above the
+   panel it picks, and the one between a line and several above the camera. */
 .modes {
   margin-block-end: var(--space-3);
 }

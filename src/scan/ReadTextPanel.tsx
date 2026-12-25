@@ -254,15 +254,17 @@ export function ReadTextPanel({ purpose, label, onUse }: ReadTextPanelProps) {
 
   return (
     <>
-      <SegmentedControl
-        label={t('read_text_panel.text_on_the_label')}
-        value={shape}
-        onChange={(next) => {
-          setShape(next);
-          setCrop(SHAPE_CROPS[next]);
-        }}
-        options={SHAPE_OPTIONS}
-      />
+      <div className={styles['modes']}>
+        <SegmentedControl
+          label={t('read_text_panel.text_on_the_label')}
+          value={shape}
+          onChange={(next) => {
+            setShape(next);
+            setCrop(SHAPE_CROPS[next]);
+          }}
+          options={SHAPE_OPTIONS}
+        />
+      </div>
       <div
         className={styles['viewfinder']}
         onPointerDown={(event) => {
