@@ -59,7 +59,7 @@ export const SITE: SiteConfig = {
   sourceUrl: 'https://github.com/RandyNorthrup/cablefolio',
   selfHostingUrl: 'https://github.com/RandyNorthrup/cablefolio/blob/main/docs/self-hosting.md',
   copyrightYear: 2026,
-  owner: 'Secure Coast Network Solutions',
+  owner: 'Randy Northrup',
   claims: {
     scanningFieldTested: false,
   },

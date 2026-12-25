@@ -66,6 +66,23 @@ describe('the built site', () => {
     );
   });
 
+  it('dates a legal page by the change of the name in it as well as of its own text', () => {
+    const { files } = buildSite({
+      ...inputs(),
+      lastmod: (sources) => (sources.includes('site/config.ts') ? '2026-11-20' : '2026-11-13'),
+    });
+    const updated = (slug: string) =>
+      /Last updated <time dateTime="(?<date>[^"]+)"/iu.exec(
+        files.find((each) => each.path === `${slug}/index.html`)?.body ?? '',
+      )?.groups?.['date'];
+    expect(['terms', 'privacy', 'dpa', 'cookies'].map((slug) => updated(slug))).toEqual([
+      '2026-11-20',
+      '2026-11-20',
+      '2026-11-20',
+      '2026-11-13',
+    ]);
+  });
+
   it('makes a help article of every guide and help file, in a category, sourced from that file', () => {
     const articles = loadArticles(read, list);
     const sources = [GUIDE_DIR, HELP_DIR].flatMap((dir) =>
