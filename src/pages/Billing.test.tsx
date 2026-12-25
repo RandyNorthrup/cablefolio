@@ -104,7 +104,11 @@ const subscribed = organizationFixture({
     paidSeats: 4,
     periodEnd: PERIOD_END,
     portal: true,
-    offers: [{ tier: 'pro', interval: 'month' }],
+    offers: [
+      { tier: 'pro', interval: 'month' },
+      { tier: 'pro', interval: 'year' },
+      { tier: 'business', interval: 'month' },
+    ],
   },
 });
 
@@ -153,12 +157,25 @@ describe('the Billing section', () => {
     expect(await screen.findByText('3 of 4 paid staff seats used')).toBeInTheDocument();
     expect(screen.getByText('Renews')).toBeInTheDocument();
     expect(screen.getByText(formatDay(PERIOD_END))).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: 'Plans' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Subscribe to/u })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Manage billing' }));
     await waitFor(() => {
       expect(leaveFor).toHaveBeenCalledWith('https://billing.stripe.com/p/session/1');
     });
     expect(api.calls.some((call) => call.path === '/api/organization/billing/portal')).toBe(true);
+  });
+
+  it('says a subscription set to end is ending, and offers no other plan until it is reactivated', async () => {
+    open('/billing', {
+      ...subscribed,
+      billing: { ...subscribed.billing, cancelAtPeriodEnd: true },
+    });
+    expect(await screen.findByText('Ends')).toBeInTheDocument();
+    expect(screen.queryByText('Renews')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`set to end on ${formatDay(PERIOD_END)}`, 'u')),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Plans' })).not.toBeInTheDocument();
   });
 
   it('says Stripe’s refusal in words', async () => {
@@ -322,7 +339,163 @@ describe('a feature the tier lacks', () => {
   });
 });
 
+/** Press a plan's button, and get the sheet that says what the move costs. */
+async function chooseMove(name: string): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name }));
+  return await screen.findByRole('dialog', { name: /^Move to/u });
+}
+
+describe('moving to another plan', () => {
+  const change = {
+    tier: 'business',
+    interval: 'month',
+    staffSeats: 4,
+    fieldSeats: 1,
+    amountDue: 7000,
+    credit: 0,
+    renewalAmount: 24_600,
+    currency: 'usd',
+    periodEnd: PERIOD_END,
+    prorationDate: 1_800_000_000,
+  };
+  const PREVIEW = 'POST /api/organization/billing/plan/preview';
+  const PLAN = 'POST /api/organization/billing/plan';
+
+  it('marks the plan it is on, and shows what a move costs before making it', async () => {
+    const api = open('/billing', subscribed, {
+      [PREVIEW]: { status: HTTP_STATUS.OK, body: { change } },
+      [PLAN]: { status: HTTP_STATUS.OK, body: { organization: subscribed } },
+    });
+    const plans = await screen.findByRole('list', { name: 'Plans' });
+    expect(within(plans).getByText('Your plan, monthly')).toBeInTheDocument();
+    expect(
+      within(plans).queryByRole('button', { name: 'Move to Pro, monthly' }),
+    ).not.toBeInTheDocument();
+    expect(within(plans).getByRole('button', { name: 'Move to Pro, yearly' })).toBeEnabled();
+    const sheet = await chooseMove('Move to Business, monthly');
+    const pay = await within(sheet).findByRole('button', { name: 'Pay $70.00 and change plan' });
+    expect(within(sheet).getByText('4 staff, 1 field')).toBeInTheDocument();
+    expect(
+      within(sheet).getByText(`$246.00 a month before tax, from ${formatDay(PERIOD_END)}`),
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText(/Kept as credit/u)).not.toBeInTheDocument();
+    expect(api.calls.some((call) => call.path === '/api/organization/billing/plan')).toBe(false);
+    fireEvent.click(pay);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(api.calls.find((call) => call.path === '/api/organization/billing/plan')?.body).toEqual({
+      tier: 'business',
+      interval: 'month',
+      prorationDate: change.prorationDate,
+    });
+  });
+
+  it('says what is kept as credit, and that another way to pay starts a new period today', async () => {
+    open('/billing', subscribed, {
+      [PREVIEW]: {
+        status: HTTP_STATUS.OK,
+        body: {
+          change: {
+            ...change,
+            tier: 'pro',
+            interval: 'year',
+            amountDue: 0,
+            credit: 900,
+            periodEnd: null,
+          },
+        },
+      },
+    });
+    const sheet = await chooseMove('Move to Pro, yearly');
+    expect(await within(sheet).findByRole('button', { name: 'Change plan' })).toBeEnabled();
+    expect(within(sheet).getByText('Kept as credit for your next bills')).toBeInTheDocument();
+    expect(within(sheet).getByText('$9.00')).toBeInTheDocument();
+    expect(within(sheet).getByText(/a new year starts today/u)).toBeInTheDocument();
+  });
+
+  it('says why a move cannot be made, and leaves nothing to confirm', async () => {
+    open('/billing', subscribed, {
+      [PREVIEW]: {
+        status: HTTP_STATUS.BAD_REQUEST,
+        body: { error: 'invalid', message: 'The Starter plan has no field seats' },
+      },
+    });
+    const sheet = await chooseMove('Move to Business, monthly');
+    expect(await within(sheet).findByText(/has no field seats/u)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Change plan' })).toBeDisabled();
+  });
+
+  it('shows today’s price again when the move is refused', async () => {
+    let looks = 0;
+    open('/billing', subscribed, {
+      [PREVIEW]: () => {
+        looks += 1;
+        return { status: HTTP_STATUS.OK, body: { change } };
+      },
+      [PLAN]: {
+        status: HTTP_STATUS.CONFLICT,
+        body: { error: 'conflict', message: 'The price shown is out of date' },
+      },
+    });
+    const sheet = await chooseMove('Move to Business, monthly');
+    fireEvent.click(await within(sheet).findByRole('button', { name: /^Pay/u }));
+    expect(await within(sheet).findByText(/The price shown is out of date/u)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(looks).toBe(2);
+    });
+  });
+});
+
 describe('a seat beyond the paid ones', () => {
+  it('is priced in the form that adds an account, and dropped when the role changes', async () => {
+    const sent: unknown[] = [];
+    open('/users', subscribed, {
+      'GET /api/users': { status: HTTP_STATUS.OK, body: { users: [ownerUser] } },
+      'GET /api/invitations': { status: HTTP_STATUS.OK, body: { invitations: [] } },
+      'POST /api/users': (body) => {
+        sent.push(body);
+        return {
+          status: HTTP_STATUS.PAYMENT_REQUIRED,
+          body: {
+            error: API_ERROR.SEAT_PURCHASE_REQUIRED,
+            message: 'The subscription pays for no field seat yet.',
+            seatPurchase: {
+              kind: 'field',
+              amountDue: 600,
+              currency: 'usd',
+              quantity: 1,
+              prorationDate: 1_800_000_000,
+              periodEnd: PERIOD_END,
+              interval: 'month',
+            },
+          },
+        };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add account' }));
+    const form = await screen.findByRole('form', { name: 'Add account' });
+    fireEvent.change(within(form).getByLabelText('Username'), { target: { value: 'tech' } });
+    fireEvent.change(within(form).getByLabelText('Role'), { target: { value: 'field' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Generate a password' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Add account' }));
+    expect(
+      await within(form).findByText(
+        /pays for no field seat yet\. One more costs .*then 1 field seat is billed each month/u,
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(within(form).getByRole('button', { name: 'Buy the seat and add' }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[0]).not.toHaveProperty('addSeat');
+    expect(sent[1]).toMatchObject({ addSeat: { prorationDate: 1_800_000_000 } });
+    // Another role is another request: its price is asked for afresh.
+    fireEvent.change(within(form).getByLabelText('Role'), { target: { value: 'user' } });
+    expect(within(form).getByRole('button', { name: 'Add account' })).toBeEnabled();
+    expect(within(form).queryByText(/One more costs/u)).not.toBeInTheDocument();
+  });
+
   it('shows its prorated price first, then buys it and sends the invitation on confirming', async () => {
     const sent: unknown[] = [];
     const api = open(
@@ -379,7 +552,7 @@ describe('a seat beyond the paid ones', () => {
     fireEvent.change(within(form).getByLabelText('Role'), { target: { value: 'user' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Send invitation' }));
     expect(await within(form).findByText('$12.50')).toBeInTheDocument();
-    expect(within(form).getByText(/then 5 seats are billed each month/u)).toBeInTheDocument();
+    expect(within(form).getByText(/then 5 staff seats are billed each month/u)).toBeInTheDocument();
     fireEvent.click(within(form).getByRole('button', { name: 'Buy the seat and send' }));
     await waitFor(() => {
       expect(sent).toHaveLength(2);
@@ -694,16 +867,16 @@ describe('the packaging on Billing', () => {
     // The paid plans take any number of staff seats.
     expect(within(starterCard ?? plans).getByText('Any number of staff seats')).toBeInTheDocument();
     expect(
-      within(starterCard ?? plans).getByText('Importing from IT Glue, Hudu, or Passportal'),
+      within(starterCard ?? plans).getByText('Imports from IT Glue, Hudu, and Passportal'),
     ).toBeInTheDocument();
     // Backups to the customer's own bucket are a paid plan's.
     expect(
-      within(starterCard ?? plans).getByText('Backing up to your own S3 or R2 bucket'),
+      within(starterCard ?? plans).getByText('Nightly backups to your own S3 or R2 bucket'),
     ).toBeInTheDocument();
     expect(
-      within(freeCard ?? plans).queryByText('Backing up to your own S3 or R2 bucket'),
+      within(freeCard ?? plans).queryByText('Nightly backups to your own S3 or R2 bucket'),
     ).not.toBeInTheDocument();
-    expect(within(proCard ?? plans).getByText('A field seat')).toBeInTheDocument();
+    expect(within(proCard ?? plans).getByText('Field seats, billed apart')).toBeInTheDocument();
     expect(
       within(proCard ?? plans).getByText('50 GB a staff seat, pooled across the organization'),
     ).toBeInTheDocument();

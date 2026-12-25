@@ -281,21 +281,36 @@ export const APP_EN = {
     'Billing is not set up on this server, so nothing is paid here; the plan is the one the operator set.',
   'billing_page.capture_only_on_the_plans':
     'Capture only, on the plans that have them. Invite a field technician from Accounts to buy one.',
+  'billing_page.change_plan': 'Change plan',
+  'billing_page.change_plan_lead':
+    'Move to another plan, or another way to pay. You see what it costs before anything changes, and your seats and records stay as they are.',
   'billing_page.change_the_card_read_and':
-    'Change the card, read and download invoices, move to another plan, or cancel on Stripe’s billing portal; you come back here after.',
+    'Change the card, read and download invoices, or cancel on Stripe’s billing portal; you come back here after.',
   'billing_page.choose_a_plan_and_how':
     'Choose a plan and how often to pay; each seat is billed at the plan’s price, and Stripe shows the total, any tax, and what is due today before you pay.',
   'billing_page.compare_the_plans': 'Compare the plans',
+  'billing_page.credit_kept': 'Kept as credit for your next bills',
+  'billing_page.due_today': 'Due today',
+  'billing_page.each_renewal': 'Each renewal',
   'billing_page.every_plan': 'Every plan',
   'billing_page.field_seats': 'Field seats',
   'billing_page.need_longer_to_decide_extend': 'Need longer to decide? Extend the trial once, to',
   'billing_page.payment_and_invoices': 'Payment and invoices',
   'billing_page.plans': 'Plans',
+  'billing_page.price_lock_restarts':
+    'The change is made as soon as you confirm. The price lock starts again today, at the new plan’s price.',
+  'billing_page.price_unknown': 'On your next invoice',
+  'billing_page.renewal_from': '{amount} a {interval} before tax, from {day}',
+  'billing_page.renewal_from_today':
+    '{amount} a {interval} before tax; a new {interval} starts today',
   'billing_page.seats': 'Seats',
+  'billing_page.set_to_end':
+    'Your subscription is set to end on {day}. To keep it, or to change the plan, press Manage billing and reactivate it.',
   'billing_page.subscribe': 'Subscribe',
   'billing_page.this_is_the_installation_s':
     'This is the installation’s own organization: every feature, no seat cap, and nothing to pay.',
   'billing_page.what_we_promise': 'What we promise',
+  'billing_page.working_out_price': 'Working out the price…',
   'billing_page.your_organisation_s_plan_its':
     'Your organization’s plan, its staff and field seats, and paying for it. Client portal sign-ins never take a seat. Payment is taken on Stripe’s own pages.',
   'billing_page.your_plan': 'Your plan',
@@ -2466,7 +2481,6 @@ export const APP_EN = {
   'tree_view.moves_to': 'moves to',
   'units_field.height_u': 'Height (U)',
   'user_form.add_account': 'Add account',
-  'user_form.every': 'Every',
   'user_form.first_password': 'First password',
   'user_form.invite_by_email': 'Invite by email',
   'user_form.letters_digits_dots_dashes_and': 'Letters, digits, dots, dashes, and underscores',
@@ -2474,10 +2488,8 @@ export const APP_EN = {
   'user_form.may_reveal_stored_secrets': 'May reveal stored secrets',
   'user_form.must_set_their_own_password': 'Must set their own password at first sign-in',
   'user_form.now_for_the_rest_of': 'now, for the rest of the period to',
+  'user_form.one_more_costs': 'One more costs',
   'user_form.save_account': 'Save account',
-  'user_form.seat_the_subscription_pays_for':
-    'seat the subscription pays for is taken. One more costs',
-  'user_form.seats_are_billed': 'seats are billed',
   'user_form.then': '; then',
   'user_form.they_can_change_it_in': 'They can change it in Settings.',
   'user_form.where_a_password_reset_link': 'Where a password-reset link is sent; optional',

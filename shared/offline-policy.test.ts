@@ -45,6 +45,7 @@ describe('offline route policy', () => {
     '/api/invitations/invitation/resend',
     // The account's own administration.
     '/api/organization/billing/checkout',
+    '/api/organization/billing/plan',
     '/api/organization/keys/rotate',
     '/api/organization/deletion',
     '/api/organization/support-grants/grant',

@@ -597,10 +597,10 @@ describe('the plan the organization is shown', () => {
     });
   });
 
-  it('keeps a canceled organization’s data thirty days past the period it had already paid for', async () => {
+  it('keeps the data of an organization refunded and ended inside its period thirty days from that end', async () => {
     const { tenant, customer, subscriptionId } = await subscribedTenant(worker, PASSWORD, {});
     const ended = nowSeconds();
-    const paidUntil = ended + 12 * SECONDS_PER_DAY;
+    const refundedPeriodEnd = ended + 300 * SECONDS_PER_DAY;
     await deliver(
       worker,
       stripeEvent({
@@ -610,7 +610,7 @@ describe('the plan the organization is shown', () => {
           id: subscriptionId,
           customer,
           status: 'canceled',
-          periodEnd: paidUntil,
+          periodEnd: refundedPeriodEnd,
           endedAt: ended,
         }),
       }),
@@ -618,7 +618,7 @@ describe('the plan the organization is shown', () => {
     const { billing } = await organizationOf(worker, tenant.cookie);
     expect(billing).toMatchObject({
       standing: 'cancelled',
-      keptUntil: isoAt(paidUntil + BILLING_CANCELLED_KEEP_SECONDS),
+      keptUntil: isoAt(ended + BILLING_CANCELLED_KEEP_SECONDS),
     });
   });
 });

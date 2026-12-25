@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { formatDay } from '../../shared/date-format.ts';
 import { midSentence } from '../../shared/mid-sentence.ts';
@@ -15,13 +15,15 @@ import {
 } from '../../shared/plan-matrix.ts';
 import {
   BILLING_INTERVAL_LABELS,
+  type BillingCheckout,
   describeFieldSeats,
   describeSeats,
   type FieldPrice,
+  INCLUDED_FEATURE_LABELS,
   type Organization,
   PAID_PLAN_TIERS,
   type PlanCatalog,
-  PLAN_FEATURE_LABELS,
+  type PlanChange,
   type PlanPrice,
   PLAN_TIER_LABELS,
   type PlanStanding,
@@ -30,14 +32,17 @@ import {
 import { describeApiFailure } from '../api/http.ts';
 import {
   identityKeys,
+  useChangePlan,
   useExtendTrial,
   useOpenBillingPortal,
   useOrganization,
   usePlanCatalog,
+  usePlanChangePreview,
   usePlanPrices,
   useStartCheckout,
 } from '../api/identity.ts';
 import { APP_NAME } from '../app-name.ts';
+import { ConfirmSheet } from '../components/ConfirmSheet.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Section } from '../components/Section.tsx';
 import { StatusMessage } from '../components/StatusMessage.tsx';
@@ -53,7 +58,9 @@ import { QueryState } from './query-state.tsx';
 // and where it stands, its staff and field seats in use and paid for, when its
 // trial or paid period ends (and the trial's one extension), its support
 // target, the two ways to Stripe — Checkout to subscribe and the Billing Portal
-// to manage the card, the invoices, the plan, or canceling — every plan
+// to manage the card, the invoices, or canceling — moving to another plan once
+// subscribed, which the app does itself after showing what it costs (Stripe's
+// portal cannot move a subscription that has field seats too), every plan
 // compared, and the policies the service publishes (price lock, money-back,
 // migration help), the last two from the Worker's one configuration
 // (PLAN_TIERS, PLAN_POLICY). Each asks the Worker for a session with `fetch`
@@ -209,17 +216,84 @@ function PlanPrices({ prices }: { readonly prices: readonly (PlanPrice | FieldPr
   );
 }
 
-/** The plans Checkout sells here, a row each, with its price per seat and a button for each interval. */
-function Subscribe({ organization }: { readonly organization: Organization }) {
-  const checkout = useStartCheckout();
+/** "Pro, yearly": a plan and how it is paid. */
+function planName({ tier, interval }: BillingCheckout): string {
+  return `${PLAN_TIER_LABELS[tier]}, ${midSentence(BILLING_INTERVAL_LABELS[interval])}`;
+}
+
+interface PlanOffersProps {
+  readonly organization: Organization;
+  /** What a button does, before the plan's name: "Subscribe to". */
+  readonly verb: string;
+  readonly disabled: boolean;
+  readonly onChoose: (offer: BillingCheckout) => void;
+}
+
+/**
+ * The plans sold here, a row each, with its price per seat and a button for each
+ * way to pay; the one the organization pays for now is marked instead.
+ */
+function PlanOffers({ organization, verb, disabled, onChoose }: PlanOffersProps) {
   // The prices are Stripe's; while they load, or when Stripe cannot be read,
-  // the rows show none and Subscribe still goes to Checkout.
+  // the rows show none and the buttons still work.
   const listed = usePlanPrices().data;
   const prices = listed?.prices ?? [];
   const fieldPrices = listed?.fieldPrices ?? [];
-  const tiers = PAID_PLAN_TIERS.filter((tier) =>
-    organization.billing.offers.some((offer) => offer.tier === tier),
+  const { offers, interval } = organization.billing;
+  const tiers = PAID_PLAN_TIERS.filter((tier) => offers.some((offer) => offer.tier === tier));
+  const held = (offer: BillingCheckout) =>
+    organization.tier === offer.tier && interval === offer.interval;
+  return (
+    <ul className={surfaces['rows']} aria-label={t('billing_page.plans')}>
+      {tiers.map((tier) => (
+        <li key={tier} className={surfaces['row']}>
+          <div className={surfaces['row-lines']}>
+            <p className={surfaces['row-name']}>
+              {PLAN_TIER_LABELS[tier]}
+              {interval !== null && held({ tier, interval }) ? (
+                <span className={surfaces['chip']}>
+                  {`${t('billing_page.your_plan')}, ${midSentence(BILLING_INTERVAL_LABELS[interval])}`}
+                </span>
+              ) : null}
+            </p>
+            <PlanPrices prices={prices.filter((price) => price.tier === tier)} />
+          </div>
+          <span className={surfaces['row-actions']}>
+            {offers
+              .filter((offer) => offer.tier === tier && !held(offer))
+              .map((offer) => (
+                <button
+                  key={offer.interval}
+                  className={`${buttons['secondary'] ?? ''} ${buttons['small'] ?? ''}`}
+                  type="button"
+                  disabled={disabled}
+                  aria-label={`${verb} ${planName(offer)}`}
+                  onClick={() => {
+                    onChoose(offer);
+                  }}
+                >
+                  {BILLING_INTERVAL_LABELS[offer.interval]}
+                </button>
+              ))}
+          </span>
+        </li>
+      ))}
+      {fieldPrices.length === 0 ? null : (
+        <li className={surfaces['row']}>
+          <div className={surfaces['row-lines']}>
+            <p className={surfaces['row-name']}>{t('billing_page.field_seats')}</p>
+            <PlanPrices prices={fieldPrices} />
+            <p className={surfaces['facts']}>{t('billing_page.capture_only_on_the_plans')}</p>
+          </div>
+        </li>
+      )}
+    </ul>
   );
+}
+
+/** Subscribe: each plan's buttons go to Stripe's Checkout. */
+function Subscribe({ organization }: { readonly organization: Organization }) {
+  const checkout = useStartCheckout();
   return (
     <Section title={t('billing_page.subscribe')}>
       <p className={surfaces['lead']}>
@@ -228,43 +302,14 @@ function Subscribe({ organization }: { readonly organization: Organization }) {
           ? null
           : ' The rest of your trial carries over, and no card is needed until it ends.'}
       </p>
-      <ul className={surfaces['rows']} aria-label={t('billing_page.plans')}>
-        {tiers.map((tier) => (
-          <li key={tier} className={surfaces['row']}>
-            <div className={surfaces['row-lines']}>
-              <p className={surfaces['row-name']}>{PLAN_TIER_LABELS[tier]}</p>
-              <PlanPrices prices={prices.filter((price) => price.tier === tier)} />
-            </div>
-            <span className={surfaces['row-actions']}>
-              {organization.billing.offers
-                .filter((offer) => offer.tier === tier)
-                .map((offer) => (
-                  <button
-                    key={offer.interval}
-                    className={`${buttons['secondary'] ?? ''} ${buttons['small'] ?? ''}`}
-                    type="button"
-                    disabled={checkout.isPending}
-                    aria-label={`Subscribe to ${PLAN_TIER_LABELS[tier]}, ${midSentence(BILLING_INTERVAL_LABELS[offer.interval])}`}
-                    onClick={() => {
-                      checkout.mutate({ tier, interval: offer.interval });
-                    }}
-                  >
-                    {BILLING_INTERVAL_LABELS[offer.interval]}
-                  </button>
-                ))}
-            </span>
-          </li>
-        ))}
-        {fieldPrices.length === 0 ? null : (
-          <li className={surfaces['row']}>
-            <div className={surfaces['row-lines']}>
-              <p className={surfaces['row-name']}>{t('billing_page.field_seats')}</p>
-              <PlanPrices prices={fieldPrices} />
-              <p className={surfaces['facts']}>{t('billing_page.capture_only_on_the_plans')}</p>
-            </div>
-          </li>
-        )}
-      </ul>
+      <PlanOffers
+        organization={organization}
+        verb="Subscribe to"
+        disabled={checkout.isPending}
+        onChoose={(offer) => {
+          checkout.mutate(offer);
+        }}
+      />
       {checkout.isError ? (
         <StatusMessage tone="error">{describeApiFailure(checkout.error)}</StatusMessage>
       ) : null}
@@ -272,11 +317,140 @@ function Subscribe({ organization }: { readonly organization: Organization }) {
   );
 }
 
-function Manage() {
+/** "$840.00 a year before tax, from Dec 25, 2027": what each renewal then takes, and from when. */
+function renewalText(change: PlanChange): string {
+  if (change.renewalAmount === null) {
+    return t('billing_page.price_unknown');
+  }
+  const values = {
+    amount: formatMoney(change.renewalAmount, change.currency),
+    interval: change.interval,
+  };
+  return change.periodEnd === null
+    ? t('billing_page.renewal_from_today', values)
+    : t('billing_page.renewal_from', { ...values, day: formatDay(change.periodEnd) });
+}
+
+/** What a plan change comes to: due today (or kept as credit), the seats it carries, and each renewal. */
+function ChangeCost({ change }: { readonly change: PlanChange }) {
+  const seats = [
+    ...(change.staffSeats === 0 ? [] : [`${String(change.staffSeats)} staff`]),
+    ...(change.fieldSeats === 0 ? [] : [`${String(change.fieldSeats)} field`]),
+  ].join(', ');
+  return (
+    <>
+      <dl className={styles['facts']}>
+        <Fact term={t('billing_page.due_today')}>
+          {formatMoney(change.amountDue, change.currency)}
+        </Fact>
+        {change.credit === 0 ? null : (
+          <Fact term={t('billing_page.credit_kept')}>
+            {formatMoney(change.credit, change.currency)}
+          </Fact>
+        )}
+        <Fact term={t('billing_page.seats')}>{seats}</Fact>
+        <Fact term={t('billing_page.each_renewal')}>{renewalText(change)}</Fact>
+      </dl>
+      <p className={surfaces['lead']}>{t('billing_page.price_lock_restarts')}</p>
+    </>
+  );
+}
+
+/** The confirmation of a move: its price from Stripe, read as it opens, and the button that makes it. */
+function ChangeSheet({
+  offer,
+  onClose,
+}: {
+  readonly offer: BillingCheckout;
+  readonly onClose: () => void;
+}) {
+  const preview = usePlanChangePreview();
+  const change = useChangePlan();
+  const { mutate: price } = preview;
+  useEffect(() => {
+    price(offer);
+  }, [offer, price]);
+  const cost = preview.data?.change;
+  const failure = change.error ?? preview.error;
+  return (
+    <ConfirmSheet
+      title={`Move to ${planName(offer)}`}
+      confirmLabel={
+        cost !== undefined && cost.amountDue > 0
+          ? `Pay ${formatMoney(cost.amountDue, cost.currency)} and change plan`
+          : 'Change plan'
+      }
+      confirmClassName={buttons['primary']}
+      disabled={cost === undefined || change.isPending}
+      error={failure === null ? undefined : describeApiFailure(failure)}
+      onClose={onClose}
+      onConfirm={() => {
+        if (cost !== undefined) {
+          change.mutate(
+            { ...offer, prorationDate: cost.prorationDate },
+            {
+              onSuccess: onClose,
+              onError: () => {
+                // The price may have been too old to charge: show today's again.
+                price(offer);
+              },
+            },
+          );
+        }
+      }}
+    >
+      {cost === undefined ? (
+        preview.isError ? null : (
+          <p className={surfaces['lead']} role="status">
+            {t('billing_page.working_out_price')}
+          </p>
+        )
+      ) : (
+        <ChangeCost change={cost} />
+      )}
+    </ConfirmSheet>
+  );
+}
+
+/** Once subscribed: move to another plan, or another way to pay, after seeing what it costs. */
+function ChangePlan({ organization }: { readonly organization: Organization }) {
+  const [chosen, setChosen] = useState<BillingCheckout | null>(null);
+  return (
+    <Section title={t('billing_page.change_plan')}>
+      <p className={surfaces['lead']}>{t('billing_page.change_plan_lead')}</p>
+      <PlanOffers
+        organization={organization}
+        verb="Move to"
+        disabled={chosen !== null}
+        onChoose={setChosen}
+      />
+      {chosen === null ? null : (
+        <ChangeSheet
+          offer={chosen}
+          onClose={() => {
+            setChosen(null);
+          }}
+        />
+      )}
+    </Section>
+  );
+}
+
+/** A subscription that is paid up, or on Stripe's trial, and not set to end: its plan may be changed. */
+function canChangePlan(organization: Organization): boolean {
+  const { status, cancelAtPeriodEnd } = organization.billing;
+  return (status === 'active' || status === 'trialing') && !cancelAtPeriodEnd;
+}
+
+function Manage({ billing }: { readonly billing: Organization['billing'] }) {
   const portal = useOpenBillingPortal();
   return (
     <Section title={t('billing_page.payment_and_invoices')}>
-      <p className={surfaces['lead']}>{t('billing_page.change_the_card_read_and')}</p>
+      <p className={surfaces['lead']}>
+        {billing.cancelAtPeriodEnd && billing.periodEnd !== null
+          ? t('billing_page.set_to_end', { day: formatDay(billing.periodEnd) })
+          : t('billing_page.change_the_card_read_and')}
+      </p>
       <button
         className={buttons['primary']}
         type="button"
@@ -313,7 +487,7 @@ function planLines(plan: PublicPlan): string[] {
 function featuresAdded(plan: PublicPlan, below: PublicPlan | undefined): string[] {
   return plan.features
     .filter((feature) => below?.features.includes(feature) !== true)
-    .map((feature) => PLAN_FEATURE_LABELS[feature]);
+    .map((feature) => INCLUDED_FEATURE_LABELS[feature]);
 }
 
 /** Every plan, lowest first, each with what it adds to the one before. */
@@ -334,7 +508,7 @@ function PlanCatalogue({
           return (
             <li
               key={plan.tier}
-              className={`${surfaces['card'] ?? ''} ${styles['plan'] ?? ''}`}
+              className={`${surfaces['tile'] ?? ''} ${styles['plan'] ?? ''}`}
               aria-current={mine ? 'true' : undefined}
             >
               <p className={styles['plan-name']}>
@@ -416,7 +590,10 @@ function BillingBody({ organization }: { readonly organization: Organization }) 
       {tier !== null && billing.available && canSubscribe(organization) ? (
         <Subscribe organization={organization} />
       ) : null}
-      {billing.available && billing.portal ? <Manage /> : null}
+      {billing.available && billing.portal ? <Manage billing={billing} /> : null}
+      {billing.available && canChangePlan(organization) ? (
+        <ChangePlan organization={organization} />
+      ) : null}
       {tier === null || catalog === undefined ? null : (
         <>
           <PlanCatalogue plans={catalog.plans} current={tier} />

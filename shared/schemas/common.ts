@@ -121,3 +121,11 @@ export const archiveFields = {
   nodeName: z.string(),
   path: pathSchema,
 };
+
+/**
+ * Buy the seat a request needs: sent after a 402 `seat_purchase_required` was
+ * shown and confirmed, with the moment its price was previewed at, so the
+ * charge is the one the manager saw.
+ */
+export const addSeatSchema = z.strictObject({ prorationDate: z.int().check(z.positive()) });
+export type AddSeat = z.infer<typeof addSeatSchema>;

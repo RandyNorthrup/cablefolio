@@ -90,9 +90,20 @@ export function fieldPriceOf(prices: StripePrices, interval: BillingInterval): s
   return prices.field?.[interval] ?? null;
 }
 
-/** Whether a Price is one of the field seat's. */
+/** Whether a Price is, or was, the one a tier or the field seat is sold at for an interval. */
+function isPriceOf(
+  prices: StripePrices,
+  sold: PaidPlanTier | 'field',
+  interval: BillingInterval,
+  priceId: string,
+): boolean {
+  const held = prices[sold];
+  return held?.[interval] === priceId || held?.past?.[interval]?.includes(priceId) === true;
+}
+
+/** Whether a Price is one of the field seat's, today's or a past one. */
 export function isFieldPrice(prices: StripePrices, priceId: string): boolean {
-  return BILLING_INTERVALS.some((interval) => fieldPriceOf(prices, interval) === priceId);
+  return BILLING_INTERVALS.some((interval) => isPriceOf(prices, 'field', interval, priceId));
 }
 
 /** A subscription item as billing reads it: its id, Price, quantity, and period. */
@@ -114,11 +125,18 @@ export function subscriptionItems(
   return { staff, field: items.find((item) => isFieldPrice(prices, item.price.id)) };
 }
 
-/** The tier and interval a Price stands for, or null for a Price this server does not sell. */
+/**
+ * The tier and interval a Price stands for, today's or a past one a subscriber
+ * still pays; null for a Price this server never sold.
+ */
 export function planOfPrice(prices: StripePrices, priceId: string): PricedPlan | null {
-  return (
-    offersOf(prices).find((plan) => priceOf(prices, plan.tier, plan.interval) === priceId) ?? null
-  );
+  for (const tier of PAID_PLAN_TIERS) {
+    const interval = BILLING_INTERVALS.find((each) => isPriceOf(prices, tier, each, priceId));
+    if (interval !== undefined) {
+      return { tier, interval };
+    }
+  }
+  return null;
 }
 
 /** A Unix second as the ISO text the columns hold. */
@@ -127,9 +145,29 @@ function isoOf(seconds: number): string {
 }
 
 /**
+ * When a subscription's current period ends (Stripe's trial, while it is on
+ * one), and whether the subscription ends with it. Stripe says a cancellation
+ * in one of two ways: `cancel_at_period_end`, or — the Billing Portal's, on the
+ * subscriptions Checkout makes now — a `cancel_at` moment with the flag left
+ * false. A `cancel_at` after this period is a later period's to say.
+ */
+function endOf(
+  subscription: StripeSubscription,
+  item: SubscriptionItem | undefined,
+): { readonly periodEnd: number | null; readonly ends: boolean } {
+  const trialEnd = subscription.status === 'trialing' ? (subscription.trial_end ?? null) : null;
+  const periodEnd = trialEnd ?? item?.current_period_end ?? null;
+  const cancelAt = subscription.cancel_at ?? null;
+  if (cancelAt === null || (periodEnd !== null && cancelAt > periodEnd)) {
+    return { periodEnd, ends: subscription.cancel_at_period_end };
+  }
+  return { periodEnd: cancelAt, ends: true };
+}
+
+/**
  * What a Stripe subscription says the organization's subscription is, at the
  * moment `at` (Unix seconds) the event or the reading was made. A Price this
- * server does not sell keeps the tier and interval it had, rather than
+ * server never sold keeps the tier and interval it had, rather than
  * guessing. The grace period starts the first time the subscription is seen
  * past due and is kept while it stays so; any other status ends it. On Stripe's
  * trial the period is the trial, so the period end held is the trial's end,
@@ -145,7 +183,7 @@ export function stateFromSubscription(
   const { staff: item, field } = subscriptionItems(subscription, prices);
   const plan = item === undefined ? null : planOfPrice(prices, item.price.id);
   const pastDue = subscription.status === 'past_due';
-  const trialEnd = subscription.status === 'trialing' ? (subscription.trial_end ?? null) : null;
+  const { periodEnd, ends } = endOf(subscription, item);
   return {
     stripeCustomerId: subscription.customer,
     stripeSubscriptionId: subscription.id,
@@ -154,13 +192,8 @@ export function stateFromSubscription(
     interval: plan?.interval ?? before.interval,
     paidSeats: item?.quantity ?? null,
     paidFieldSeats: item === undefined ? null : (field?.quantity ?? 0),
-    periodEnd:
-      trialEnd === null
-        ? item === undefined
-          ? null
-          : isoOf(item.current_period_end)
-        : isoOf(trialEnd),
-    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    periodEnd: periodEnd === null ? null : isoOf(periodEnd),
+    cancelAtPeriodEnd: ends,
     graceEndsAt: pastDue ? (before.graceEndsAt ?? isoOf(at + BILLING_GRACE_SECONDS)) : null,
     endedAt:
       subscription.ended_at === undefined || subscription.ended_at === null
@@ -239,25 +272,28 @@ export function standingOf(state: StandingInput, now: string): PlanStanding {
   return state.trialEndsAt === null ? 'active' : 'trial_ended';
 }
 
-/** The moments a canceled organization's time could run out at: its subscription, trial, and paid period. */
+/** The moments a canceled organization's time could run out at: its subscription's end and its trial's. */
 export interface Ends {
   readonly endedAt: string | null;
   readonly trialEndsAt: string | null;
-  readonly periodEnd: string | null;
 }
 
 /**
  * Until when a canceled organization's data is kept, read-only: 30 days from
- * whichever ended last of the subscription, the trial, and the period already
- * paid for, so a cancellation never costs time the organization had; nothing
- * before the subscription has ended.
+ * whichever ended last of the subscription and the trial, and nothing before
+ * the subscription has ended. A cancellation made in the Billing Portal ends
+ * the subscription with the period paid for, so that time is never lost. A
+ * subscription ended inside a period was refunded, or its renewal was never
+ * paid: the rest of that period is not the organization's, and counting it
+ * would keep a refunded yearly customer's data for a year longer than the terms
+ * say.
  */
 export function keptUntil(ends: Ends): string | null {
   if (ends.endedAt === null) {
     return null;
   }
   const last = Math.max(
-    ...[ends.endedAt, ends.trialEndsAt, ends.periodEnd]
+    ...[ends.endedAt, ends.trialEndsAt]
       .filter((moment): moment is string => moment !== null)
       .map((moment) => Date.parse(moment)),
   );

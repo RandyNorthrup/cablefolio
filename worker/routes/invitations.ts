@@ -38,12 +38,12 @@ import { invitationMail } from '../email/templates.ts';
 import { AppError, conflict, forbidden, invalid, notFound } from '../http/errors.ts';
 import { resolveSession } from '../http/middleware.ts';
 import { requestOrigin } from '../http/origin.ts';
-import { assertRoleIncluded, assertSeatAvailable, seatCheck, seatKindOf } from '../http/plan.ts';
+import { assertRoleIncluded, assertSeatAvailable, seatKindOf } from '../http/plan.ts';
 import { ACCOUNT_MAIL_QUOTA, perAccountQuota } from '../http/quota.ts';
 import { parseJsonBody } from '../http/validate.ts';
 import { audit, auditAs } from './audit.ts';
 import { openSession } from './auth.ts';
-import { buySeats, releaseSeats } from './billing.ts';
+import { releaseSeats, takeSeat } from './billing.ts';
 import { assertAllowed } from './sign-in-attempts.ts';
 import { assertVerifiedForOutbound } from './signup.ts';
 import type { AppEnv } from '../app-env.ts';
@@ -174,21 +174,7 @@ invitationRoutes.post('/invitations', perAccountQuota(ACCOUNT_MAIL_QUOTA), async
   }
   const organization = await organizationOf(c);
   assertRoleIncluded(organization, c.get('config').tiers, input.role);
-  // Beyond the seats a subscription pays for, one more is offered at its
-  // prorated price, and bought once the manager confirms it.
-  const seat = seatKindOf(input.role);
-  const seats = await seatCheck(
-    db,
-    organization,
-    c.get('config').tiers,
-    now,
-    seat === null ? 0 : 1,
-    0,
-    seat ?? 'staff',
-  );
-  if (seats.kind === 'purchase') {
-    await buySeats(c, organization, seats.quantity, input.addSeat, seats.seat);
-  }
+  await takeSeat(c, organization, seatKindOf(input.role), input.addSeat);
   const { invitation, token } = await createInvitation(
     db,
     organizationId,

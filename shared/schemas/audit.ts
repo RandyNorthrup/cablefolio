@@ -126,6 +126,7 @@ export const AUDIT_ACTIONS = [
   'billing_payment_received',
   'billing_reconciled',
   'billing_seats_changed',
+  'billing_plan_changed',
   // The packaging: the trial extended once by an owner or admin, and an ended
   // trial moved to the Free plan (the app is the actor).
   'trial_extended',
@@ -300,6 +301,7 @@ export const AUDIT_LABELS: Readonly<Record<AuditAction, string>> = commonRecord(
   billing_payment_received: 'label.audit.billing_payment_received',
   billing_reconciled: 'label.audit.billing_reconciled',
   billing_seats_changed: 'label.audit.billing_seats_changed',
+  billing_plan_changed: 'label.audit.billing_plan_changed',
   trial_extended: 'label.audit.trial_extended',
   plan_fell_to_free: 'label.audit.plan_fell_to_free',
   backup_destination_added: 'label.audit.backup_destination_added',

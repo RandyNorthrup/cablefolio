@@ -733,6 +733,19 @@ const SESSION_CASES: Readonly<Record<string, Case>> = {
   'POST /api/organization/billing/checkout': ownCase(() =>
     jsonRequest('POST', '/api/organization/billing/checkout', { tier: 'pro', interval: 'month' }),
   ),
+  'POST /api/organization/billing/plan/preview': ownCase(() =>
+    jsonRequest('POST', '/api/organization/billing/plan/preview', {
+      tier: 'business',
+      interval: 'month',
+    }),
+  ),
+  'POST /api/organization/billing/plan': ownCase(() =>
+    jsonRequest('POST', '/api/organization/billing/plan', {
+      tier: 'business',
+      interval: 'month',
+      prorationDate: 1,
+    }),
+  ),
   'POST /api/organization/billing/portal': ownCase(() => ({
     method: 'POST',
     path: '/api/organization/billing/portal',

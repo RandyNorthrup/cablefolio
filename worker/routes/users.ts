@@ -53,13 +53,14 @@ import { trySendMail } from '../email/send.ts';
 import { addressChangedMail } from '../email/templates.ts';
 import { conflict, forbidden, invalid, notFound } from '../http/errors.ts';
 import { isSecureRequest } from '../http/middleware.ts';
-import { assertRoleIncluded, assertSeatAvailable, seatKindOf } from '../http/plan.ts';
+import { assertRoleIncluded, seatKindOf } from '../http/plan.ts';
 import { parseJsonBody } from '../http/validate.ts';
 import { audit, fieldsInWords } from './audit.ts';
 import { deleteAvatarObject } from './avatar.ts';
-import { releaseSeats } from './billing.ts';
+import { releaseSeats, takeSeat } from './billing.ts';
 import { isOwnPassword } from './sign-in-attempts.ts';
 import { sendAddressLink } from './signup.ts';
+import type { AddSeat } from '../../shared/schemas/common.ts';
 import type { Role } from '../../shared/schemas/user.ts';
 import type { AppEnv } from '../app-env.ts';
 import type { Context } from 'hono';
@@ -146,18 +147,19 @@ async function assertEmailFree(
 /**
  * The plan's say on an account made, or moved to another kind of seat: a
  * client's portal sign-in needs the tier's client portal and takes no seat; a
- * field account needs the tier's field seats and a free field seat; a staff
- * account a free staff seat.
+ * field account needs the tier's field seats and a field seat; a staff account
+ * a staff seat. A seat beyond the paid ones is bought once its price has been
+ * shown and confirmed (`addSeat`), so this comes last of the checks.
  */
-async function assertPlanAllows(c: Context<AppEnv>, role: Role): Promise<void> {
+async function takePlace(
+  c: Context<AppEnv>,
+  role: Role,
+  addSeat: AddSeat | undefined,
+): Promise<void> {
   const organization = await getOrganization(c.env.DB, c.get('organizationId'));
   if (organization !== null) {
-    const tiers = c.get('config').tiers;
-    assertRoleIncluded(organization, tiers, role);
-    const seat = seatKindOf(role);
-    if (seat !== null) {
-      await assertSeatAvailable(c.env.DB, organization, tiers, nowSeconds(), 1, 0, seat);
-    }
+    assertRoleIncluded(organization, c.get('config').tiers, role);
+    await takeSeat(c, organization, seatKindOf(role), addSeat);
   }
 }
 
@@ -196,9 +198,9 @@ userRoutes.post('/', async (c) => {
     throw conflict('That username is taken');
   }
   await assertEmailFree(c, input.email, null);
-  await assertPlanAllows(c, input.role);
   assertPasswordAllowed(input.password, input.username);
   await assertScopeAllowed(c, input.role, input.clientScope, input.clientScope);
+  await takePlace(c, input.role, input.addSeat);
   const created = await createUser(c.env.DB, c.get('organizationId'), {
     username: input.username,
     email: input.email,
@@ -357,18 +359,11 @@ userRoutes.patch('/:id', async (c) => {
   if (!canEditUser(actor, found)) {
     throw forbidden("The owner's account is changed only by the owner");
   }
-  const patch = await parseJsonBody(c, userPatchSchema);
+  const { addSeat, ...patch } = await parseJsonBody(c, userPatchSchema);
   if (patch.email !== undefined && patch.email !== found.email) {
     // A reset link goes to this address: changing it is taking the account.
     await assertOnlyHere(c, found, 'email address');
-  }
-  // A role that moves the account to another kind of seat takes one of that
-  // kind (a portal sign-in takes none, and needs the tier's client portal; a
-  // field seat needs the tier's field seats); the seat it leaves is given
-  // back once the change is made.
-  const moves = patch.role !== undefined && seatKindOf(found.role) !== seatKindOf(patch.role);
-  if (patch.role !== undefined && moves) {
-    await assertPlanAllows(c, patch.role);
+    await assertEmailFree(c, patch.email, found.id);
   }
   if (patch.revealGranted !== undefined && !isFieldAccount(patch.role ?? found.role)) {
     throw invalid(GRANT_FOR_FIELD_ONLY);
@@ -381,6 +376,14 @@ userRoutes.patch('/:id', async (c) => {
     patch.clientScope,
     patch.clientScope === undefined ? found.clientScope : patch.clientScope,
   );
+  // A role that moves the account to another kind of seat takes one of that
+  // kind (a portal sign-in takes none, and needs the tier's client portal; a
+  // field seat needs the tier's field seats); the seat it leaves is given
+  // back once the change is made.
+  const moves = patch.role !== undefined && seatKindOf(found.role) !== seatKindOf(patch.role);
+  if (patch.role !== undefined && moves) {
+    await takePlace(c, patch.role, addSeat);
+  }
   const answer = await applyPatch(c, found.id, patch);
   if (moves) {
     await releaseSeats(c);

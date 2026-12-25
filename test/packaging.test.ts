@@ -16,7 +16,15 @@ import { getOrganization } from '../worker/db/organizations.ts';
 import { isoAt, nowSeconds } from '../worker/db/time.ts';
 import { loadConfig } from '../worker/env.ts';
 import { scheduledFor } from '../worker/index.ts';
-import { as, billingWorker, organizationOf, subscribedTenant } from './billing/worker.ts';
+import {
+  as,
+  billingWorker,
+  deliver,
+  organizationOf,
+  stripeEvent,
+  subscribedTenant,
+  subscriptionObject,
+} from './billing/worker.ts';
 import { TEST_STRIPE } from './fixtures.ts';
 import { type ApiClient, apiClient, call, login, signInAs } from './helpers.ts';
 import {
@@ -590,6 +598,36 @@ describe('the subscriber number the price lock keeps', () => {
     const trialingView = await organizationOf(worker, trialing.cookie);
     expect(trialingView.billing).toMatchObject({
       subscriberNumber: null,
+      founding: false,
+    });
+  });
+
+  it('says nothing of a founding price once the subscription has ended', async () => {
+    const worker = billingWorker();
+    const { tenant, customer, subscriptionId } = await subscribedTenant(worker, PASSWORD, {
+      status: 'active',
+    });
+    const { billing: subscribed } = await organizationOf(worker, tenant.cookie);
+    expect(subscribed.founding).toBe(true);
+    const ended = nowSeconds();
+    await deliver(
+      worker,
+      stripeEvent({
+        type: 'customer.subscription.deleted',
+        created: ended + 5,
+        object: subscriptionObject({
+          id: subscriptionId,
+          customer,
+          status: 'canceled',
+          periodEnd: ended,
+          endedAt: ended,
+        }),
+      }),
+    );
+    const { billing: after } = await organizationOf(worker, tenant.cookie);
+    expect(after).toMatchObject({
+      standing: 'cancelled',
+      subscriberNumber: subscribed.subscriberNumber,
       founding: false,
     });
   });

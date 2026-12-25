@@ -7829,7 +7829,7 @@
     "gap": "S3-5",
     "label": "S3-SEAT-UNPAID: an invitation past the paid seats goes out without buying one",
     "file": "worker/routes/invitations.ts",
-    "find": "  if (seats.kind === 'purchase') {\n    await buySeats(c, organization, seats.quantity, input.addSeat, seats.seat);\n  }",
+    "find": "  await takeSeat(c, organization, seatKindOf(input.role), input.addSeat);\n",
     "replace": "",
     "project": "worker",
     "tests": ["test/seats.test.ts"],
@@ -7857,8 +7857,8 @@
     "gap": "S3-5",
     "label": "S3-SEAT-STALE-PRICE: a seat is charged at a proration moment long past",
     "file": "worker/routes/billing.ts",
-    "find": "  if (prorationDate > now || now - prorationDate > SEAT_PREVIEW_MAX_AGE_SECONDS) {",
-    "replace": "  if (prorationDate > now + SEAT_PREVIEW_MAX_AGE_SECONDS) {",
+    "find": "  return prorationDate > now || now - prorationDate > SEAT_PREVIEW_MAX_AGE_SECONDS;",
+    "replace": "  return prorationDate > now + SEAT_PREVIEW_MAX_AGE_SECONDS;",
     "project": "worker",
     "tests": ["test/seats.test.ts"],
     "expectedFailure": {
@@ -7983,8 +7983,8 @@
     "gap": "S3-1",
     "label": "S3B-TRIAL-PERIOD-END: Stripe's trial end is not what is held while the subscription is on its trial",
     "file": "worker/billing/state.ts",
-    "find": "        : isoOf(trialEnd),",
-    "replace": "        : item === undefined\n          ? null\n          : isoOf(item.current_period_end),",
+    "find": "  const periodEnd = trialEnd ?? item?.current_period_end ?? null;",
+    "replace": "  const periodEnd = item?.current_period_end ?? trialEnd;",
     "project": "node",
     "tests": ["worker/billing/state.test.ts"],
     "expectedFailure": {
@@ -10461,13 +10461,13 @@
     "gap": "SAAS-TIERS",
     "label": "SAAS-RETENTION-LAST-END: a canceled organization's thirty days count from the subscription's end alone",
     "file": "worker/billing/state.ts",
-    "find": "    ...[ends.endedAt, ends.trialEndsAt, ends.periodEnd]\n",
+    "find": "    ...[ends.endedAt, ends.trialEndsAt]\n",
     "replace": "    ...[ends.endedAt]\n",
     "project": "node",
     "tests": ["worker/billing/state.test.ts"],
     "expectedFailure": {
       "file": "worker/billing/state.test.ts",
-      "test": "keptUntil counts from whichever ended last: the subscription, the trial, or the period paid for",
+      "test": "keptUntil counts from whichever ended last: the subscription or the trial",
       "diagnostic": "// Object.is equality"
     }
   },
@@ -14725,6 +14725,174 @@
       "file": "site/src/site.test.tsx",
       "test": "the built site dates a legal page by the change of the name in it as well as of its own text",
       "diagnostic": "AssertionError: expected [ '2026-11-13', '2026-11-13', …(2) ] to deeply equal [ '2026-11-20', '2026-11-20', …(2) ]"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "billing: a cancellation the portal reports as a date is shown as a renewal",
+    "file": "worker/billing/state.ts",
+    "find": "  const cancelAt = subscription.cancel_at ?? null;",
+    "replace": "  const cancelAt = null as number | null;",
+    "project": "node",
+    "tests": ["worker/billing/state.test.ts"],
+    "expectedFailure": {
+      "file": "worker/billing/state.test.ts",
+      "test": "stateFromSubscription reads an ending from the moment Stripe names, with its flag left false",
+      "diagnostic": "to match object"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "billing: a subscriber on a Price no longer sold loses their plan and field seats",
+    "file": "worker/billing/state.ts",
+    "find": "  return held?.[interval] === priceId || held?.past?.[interval]?.includes(priceId) === true;",
+    "replace": "  return held?.[interval] === priceId;",
+    "project": "node",
+    "tests": ["worker/billing/state.test.ts"],
+    "expectedFailure": {
+      "file": "worker/billing/state.test.ts",
+      "test": "a Price once sold still stands for its tier and interval, or for the field seat, and is not offered",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "billing: a past Price may stand for two plans",
+    "file": "worker/env.ts",
+    "find": "        ...(prices[tier]?.past?.[interval] ?? []),\n",
+    "replace": "",
+    "project": "node",
+    "tests": ["worker/env.test.ts"],
+    "expectedFailure": {
+      "file": "worker/env.test.ts",
+      "test": "loadConfig knows the Prices a plan was sold at before, each for one plan and interval only",
+      "diagnostic": "expected"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "plan change: another way to pay leaves the field seats at the old interval's Price",
+    "file": "worker/routes/billing.ts",
+    "find": "  const price = sameInterval ? field.price.id : fieldPriceOf(prices, interval);",
+    "replace": "  const price = field.price.id;",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "moving to another plan starts a new period for another way to pay, with the field seats at that interval’s Price",
+      "diagnostic": "to match object"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "plan change: a price shown long ago is charged",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (previewStale(prorationDate, now)) {\n    throw conflict(",
+    "replace": "  if (prorationDate < 0) {\n    throw conflict(",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "moving to another plan charges nothing at a price shown too long ago, or dated ahead",
+      "diagnostic": "expected 200 to be 409"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "plan change: a member who is no manager changes the plan",
+    "file": "worker/routes/billing.ts",
+    "find": "billingRoutes.post('/plan', async (c) => {\n  manager(c);",
+    "replace": "billingRoutes.post('/plan', async (c) => {",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "moving to another plan is an owner’s or admin’s, never a member’s",
+      "diagnostic": "expected 200 to be 403"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "plan change: a subscription set to end is moved to another plan",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (organization.cancelAtPeriodEnd) {\n    throw conflict(",
+    "replace": "  if (organization.graceEndsAt !== null) {\n    throw conflict(",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "a cancellation made in the billing portal is shown as one from the date Stripe gives, and keeps the plan from being changed",
+      "diagnostic": "expected 200 to be 409"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "accounts: a seat is bought for an account that is then refused",
+    "file": "worker/routes/users.ts",
+    "find": "  assertPasswordAllowed(input.password, input.username);\n  await assertScopeAllowed(c, input.role, input.clientScope, input.clientScope);\n  await takePlace(c, input.role, input.addSeat);\n",
+    "replace": "  await takePlace(c, input.role, input.addSeat);\n  assertPasswordAllowed(input.password, input.username);\n  await assertScopeAllowed(c, input.role, input.clientScope, input.clientScope);\n",
+    "project": "worker",
+    "tests": ["test/plan-change.test.ts"],
+    "expectedFailure": {
+      "file": "test/plan-change.test.ts",
+      "test": "an account a manager adds beyond the paid seats shows the seat’s price first, then buys it and adds the account",
+      "diagnostic": "to deeply equal []"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "Billing: another plan is offered to a subscription set to end",
+    "file": "src/pages/BillingPage.tsx",
+    "find": "  return (status === 'active' || status === 'trialing') && !cancelAtPeriodEnd;",
+    "replace": "  return status === 'active' || status === 'trialing' || cancelAtPeriodEnd;",
+    "project": "client",
+    "tests": ["src/pages/Billing.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/Billing.test.tsx",
+      "test": "the Billing section says a subscription set to end is ending, and offers no other plan until it is reactivated",
+      "diagnostic": "Plans"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "Billing: a refused move leaves the old price to confirm",
+    "file": "src/pages/BillingPage.tsx",
+    "find": "                // The price may have been too old to charge: show today's again.\n                price(offer);\n",
+    "replace": "",
+    "project": "client",
+    "tests": ["src/pages/Billing.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/Billing.test.tsx",
+      "test": "moving to another plan shows today’s price again when the move is refused",
+      "diagnostic": "expected 1 to be 2"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "account form: the price of one kind of seat stays when the role changes",
+    "file": "src/components/forms/UserForm.tsx",
+    "find": "          setRoleMissing(false);\n          onRole();\n",
+    "replace": "          setRoleMissing(false);\n",
+    "project": "client",
+    "tests": ["src/pages/Billing.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/Billing.test.tsx",
+      "test": "a seat beyond the paid ones is priced in the form that adds an account, and dropped when the role changes",
+      "diagnostic": "Add account"
+    }
+  },
+  {
+    "gap": "W23-billing",
+    "label": "W23-FOUNDING-AFTER-END: an organization whose subscription ended is still told its founding price is kept",
+    "file": "worker/http/plan.ts",
+    "find": "    subscriptionGoverns(organization.status) &&\n    organization.subscriberNumber !== null &&\n",
+    "replace": "    organization.subscriberNumber !== null &&\n",
+    "project": "worker",
+    "tests": ["test/packaging.test.ts"],
+    "expectedFailure": {
+      "file": "test/packaging.test.ts",
+      "test": "the subscriber number the price lock keeps says nothing of a founding price once the subscription has ended",
+      "diagnostic": "to match object"
     }
   }
 ]

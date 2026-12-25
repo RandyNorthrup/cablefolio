@@ -105,6 +105,27 @@ export const PLAN_FEATURE_LABELS: Readonly<Record<PlanFeature, string>> = common
   guest_contributors: 'label.plan_feature.guest_contributors',
   audit_snapshots: 'label.plan_feature.audit_snapshots',
 });
+/** Each feature as a line of what a plan includes. */
+export const INCLUDED_FEATURE_LABELS: Readonly<Record<PlanFeature, string>> = commonRecord({
+  client_portal: 'label.included_feature.client_portal',
+  share_links: 'label.included_feature.share_links',
+  secret_links: 'label.included_feature.secret_links',
+  credential_requests: 'label.included_feature.credential_requests',
+  api_tokens: 'label.included_feature.api_tokens',
+  webhooks: 'label.included_feature.webhooks',
+  mcp_server: 'label.included_feature.mcp_server',
+  competitor_imports: 'label.included_feature.competitor_imports',
+  scheduled_backups: 'label.included_feature.scheduled_backups',
+  field_seats: 'label.included_feature.field_seats',
+  report_branding: 'label.included_feature.report_branding',
+  custom_types: 'label.included_feature.custom_types',
+  checklist_templates: 'label.included_feature.checklist_templates',
+  audit_export: 'label.included_feature.audit_export',
+  exposure_reports: 'label.included_feature.exposure_reports',
+  provider_mfa_trust: 'label.included_feature.provider_mfa_trust',
+  guest_contributors: 'label.included_feature.guest_contributors',
+  audit_snapshots: 'label.included_feature.audit_snapshots',
+});
 
 /**
  * The sentence that says which tier a feature comes with — the Worker's 402
@@ -430,6 +451,38 @@ export const billingCheckoutSchema = z.strictObject({
   interval: billingIntervalSchema,
 });
 export type BillingCheckout = z.infer<typeof billingCheckoutSchema>;
+/**
+ * What moving a subscription to another plan, or another way to pay, comes to:
+ * what Stripe's preview says is due now, or is kept as credit for later bills
+ * when the change costs less than what is already paid; the seats it carries
+ * over; what each renewal is then, where its Prices are flat amounts; and the
+ * moment it was priced at, which making the change sends back. `periodEnd` is
+ * when that renewal is due, or null when the change starts a new period today
+ * (another way to pay).
+ */
+export const planChangeSchema = z.object({
+  tier: paidPlanTierSchema,
+  interval: billingIntervalSchema,
+  staffSeats: z.int(),
+  fieldSeats: z.int(),
+  amountDue: z.int(),
+  credit: z.int(),
+  renewalAmount: z.nullable(z.int()),
+  currency: z.string(),
+  periodEnd: z.nullable(z.string()),
+  prorationDate: z.int(),
+});
+export type PlanChange = z.infer<typeof planChangeSchema>;
+/** POST /api/organization/billing/plan/preview, which takes what Checkout does. */
+export const planChangeEnvelopeSchema = z.object({ change: planChangeSchema });
+/** POST /api/organization/billing/plan: the change, with the moment its price was shown at. */
+export const planChangeInputSchema = z.strictObject({
+  tier: paidPlanTierSchema,
+  interval: billingIntervalSchema,
+  prorationDate: z.int().check(z.positive()),
+});
+export type PlanChangeInput = z.infer<typeof planChangeInputSchema>;
+
 /** A Checkout or Billing Portal session: where the browser goes next. */
 export const billingSessionSchema = z.object({ url: z.string() });
 
@@ -505,6 +558,24 @@ export const seatPurchaseSchema = z.object({
   interval: z.nullable(billingIntervalSchema),
 });
 export type SeatPurchase = z.infer<typeof seatPurchaseSchema>;
+
+/**
+ * Why a seat has to be bought, as the Worker's 402 and the form that carries it
+ * both say it: every paid one of its kind is taken, or there is none yet.
+ */
+export function seatNeededSentence({
+  kind,
+  quantity,
+}: Pick<SeatPurchase, 'kind' | 'quantity'>): string {
+  return tCommon(quantity === 1 ? 'seats.none_paid' : 'seats.all_taken', { kind });
+}
+/** "1 field seat is billed", "3 staff seats are billed": what every renewal then takes. */
+export function seatsBilledPhrase({
+  kind,
+  quantity,
+}: Pick<SeatPurchase, 'kind' | 'quantity'>): string {
+  return tCommon('seats.billed', { kind, quantity });
+}
 
 /** PUT /api/organization/sign-in: the organization's sign-in setting. */
 export const organizationSignInSchema = z.strictObject({ trustProviderMfa: z.boolean() });

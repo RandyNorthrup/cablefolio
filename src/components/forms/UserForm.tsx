@@ -8,7 +8,11 @@ import { formatMoney } from '../../../shared/number-format.ts';
 import { randomPassword } from '../../../shared/password.ts';
 import { isFieldAccount, isPortalAccount } from '../../../shared/roles.ts';
 import { type InvitationInput, invitationInputSchema } from '../../../shared/schemas/invitation.ts';
-import { type SeatPurchase } from '../../../shared/schemas/organization.ts';
+import {
+  type SeatPurchase,
+  seatNeededSentence,
+  seatsBilledPhrase,
+} from '../../../shared/schemas/organization.ts';
 import {
   ASSIGNABLE_ROLES,
   ROLE_LABELS,
@@ -39,7 +43,9 @@ import editor from './editor.module.css';
 // and a first password that can be generated and passed on, which by default
 // the person replaces at their first sign-in), editing one (email, role, and
 // the limit), and inviting someone by email with the same role and limit, who
-// then chooses their own password. A client account is a customer's portal
+// then chooses their own password. Where every paid seat of the kind is taken,
+// each of the three shows what one more costs first, and buys it when sent
+// again. A client account is a customer's portal
 // sign-in and must be limited to their client; the Worker refuses one that is
 // not, and the form says so first. A field account is a technician's
 // capture-only seat, billed apart from the staff seats; editing one, a manager
@@ -137,7 +143,10 @@ interface RoleAndScope {
  * fields, and the check before either form sends — a role chosen, and a
  * client chosen for a client's portal sign-in — which flags what is missing.
  */
-function useRoleAndScope(errors: FieldErrors): {
+function useRoleAndScope(
+  errors: FieldErrors,
+  onRole: () => void,
+): {
   readonly fields: ReactNode;
   readonly chosen: () => RoleAndScope | null;
 } {
@@ -154,6 +163,7 @@ function useRoleAndScope(errors: FieldErrors): {
         onChange={(value) => {
           setRole(value);
           setRoleMissing(false);
+          onRole();
         }}
         options={options}
         error={roleMissing ? 'Choose a role' : errors['role']}
@@ -183,6 +193,65 @@ function useRoleAndScope(errors: FieldErrors): {
   return { fields, chosen };
 }
 
+/** What one more seat costs, shown before it is bought: a staff seat, or a field seat. */
+function SeatPrice({ purchase }: { readonly purchase: SeatPurchase }) {
+  const renewal = purchase.periodEnd === null ? 'the next renewal' : formatDay(purchase.periodEnd);
+  const every = purchase.interval === null ? 'at each renewal' : `each ${purchase.interval}`;
+  return (
+    <p className={confirm['text']} role="status">
+      {seatNeededSentence(purchase)} {t('user_form.one_more_costs')}{' '}
+      <strong>{formatMoney(purchase.amountDue, purchase.currency)}</strong>{' '}
+      {t('user_form.now_for_the_rest_of')} {renewal}
+      {t('user_form.then')} {seatsBilledPhrase(purchase)} {every}.
+    </p>
+  );
+}
+
+/** What a form that may need one more seat sends beside its own fields. */
+interface SeatConfirmation {
+  readonly addSeat?: { readonly prorationDate: number };
+}
+
+/**
+ * The price of one more seat, for a form that may need one: once the Worker has
+ * said the paid ones are all taken, the form shows what one more costs, and
+ * sending again with that price confirmed buys the seat, then does what was
+ * asked. A role chosen after that is another request, so `forget` drops the
+ * price.
+ */
+function useSeatPurchase<TInput>(mutation: FormMutation<TInput>): {
+  readonly priced: FormMutation<TInput>;
+  readonly confirmation: SeatConfirmation;
+  readonly price: ReactNode;
+  readonly offered: boolean;
+  readonly forget: () => void;
+} {
+  const [purchase, setPurchase] = useState<SeatPurchase | null>(null);
+  return {
+    priced: {
+      isPending: mutation.isPending,
+      mutate: (variables, options) => {
+        mutation.mutate(variables, {
+          ...(options?.onSuccess === undefined ? {} : { onSuccess: options.onSuccess }),
+          onError: (error) => {
+            const offered = seatPurchaseOf(error);
+            setPurchase(offered);
+            if (offered === null) {
+              options?.onError?.(error);
+            }
+          },
+        });
+      },
+    },
+    confirmation: purchase === null ? {} : { addSeat: { prorationDate: purchase.prorationDate } },
+    price: purchase === null ? null : <SeatPrice purchase={purchase} />,
+    offered: purchase !== null,
+    forget: () => {
+      setPurchase(null);
+    },
+  };
+}
+
 interface UserFormProps {
   readonly mutation: FormMutation<UserInput>;
   readonly onSaved: () => void;
@@ -194,8 +263,9 @@ export function UserForm({ mutation, onSaved, onCancel }: UserFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mustChangePassword, setMustChangePassword] = useState(true);
-  const { errors, pending, submit } = useSubmit(userInputSchema, mutation);
-  const roleAndScope = useRoleAndScope(errors);
+  const seat = useSeatPurchase(mutation);
+  const { errors, pending, submit } = useSubmit(userInputSchema, seat.priced);
+  const roleAndScope = useRoleAndScope(errors, seat.forget);
 
   return (
     <form
@@ -204,7 +274,10 @@ export function UserForm({ mutation, onSaved, onCancel }: UserFormProps) {
         event.preventDefault();
         const chosen = roleAndScope.chosen();
         if (chosen !== null) {
-          submit({ username, email, ...chosen, password, mustChangePassword }, onSaved);
+          submit(
+            { username, email, ...chosen, password, mustChangePassword, ...seat.confirmation },
+            onSaved,
+          );
         }
       }}
     >
@@ -251,8 +324,9 @@ export function UserForm({ mutation, onSaved, onCancel }: UserFormProps) {
         checked={mustChangePassword}
         onChange={setMustChangePassword}
       />
+      {seat.price}
       <FormActions
-        submitLabel={t('user_form.add_account')}
+        submitLabel={seat.offered ? 'Buy the seat and add' : t('user_form.add_account')}
         pending={pending}
         onCancel={onCancel}
         error={errors['_form']}
@@ -274,7 +348,8 @@ export function UserEditForm({ user, mutation, onSaved, onCancel }: UserEditForm
   const [revealGranted, setRevealGranted] = useState(user.revealGranted);
   const [scope, setScope] = useState(user.clientScope ?? EVERY_CLIENT);
   const [scopeMissing, setScopeMissing] = useState(false);
-  const { errors, pending, submit } = useSubmit(userPatchSchema, mutation);
+  const seat = useSeatPurchase(mutation);
+  const { errors, pending, submit } = useSubmit(userPatchSchema, seat.priced);
   const clientScope = scope === EVERY_CLIENT ? null : scope;
   const options = useRoleOptions(
     roleOptions.filter((option) => option.value !== NO_ROLE),
@@ -292,7 +367,9 @@ export function UserEditForm({ user, mutation, onSaved, onCancel }: UserEditForm
         }
         const grant = isAssignable(role) && isFieldAccount(role) ? { revealGranted } : {};
         submit(
-          isAssignable(role) ? { email, role, clientScope, ...grant } : { email, clientScope },
+          isAssignable(role)
+            ? { email, role, clientScope, ...grant, ...seat.confirmation }
+            : { email, clientScope },
           onSaved,
         );
       }}
@@ -307,7 +384,10 @@ export function UserEditForm({ user, mutation, onSaved, onCancel }: UserEditForm
       <SelectField
         label={t('sign_off.role')}
         value={role}
-        onChange={setRole}
+        onChange={(value) => {
+          setRole(value);
+          seat.forget();
+        }}
         options={options}
         error={errors['role']}
         hint={isAssignable(role) ? ROLE_HINTS[role] : undefined}
@@ -330,29 +410,14 @@ export function UserEditForm({ user, mutation, onSaved, onCancel }: UserEditForm
           hint={REVEAL_HINT}
         />
       ) : null}
+      {seat.price}
       <FormActions
-        submitLabel={t('user_form.save_account')}
+        submitLabel={seat.offered ? 'Buy the seat and save' : t('user_form.save_account')}
         pending={pending}
         onCancel={onCancel}
         error={errors['_form']}
       />
     </form>
-  );
-}
-
-/** What one more seat costs, shown before it is bought: a staff seat, or a field seat. */
-function SeatPrice({ purchase }: { readonly purchase: SeatPurchase }) {
-  const renewal = purchase.periodEnd === null ? 'the next renewal' : formatDay(purchase.periodEnd);
-  const every = purchase.interval === null ? 'at each renewal' : `each ${purchase.interval}`;
-  const kind = purchase.kind === 'field' ? 'field ' : '';
-  return (
-    <p className={confirm['text']} role="status">
-      {t('user_form.every')} {purchase.kind} {t('user_form.seat_the_subscription_pays_for')}{' '}
-      <strong>{formatMoney(purchase.amountDue, purchase.currency)}</strong>{' '}
-      {t('user_form.now_for_the_rest_of')} {renewal}
-      {t('user_form.then')} {purchase.quantity} {kind}
-      {t('user_form.seats_are_billed')} {every}.
-    </p>
   );
 }
 
@@ -365,27 +430,9 @@ interface InvitationFormProps {
 /** Invite an address: the role and the limit an account would have, and no password. */
 export function InvitationForm({ mutation, onSaved, onCancel }: InvitationFormProps) {
   const [email, setEmail] = useState('');
-  // The price of one more seat, once the Worker has said the paid ones are all
-  // taken: sending again with it confirmed buys the seat at that price, then
-  // sends the invitation.
-  const [purchase, setPurchase] = useState<SeatPurchase | null>(null);
-  const priced: FormMutation<InvitationInput> = {
-    isPending: mutation.isPending,
-    mutate: (variables, options) => {
-      mutation.mutate(variables, {
-        ...(options?.onSuccess === undefined ? {} : { onSuccess: options.onSuccess }),
-        onError: (error) => {
-          const offered = seatPurchaseOf(error);
-          setPurchase(offered);
-          if (offered === null) {
-            options?.onError?.(error);
-          }
-        },
-      });
-    },
-  };
-  const { errors, pending, submit } = useSubmit(invitationInputSchema, priced);
-  const roleAndScope = useRoleAndScope(errors);
+  const seat = useSeatPurchase(mutation);
+  const { errors, pending, submit } = useSubmit(invitationInputSchema, seat.priced);
+  const roleAndScope = useRoleAndScope(errors, seat.forget);
 
   return (
     <form
@@ -394,14 +441,7 @@ export function InvitationForm({ mutation, onSaved, onCancel }: InvitationFormPr
         event.preventDefault();
         const chosen = roleAndScope.chosen();
         if (chosen !== null) {
-          submit(
-            {
-              email,
-              ...chosen,
-              ...(purchase === null ? {} : { addSeat: { prorationDate: purchase.prorationDate } }),
-            },
-            onSaved,
-          );
+          submit({ email, ...chosen, ...seat.confirmation }, onSaved);
         }
       }}
     >
@@ -415,10 +455,9 @@ export function InvitationForm({ mutation, onSaved, onCancel }: InvitationFormPr
         hint={`The link goes here and works for ${String(INVITATION_TTL_DAYS)} days; opening it joins the organization`}
       />
       {roleAndScope.fields}
-      {purchase === null ? null : <SeatPrice purchase={purchase} />}
-
+      {seat.price}
       <FormActions
-        submitLabel={purchase === null ? 'Send invitation' : 'Buy the seat and send'}
+        submitLabel={seat.offered ? 'Buy the seat and send' : 'Send invitation'}
         pending={pending}
         onCancel={onCancel}
         error={errors['_form']}
