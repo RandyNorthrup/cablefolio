@@ -8,8 +8,14 @@ until then.
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-25
+
+A maintenance release. Updating from 4.0.0 needs no migration and no change of
+settings.
+
 ### Changed
 
+- The Worker runs on Hono 5.
 - Updated the development tools and TanStack Query to newer releases.
 
 ### Fixed
@@ -19,6 +25,8 @@ until then.
 
 ### Security
 
+- Hono 5.0.5 stops reading a photo or file once it has answered a `HEAD` request
+  for it. The version in 4.0.0 left the read running.
 - The semgrep job in CI runs on 1.190.0 with patched releases of its own
   dependencies. None of them is part of Cablefolio or of a deployment.
 

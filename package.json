@@ -1,6 +1,6 @@
 {
   "name": "cablefolio",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "private": true,
   "description": "Phone-first documentation for the networks you install: clients, properties, rooms, racks, devices, cable runs, photos, and reports.",
   "type": "module",
@@ -58,7 +58,7 @@
     "@dnd-kit/utilities": "3.2.2",
     "@tanstack/react-query": "5.108.8",
     "@tesseract.js-data/eng": "1.0.0",
-    "hono": "4.13.27",
+    "hono": "5.0.5",
     "intl-messageformat": "12.2.1",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
