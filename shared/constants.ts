@@ -234,7 +234,8 @@ export const SIGNUPS_PER_COMMON_DOMAIN = 60;
 export const EMAIL_TOKEN_MAX_FAILURES_PER_IP = 10;
 /**
  * Mails one signed-in account may cause an hour — invitations, new and sent
- * again, and links to confirm an address: a team's worth, not a mailing list.
+ * again, links to confirm an address, and the operator's service notices and
+ * their tests, a notice counting once: a team's worth, not a mailing list.
  */
 export const ACCOUNT_MAILS_PER_HOUR = 30;
 /** Digits tried after a username taken by someone else ("ana", "ana2", … "ana99"). */
@@ -283,6 +284,29 @@ export const SUPPORT_GRANT_REASON_MAX_LENGTH = 500;
 export const PLATFORM_ORGANIZATIONS_LIMIT = 200;
 /** Recent tenant audit events included in an operator support view. */
 export const SUPPORT_VIEW_AUDIT_LIMIT = 25;
+
+// --- Service notices (migration 0142) ---------------------------------
+
+/** The longest subject and body of the operator's mail to every organization; the table holds the same. */
+export const SERVICE_NOTICE_SUBJECT_MAX_LENGTH = 150;
+export const SERVICE_NOTICE_BODY_MAX_LENGTH = 10_000;
+/** Notices the Platform page lists, newest first. */
+export const SERVICE_NOTICES_LISTED = 200;
+/** Mails one scheduled run sends: 600 an hour, and a small share of the queries a run may make. */
+export const SERVICE_NOTICE_BATCH = 50;
+/**
+ * How long after each failed attempt the next is made; after the last one the
+ * delivery has failed. The last wait is over a day, so a daily sending limit
+ * that ran out has been renewed by then.
+ */
+export const SERVICE_NOTICE_RETRY_MINUTES = [15, 120, 1500] as const;
+/**
+ * A delivery claimed this long ago without an outcome belongs to a run that
+ * stopped: a scheduled run lasts fifteen minutes at most. Nobody knows whether
+ * the mail went, so it counts as failed and is never sent again.
+ */
+export const SERVICE_NOTICE_CLAIM_SECONDS = 30 * 60;
+
 /**
  * The least time Stripe Checkout lets `subscription_data.trial_end` lie ahead
  * (the pinned version's reference: "at least 48 hours in the future").

@@ -34,7 +34,15 @@ import {
   supportGrantListSchema,
   type SwitchOrganization,
 } from '../../shared/schemas/organization.ts';
+import {
+  serviceNoticeAudienceSchema,
+  type ServiceNoticeDraft,
+  serviceNoticeEnvelopeSchema,
+  type ServiceNoticeInput,
+  serviceNoticeListSchema,
+} from '../../shared/schemas/service-notice.ts';
 import { leaveFor } from '../auth/leave.ts';
+import { t } from '../i18n/index.ts';
 import { stopOfflineCopy } from '../offline/stop.ts';
 import { useInvalidatingMutation } from './hooks.ts';
 import { ApiError, apiRequest, NO_CONTENT } from './http.ts';
@@ -58,6 +66,9 @@ export const identityKeys = {
   supportGrants: ['organization', 'support-grants'] as const,
   platformOrganizations: ['platform', 'organizations'] as const,
   platformSupport: (id: string) => ['platform', 'organizations', id, 'support'] as const,
+  serviceNotices: ['platform', 'notices'] as const,
+  serviceNoticeAudience: ['platform', 'notices', 'audience'] as const,
+  serviceNotice: (id: string) => ['platform', 'notices', id] as const,
   prices: ['organization', 'prices'] as const,
   plans: ['organization', 'plans'] as const,
   memberships: ['memberships'] as const,
@@ -178,7 +189,7 @@ export function useChangePlan() {
         method: 'POST',
         body: input,
       }),
-    { done: 'Your plan is changed' },
+    { done: t('billing_page.plan_changed') },
   );
 }
 
@@ -424,4 +435,53 @@ export function usePlatformSupportView(organizationId: string | null) {
         { signal },
       ),
   });
+}
+
+/** The operator's notices to every organization, newest first, with how far each has got. */
+export function useServiceNotices() {
+  return useQuery({
+    queryKey: identityKeys.serviceNotices,
+    queryFn: async ({ signal }) =>
+      await apiRequest('/api/platform/notices', serviceNoticeListSchema, { signal }),
+  });
+}
+
+/** One notice with its words. */
+export function useServiceNotice(id: string) {
+  return useQuery({
+    queryKey: identityKeys.serviceNotice(id),
+    queryFn: async ({ signal }) =>
+      await apiRequest(`/api/platform/notices/${id}`, serviceNoticeEnvelopeSchema, { signal }),
+  });
+}
+
+/** How many organizations and people a notice would reach if it were sent now. */
+export function useServiceNoticeAudience() {
+  return useQuery({
+    queryKey: identityKeys.serviceNoticeAudience,
+    queryFn: async ({ signal }) =>
+      await apiRequest('/api/platform/notices/audience', serviceNoticeAudienceSchema, { signal }),
+  });
+}
+
+/** Mail a draft to the signed-in operator alone. */
+export function useTestServiceNotice() {
+  return useInvalidatingMutation(
+    async (draft: ServiceNoticeDraft) => {
+      await apiRequest('/api/platform/notices/test', NO_CONTENT, { method: 'POST', body: draft });
+    },
+    { done: t('service_notices.test_sent') },
+  );
+}
+
+/** Queue a notice for everybody it reaches; the server's schedule sends it. */
+export function useSendServiceNotice() {
+  return useInvalidatingMutation(
+    async (input: ServiceNoticeInput) =>
+      await apiRequest('/api/platform/notices', serviceNoticeEnvelopeSchema, {
+        method: 'POST',
+        body: input,
+      }),
+    { done: t('service_notices.on_its_way') },
+  );
 }

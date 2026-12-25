@@ -24,9 +24,9 @@ export const STYLE = {
   small: 'margin:0 0 16px;color:#4b5563;font-size:0.9rem',
 } as const;
 
-/** A paragraph of plain text as the mails write it. */
+/** A paragraph of plain text as the mails write it, its line breaks kept. */
 export function paragraphHtml(line: string, style: string = STYLE.paragraph): string {
-  return `<p style="${style}">${escapeHtml(line)}</p>`;
+  return `<p style="${style}">${escapeHtml(line).replaceAll('\n', '<br>')}</p>`;
 }
 
 /** A link written out as its action, as the mails write one. */

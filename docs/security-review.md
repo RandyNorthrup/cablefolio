@@ -69,6 +69,7 @@
 - **Threat:** Unaudited or unilateral operator browsing of customer network records or stored credentials.
 - **Controls:**
   - Operator routes (`/api/platform/organizations`, `/:id`) return the organization's name and short name, plan standing, seat usage, aggregate counts, and, while a support grant is live, its reason and who gave it. They return none of the organization's records or secrets.
+  - Service notices (`/api/platform/notices`) mail the owners and organization-wide admins of every other organization. The operator reads how many people and organizations a notice reaches and how many mails were sent, are waiting, or failed, never who they are. The message is escaped in the mail, and each notice is an audit entry in the operator's own log.
   - Diagnostic inspection (`/:id/support`) requires an active, unrevoked, unexpired support grant created by the tenant's own owner/admin (`support_grants`), is strictly read-only, never reveals credentials, and writes an append-only `support_access_viewed` event into the tenant's own audit log.
 
 #### F. Open Sign-Up Abuse & Injection

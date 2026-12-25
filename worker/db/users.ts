@@ -9,7 +9,6 @@ import {
   USERNAME_SUFFIX_ATTEMPTS,
 } from '../../shared/constants.ts';
 import { type AppLocale, normalizeLocale } from '../../shared/i18n/core.ts';
-import { canManageUsers } from '../../shared/roles.ts';
 import { looksLikeEmail } from '../../shared/schemas/identity.ts';
 import { base64UrlEncode } from '../crypto/base64url.ts';
 import { sha256Hex } from '../crypto/hex.ts';
@@ -545,10 +544,23 @@ export async function consumeResetToken(
   return (spent?.meta.changes ?? 0) > 0;
 }
 
+/**
+ * SQL for a membership `m` that manages its whole organization: its owner, or
+ * an admin not limited to one client. They are who hears about the organization
+ * itself, from the app (below) and from the operator (worker/db/service-notices.ts).
+ */
+export const MANAGES_ORGANIZATION = "(m.role IN ('owner', 'admin') AND m.client_scope IS NULL)";
+
 /** Every unscoped owner or admin of an organization who has an email address recorded. */
 export async function listManagerEmails(db: D1Database, organizationId: string): Promise<string[]> {
-  const users = await listUsers(db, organizationId);
-  return users
-    .filter((user) => canManageUsers(user.role) && user.clientScope === null && user.email !== '')
-    .map((user) => user.email);
+  const rows = await selectAll<{ email: string }>(
+    db
+      .prepare(
+        `SELECT u.email FROM memberships m JOIN users u ON u.id = m.user_id
+         WHERE m.organization_id = ?1 AND ${MANAGES_ORGANIZATION} AND u.email <> ''
+         ORDER BY m.role = 'owner' DESC, lower(u.username)`,
+      )
+      .bind(organizationId),
+  );
+  return rows.map((row) => row.email);
 }

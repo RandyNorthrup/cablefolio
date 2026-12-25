@@ -8,16 +8,19 @@ import {
   type MessageValues,
 } from '../../shared/i18n/core.ts';
 import { MAIL_EN, type MailMessageId } from '../../shared/i18n/locales/en/mail.ts';
+import { formatList } from '../../shared/number-format.ts';
 import { formatGeneratedAt } from '../report/html.ts';
 import { linkHtml, type MailLocale, mailDocument, paragraphHtml, STYLE } from './document.ts';
+import type { ServiceNoticeKind } from '../../shared/schemas/service-notice.ts';
 import type { Mail } from './send.ts';
 
 // The mails the Worker sends, each in plain text and HTML: a password reset,
 // the notes that a password was reset and that an address was changed, the link
 // that confirms a sign-up's address, the link that confirms a new address on an
 // existing account, an invitation, the note a sign-up for an address that
-// already has an account gets instead of a link, and the note to an
-// organization's managers that a backup failed. The expiry digest
+// already has an account gets instead of a link, the notes to an organization's
+// managers that a backup failed or a deletion is scheduled, and the operator's
+// notice to the managers of every organization. The expiry digest
 // (worker/digest/compose.ts) is drawn in the same document (`mailDocument`).
 // Every template takes the recipient's locale. English is the only one so far.
 // Every string, the digest's included, is in the mail catalog
@@ -333,4 +336,42 @@ export function deletionCancelledMail(
         : { href: input.link, text: message(locale, 'deletion_cancelled.action', values) },
     after: [],
   });
+}
+
+/** What ends a paragraph in text a person typed: one blank line or more. */
+const BLANK_LINES = /\n{2,}/u;
+
+/**
+ * The operator's notice to an owner or admin: who it is from and what it is
+ * about, the operator's words as they were typed (plain text: addresses in them
+ * stay text), and why this person gets it. It says there is nothing to
+ * unsubscribe from, because a notice about the service is not marketing.
+ */
+export function serviceNoticeMail(
+  locale: MailLocale,
+  input: {
+    readonly to: string;
+    readonly app: string;
+    /** Every organization the person manages here: they get one mail for all of them. */
+    readonly organizations: readonly string[];
+    readonly kind: ServiceNoticeKind;
+    readonly subject: string;
+    readonly body: string;
+  },
+): Mail {
+  const intro = message(locale, 'service_notice.intro', { app: input.app, kind: input.kind });
+  const why = message(locale, 'service_notice.why', {
+    app: input.app,
+    organizations: formatList(input.organizations, 'conjunction', locale),
+  });
+  return {
+    to: input.to,
+    subject: input.subject,
+    text: [input.subject, intro, input.body, why].join('\n\n'),
+    html: mailDocument(locale, input.subject, input.subject, [
+      paragraphHtml(intro),
+      ...input.body.split(BLANK_LINES).map((block) => paragraphHtml(block)),
+      paragraphHtml(why, STYLE.small),
+    ]),
+  };
 }

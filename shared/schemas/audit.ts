@@ -163,6 +163,9 @@ export const AUDIT_ACTIONS = [
   'support_grant_created',
   'support_grant_revoked',
   'support_access_viewed',
+  // The operator's mail to every organization: the detail names the kind, the
+  // subject, and how many people and organizations it was addressed to.
+  'service_notice_sent',
   // Time-limited guest contributor passes on one property (Business).
   'guest_pass_created',
   'guest_pass_revoked',
@@ -323,6 +326,7 @@ export const AUDIT_LABELS: Readonly<Record<AuditAction, string>> = commonRecord(
   support_grant_created: 'label.audit.support_grant_created',
   support_grant_revoked: 'label.audit.support_grant_revoked',
   support_access_viewed: 'label.audit.support_access_viewed',
+  service_notice_sent: 'label.audit.service_notice_sent',
   guest_pass_created: 'label.audit.guest_pass_created',
   guest_pass_revoked: 'label.audit.guest_pass_revoked',
   guest_contribution: 'label.audit.guest_contribution',

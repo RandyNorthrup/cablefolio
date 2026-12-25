@@ -8,6 +8,8 @@ until then.
 
 ## [Unreleased]
 
+Updating needs migration 0142.
+
 ### Added
 
 - **Billing** has a **Change plan** section on the hosted service: move to
@@ -18,6 +20,13 @@ until then.
   what one more seat costs and buys it, as inviting someone already did.
 - `STRIPE_PRICES` can name the prices a plan was sold at before (`past`), so
   subscribers who keep an old price stay on their plan when a new one is set.
+- Service notices, for whoever runs an installation that several organizations
+  share. Under Settings, Platform you can email the owners and admins of every
+  other organization about new terms or prices, a new subprocessor, planned
+  maintenance, or security. You can send yourself a test, you confirm how many
+  people it reaches, and the page shows how many mails were sent, are waiting,
+  or failed. Nobody gets the same notice twice.
+  ([The hosted service's settings](docs/hosted-service.md#service-notices))
 
 ### Fixed
 

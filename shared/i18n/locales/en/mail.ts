@@ -83,6 +83,11 @@ export const MAIL_EN = {
   'deletion_cancelled.intro':
     'The scheduled deletion of {organization} on {app} has been canceled. Your data and encryption key remain intact.',
   'deletion_cancelled.action': 'Open Organization',
+  'service_notice.intro':
+    'This is a notice from the people who run {app}, about {kind, select, terms {its terms} prices {its prices} subprocessors {the companies that process data for it} maintenance {planned maintenance} security {its security} other {the service}}.',
+  'service_notice.why':
+    'You get it because you are an owner or admin of {organizations} on {app}. It is about the service and is not marketing, so there is nothing to unsubscribe from.',
+  'service_notice.test_subject': 'Test: {subject}',
   'digest.subject':
     'Your {frequency} {app} digest for {organization}: {count, plural, one {# thing} other {# things}} due',
   'digest.heading': 'What is due in {organization}',

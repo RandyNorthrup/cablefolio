@@ -14936,5 +14936,383 @@
       "test": "the subscriber number the price lock keeps says nothing of a founding price once the subscription has ended",
       "diagnostic": "to match object"
     }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: an address nobody confirmed is mailed",
+    "file": "worker/db/service-notices.ts",
+    "find": "AND e.verified_at IS NOT NULL\n",
+    "replace": "\n",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches mails owners and organization-wide admins with a confirmed address, and nobody else",
+      "diagnostic": "to deeply equal { organizations: 1, people: 2, …(1) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the installation's own organization is mailed",
+    "file": "worker/db/service-notices.ts",
+    "find": "m.organization_id <> ?1 AND",
+    "replace": "(m.organization_id <> ?1 OR 1) AND",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches mails owners and organization-wide admins with a confirmed address, and nobody else",
+      "diagnostic": "to deeply equal { organizations: 1, people: 2, …(1) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: an admin limited to one client is mailed",
+    "file": "worker/db/users.ts",
+    "find": "m.role IN ('owner', 'admin') AND m.client_scope IS NULL",
+    "replace": "m.role IN ('owner', 'admin')",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches leaves out an admin limited to one client",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a person who manages two organizations counts twice",
+    "file": "worker/db/service-notices.ts",
+    "find": "count(DISTINCT m.user_id) AS people",
+    "replace": "count(m.user_id) AS people",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches mails a person who manages several organizations once, naming each",
+      "diagnostic": "to deeply equal { organizations: 2, people: 1, …(1) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: somebody who left before their turn counts as sent",
+    "file": "worker/routes/service-notices.ts",
+    "find": "settleNoticeDelivery(db, delivery, 'skipped', now)",
+    "replace": "settleNoticeDelivery(db, delivery, 'sent', now)",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches never mails somebody removed before their turn, nor counts them as sent or failed",
+      "diagnostic": "to match object { recipients: 3, sent: 1, …(3) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a test goes to an address the operator has not confirmed",
+    "file": "worker/routes/service-notices.ts",
+    "find": "claim === null || claim.verifiedAt === null",
+    "replace": "claim === null",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice sends no test to an address the operator has not confirmed",
+      "diagnostic": "expected 204 to be 400"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: sending one leaves another entry in the audit log",
+    "file": "worker/routes/service-notices.ts",
+    "find": "await audit(c, 'service_notice_sent', {",
+    "replace": "await audit(c, 'support_access_viewed', {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice keeps what was said, lists it, and enters it in the audit log",
+      "diagnostic": "expected undefined to be 'terms: “New terms” to 1 person in 1 o…'"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a request sent again is taken for a new notice",
+    "file": "worker/db/service-notices.ts",
+    "find": "error.message.includes('UNIQUE constraint failed')) {\n      return false;",
+    "replace": "error.message.includes('UNIQUE constraint failed')) {\n      return true;",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice makes one notice of a request sent twice, and refuses its id for other words",
+      "diagnostic": "expected 201 to be 200"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a notice's id is taken for other words",
+    "file": "worker/routes/service-notices.ts",
+    "find": "if (!isSame(notice, input)) {",
+    "replace": "if (!isSame(notice, notice)) {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice makes one notice of a request sent twice, and refuses its id for other words",
+      "diagnostic": "expected 200 to be 409"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: sending is not counted against the hour's mails",
+    "file": "worker/routes/service-notices.ts",
+    "find": "serviceNoticeRoutes.post('/', perAccountQuota(ACCOUNT_MAIL_QUOTA), async",
+    "replace": "serviceNoticeRoutes.post('/', async",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice needs mail to be set up, and counts against the account’s mails an hour",
+      "diagnostic": "expected 201 to be 429"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the cron run sends none",
+    "file": "worker/index.ts",
+    "find": "if (!(await sendNotices(env, now))) {",
+    "replace": "if (typeof sendNotices !== 'function') {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices goes out with the cron run, once",
+      "diagnostic": "expected [] to deeply equal [ 'harbor-owner@customer.test' ]"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a run sends more than its batch",
+    "file": "worker/db/service-notices.ts",
+    "find": "ORDER BY next_attempt_at, notice_id, user_id LIMIT ?2",
+    "replace": "ORDER BY next_attempt_at, notice_id, user_id LIMIT ?2 * 2",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices sends a bounded batch a run and goes on in the next",
+      "diagnostic": "expected 53 to be 50"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a run sends what another run claimed",
+    "file": "worker/routes/service-notices.ts",
+    "find": "if (!(await claimNoticeDelivery(db, delivery, now))) {",
+    "replace": "if (!(await claimNoticeDelivery(db, delivery, now)) && delivery.attempts > 0) {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices mails each person once when two runs overlap",
+      "diagnostic": "to be 5"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a claimed delivery can be claimed again",
+    "file": "worker/db/service-notices.ts",
+    "find": "AND user_id = ?2 AND status = 'waiting' AND next_attempt_at <= ?3",
+    "replace": "AND user_id = ?2 AND next_attempt_at <= ?3",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices gives a delivery to one claim only",
+      "diagnostic": "expected true to be false"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a delivery its run left behind is sent again",
+    "file": "worker/db/service-notices.ts",
+    "find": "SET status = 'failed', settled_at = ?1, claimed_at = NULL",
+    "replace": "SET status = 'waiting', settled_at = ?1, claimed_at = NULL",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices fails a delivery whose run stopped after claiming it, and never sends it again",
+      "diagnostic": "to match object { waiting: +0, failed: 1 }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a refused mail is tried without end",
+    "file": "worker/db/service-notices.ts",
+    "find": "SERVICE_NOTICE_RETRY_MINUTES[attempts] : undefined",
+    "replace": "SERVICE_NOTICE_RETRY_MINUTES[0] : undefined",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices tries a refused mail again, longer apart each time, and then gives up on it",
+      "diagnostic": "to be called"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a refused mail fails at once",
+    "file": "worker/db/service-notices.ts",
+    "find": "outcome === 'refused' ? SERVICE_NOTICE_RETRY_MINUTES[attempts] : undefined",
+    "replace": "undefined",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices counts a mail that went on its second try as sent, and one refusal costs the others nothing",
+      "diagnostic": "to match object { sent: 1, waiting: 1, failed: +0 }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a customer's owner reads and sends them",
+    "file": "worker/routes/service-notices.ts",
+    "find": "  assertOperator(c);\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "who may read and send service notices refuses a customer’s owner and the installation’s own plain member",
+      "diagnostic": "to be 403"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a deleted account's deliveries stay",
+    "file": "migrations/0142_service_notices.sql",
+    "find": "user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+    "replace": "user_id TEXT NOT NULL",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "what a service notice keeps holds no address, and loses a purged organization’s deliveries but not its counts",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a delivery settled twice is counted twice",
+    "file": "migrations/0142_service_notices.sql",
+    "find": "WHEN NEW.status <> OLD.status AND NEW.status IN",
+    "replace": "WHEN NEW.status IN",
+    "project": "node",
+    "tests": ["scripts/migrations.test.ts"],
+    "expectedFailure": {
+      "file": "scripts/migrations.test.ts",
+      "test": "migration 0142 (service notices) counts each delivery once as it is settled, and keeps the counts when the account goes",
+      "diagnostic": "to deeply equal { Object (sent, failed, ...) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the operator's words are markup in the mail",
+    "file": "worker/email/document.ts",
+    "find": "${escapeHtml(line).replaceAll('\\n', '<br>')}",
+    "replace": "${line.replaceAll('\\n', '<br>')}",
+    "project": "node",
+    "tests": ["worker/email/templates.test.ts"],
+    "expectedFailure": {
+      "file": "worker/email/templates.test.ts",
+      "test": "the mail templates writes the operator’s notice as they typed it: escaped, its line breaks kept, its links text",
+      "diagnostic": "to contain '>Pro costs &lt;b&gt;6&lt;/b&gt; dolla"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the mail runs its lines together",
+    "file": "worker/email/document.ts",
+    "find": "${escapeHtml(line).replaceAll('\\n', '<br>')}",
+    "replace": "${escapeHtml(line)}",
+    "project": "node",
+    "tests": ["worker/email/templates.test.ts"],
+    "expectedFailure": {
+      "file": "worker/email/templates.test.ts",
+      "test": "the mail templates writes the operator’s notice as they typed it: escaped, its line breaks kept, its links text",
+      "diagnostic": "to contain '>Pro costs &lt;b&gt;6&lt;/b&gt; dolla"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the mail does not say why the person gets it",
+    "file": "worker/email/templates.ts",
+    "find": "[input.subject, intro, input.body, why].join",
+    "replace": "[input.subject, intro, input.body].join",
+    "project": "node",
+    "tests": ["worker/email/templates.test.ts"],
+    "expectedFailure": {
+      "file": "worker/email/templates.test.ts",
+      "test": "the mail templates says in a notice who it is from, why the person gets it, and that it is not marketing",
+      "diagnostic": "to contain 'You get it because"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: sending again after a lost reply makes a second one",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "send.mutate({ ...ready, id }",
+    "replace": "send.mutate({ ...ready, id: newClientId() }",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page keeps one id for a notice whose reply was lost, so sending again makes no second one",
+      "diagnostic": "expected 2 to be 1"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the confirmation does not repeat the count",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "t('service_notices.confirm_send', { subject: ready.subject, people, organizations })",
+    "replace": "ready.subject",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page tests a notice on the operator, and sends it only once the count is confirmed",
+      "diagnostic": "Send “Prices change” to 12 people in 9 organizations?"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a notice that reaches nobody can be sent",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "disabled={test.isPending || audience.people === 0}",
+    "replace": "disabled={test.isPending}",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page offers no test without a confirmed address, and nothing to send when nobody is reached",
+      "diagnostic": "Received element is not disabled"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: writing one is offered without mail",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "        mail ? (\n          <button",
+    "replace": "        mail || !mail ? (\n          <button",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page says so where mail is not set up, and still lists what was sent",
+      "diagnostic": "expected document not to contain element"
+    }
   }
 ]

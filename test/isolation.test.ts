@@ -123,6 +123,8 @@ function backupInput(name: string): Readonly<Record<string, unknown>> {
     hourUtc: 3,
   };
 }
+/** A service notice as the operator writes one. */
+const NOTICE_DRAFT = { kind: 'prices', subject: 'Isolation', body: 'Not yours to send.' };
 function logoForm(): FormData {
   return photoForm(pngHeader(LOGO_EDGE, LOGO_EDGE), null, undefined, 'image/png');
 }
@@ -723,6 +725,25 @@ const SESSION_CASES: Readonly<Record<string, Case>> = {
       method: 'GET',
       path: `/api/platform/organizations/${other.organization}/support`,
     }),
+    HTTP_STATUS.FORBIDDEN,
+  ),
+  // The operator's notices reach every organization; a tenant's owner neither reads nor sends one.
+  'GET /api/platform/notices': ownCase(() => ({ method: 'GET', path: '/api/platform/notices' })),
+  'GET /api/platform/notices/audience': ownCase(() => ({
+    method: 'GET',
+    path: '/api/platform/notices/audience',
+  })),
+  'GET /api/platform/notices/:id': bodyCase(
+    () => ({ method: 'GET', path: `/api/platform/notices/${crypto.randomUUID()}` }),
+    HTTP_STATUS.FORBIDDEN,
+  ),
+  'POST /api/platform/notices/test': bodyCase(
+    () => jsonRequest('POST', '/api/platform/notices/test', NOTICE_DRAFT),
+    HTTP_STATUS.FORBIDDEN,
+  ),
+  'POST /api/platform/notices': bodyCase(
+    () =>
+      jsonRequest('POST', '/api/platform/notices', { ...NOTICE_DRAFT, id: crypto.randomUUID() }),
     HTTP_STATUS.FORBIDDEN,
   ),
   // Billing is off in this suite's Worker, so each answers that it is not set

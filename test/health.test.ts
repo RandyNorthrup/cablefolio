@@ -87,6 +87,8 @@ const EXPECTED_TABLES = [
   'responsibilities',
   'rooms',
   'secret_links',
+  'service_notice_deliveries',
+  'service_notices',
   'service_requests',
   'sessions',
   'share_links',
