@@ -52,9 +52,14 @@ no agreement that would let the maintainer take them closed.
 ## If the maintainer stops
 
 This is a one-person project, and that is a real risk to weigh before relying
-on it. No second person holds the keys to the repository or the service today.
-What limits the damage:
+on it. What limits the damage:
 
+- Someone the maintainer trusts is the emergency custodian. They hold recovery
+  credentials for the GitHub account that owns this repository, and can keep
+  issues, changes, and releases going if the maintainer cannot. Releases are
+  built and signed by GitHub Actions, so they need no key from the maintainer's
+  computer. The custodian is not a second maintainer and reviews nothing today.
+  This is about the repository, and promises nothing about the paid service.
 - The license lets anyone copy the repository and carry on.
 - The tests, the release steps, and the reasons behind them are in the
   repository and the wiki, not in one person's head.
