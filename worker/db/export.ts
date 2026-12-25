@@ -116,6 +116,10 @@ export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
     'Each organization’s wrapped data encryption key; encryption keys never leave.',
   support_grants:
     'Time-limited operator support access grants; deployment access grants never leave, and who granted or used them is in the audit log.',
+  service_notices:
+    'The operator’s mail to every organization on this deployment: what it said, when, and to how many. It records the service, not any organization’s map.',
+  service_notice_deliveries:
+    'Whose turn it is to get a service notice, and who has had it: a restored copy must not mail anyone again.',
   memberships:
     'Who belongs to the organization: each member is in `users` with the role, scope, and portal flag of their membership, and a restore adds people to the organization it loads into.',
   sessions:

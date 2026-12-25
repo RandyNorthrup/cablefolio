@@ -299,6 +299,7 @@ export const APP_EN = {
   'billing_page.need_longer_to_decide_extend': 'Need longer to decide? Extend the trial once, to',
   'billing_page.pay_and_change_plan': 'Pay {amount} and change plan',
   'billing_page.payment_and_invoices': 'Payment and invoices',
+  'billing_page.plan_changed': 'Your plan is changed',
   'billing_page.plans': 'Plans',
   'billing_page.price_lock_restarts':
     'The change is made as soon as you confirm. The price lock starts again today, at the new plan’s price.',
@@ -2182,6 +2183,45 @@ export const APP_EN = {
     'Nothing recorded yet — add a visit, an inspection, or a deficiency.',
   'service_history.service_history': 'Service history',
   'service_history.the_day_the_work_was': 'The day the work was done, not the day it is written up',
+  'service_notices.about': 'About',
+  'service_notices.addressed_to': 'Addressed to',
+  'service_notices.addressed_to_people_in':
+    '{people, plural, one {# person} other {# people}} in {organizations, plural, one {# organization} other {# organizations}}',
+  'service_notices.confirm_send':
+    'Send “{subject}” to {people, plural, one {# person} other {# people}} in {organizations, plural, one {# organization} other {# organizations}}? The mails start within five minutes and cannot be taken back.',
+  'service_notices.confirm_your_address_first':
+    'Add and confirm your email address on Profile to send yourself a test.',
+  'service_notices.continue': 'Continue',
+  'service_notices.email_the_owners_and_admins':
+    'Email the owners and admins of every other organization about the service: new terms or prices, a new subprocessor, planned maintenance.',
+  'service_notices.failed': 'Failed',
+  'service_notices.goes_to_you_alone': 'The test goes to {email} alone.',
+  'service_notices.keep_editing': 'Keep editing',
+  'service_notices.message': 'Message',
+  'service_notices.no_longer_there': 'No longer there',
+  'service_notices.no_notices_sent_yet': 'No notices sent yet.',
+  'service_notices.nobody_to_send_to':
+    'No other organization has an owner or admin with a confirmed email address, so there is nobody to send this to.',
+  'service_notices.notices_need_email':
+    'Notices are sent by email, which is not set up on this server.',
+  'service_notices.on_its_way': 'The notice is on its way',
+  'service_notices.plain_text': 'Plain text. Line breaks are kept.',
+  'service_notices.progress': '{sent} sent · {waiting} waiting · {failed} failed',
+  'service_notices.read': 'Read',
+  'service_notices.send_me_a_test': 'Send me a test',
+  'service_notices.send_this_notice': 'Send this notice?',
+  'service_notices.send_to': 'Send to {people, plural, one {# person} other {# people}}',
+  'service_notices.sending': 'Sending…',
+  'service_notices.sent': 'Sent',
+  'service_notices.sent_by': 'Sent by',
+  'service_notices.sent_on': 'Sent on',
+  'service_notices.service_notices': 'Service notices',
+  'service_notices.subject': 'Subject',
+  'service_notices.test_sent': 'Test sent',
+  'service_notices.this_reaches':
+    'This reaches {people, plural, one {# person} other {# people}} in {organizations, plural, one {# organization} other {# organizations}}: the owners, and the admins not limited to one client, who have confirmed their email address.{unreached, plural, =0 {} one { # organization has nobody with a confirmed address and is not reached.} other { # organizations have nobody with a confirmed address and are not reached.}}',
+  'service_notices.waiting': 'Waiting',
+  'service_notices.write_a_notice': 'Write a notice',
   'service_request_form.about': 'About',
   'service_request_form.details': 'Details',
   'service_request_form.one_line_the_team_can': 'One line the team can act on',

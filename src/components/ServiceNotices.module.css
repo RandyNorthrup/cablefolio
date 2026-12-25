@@ -1,0 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+/* The test and where it goes stand as far from the form's buttons as a field does. */
+.test {
+  margin-block-end: var(--space-4);
+}

@@ -1,7 +1,7 @@
 # The hosted service's settings
 
 What turns an installation into a paid service: plans, billing, and self
-sign-up. [cablefolio.com](https://cablefolio.com) runs with these. A
+sign-up, and how to email its customers. [cablefolio.com](https://cablefolio.com) runs with these. A
 self-hosted installation leaves them out and has every feature
 ([Self-hosting](self-hosting.md)).
 
@@ -53,6 +53,38 @@ app changes the plan itself, after showing what it costs.
 
 The Worker calls Stripe at a pinned API version. The tests never call Stripe:
 they answer it with a stand-in (`test/billing/fake-stripe.ts`).
+
+## Service notices
+
+Settings, Platform is for the owner and the admins of the installation's own
+organization, except an admin limited to one client. Under Service notices they
+email every other organization about the service: new terms or prices, a new
+subprocessor, planned maintenance, a security matter, or something else. It
+needs mail (`MAIL_FROM`).
+
+1. Choose **Write a notice**, say what it is about, and write a subject and a
+   message. The message is plain text. Line breaks are kept, and web addresses
+   stay text.
+2. **Send me a test** mails it to you alone, at your confirmed address.
+3. **Continue** asks you to confirm how many people and organizations it goes
+   to. After that it cannot be changed or called back.
+
+A notice goes to the owners of every other organization, and to its admins
+unless they are limited to one client. It goes only to a confirmed email
+address. Someone who manages several organizations gets one mail that names each
+of them. The form also says how many organizations have nobody with a confirmed
+address: a notice does not reach those, so tell them another way.
+
+The job that runs every five minutes sends up to 50 mails a run. A mail that is
+refused is tried again after 15 minutes, 2 hours, and 25 hours, and then counts
+as failed. If a run stops halfway, the mail it was sending counts as failed
+rather than risk a second copy. The list shows how many are sent, waiting, and
+failed, but not whose failed.
+
+The notice and its counts are kept for good, as your record of what you told
+customers and when. Which accounts it went to is kept only while those accounts
+exist, and no email address is stored with it. Sending one is an entry in the
+installation's own audit log.
 
 ## The public website
 

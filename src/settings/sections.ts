@@ -139,7 +139,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       {
         href: '/platform',
         label: 'Platform',
-        description: 'Every organization’s plan, usage, and active support grants.',
+        description:
+          'Every organization’s plan, usage, and support grants, and notices to them all.',
         icon: 'shield',
         managersOnly: true,
         platformOnly: true,

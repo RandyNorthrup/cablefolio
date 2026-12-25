@@ -41,7 +41,8 @@ import type { Context } from 'hono';
 
 export const platformRoutes = new Hono<AppEnv>();
 
-function assertOperator(c: Context<AppEnv>): void {
+/** Refuse anyone but the operator; the notices (worker/routes/service-notices.ts) keep to the same rule. */
+export function assertOperator(c: Context<AppEnv>): void {
   const user = c.get('user');
   if (
     c.get('organizationId') !== DEFAULT_ORGANIZATION_ID ||

@@ -39,7 +39,7 @@ export interface Quota {
   readonly what: string;
 }
 
-/** The mails a signed-in account causes: invitations and links to confirm an address. */
+/** The mails a signed-in account causes: invitations, links to confirm an address, and service notices with their tests. */
 export const ACCOUNT_MAIL_QUOTA: Quota = {
   kind: 'account_mail',
   max: ACCOUNT_MAILS_PER_HOUR,

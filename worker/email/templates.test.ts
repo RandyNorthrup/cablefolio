@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest';
+import {
+  SERVICE_NOTICE_KINDS,
+  type ServiceNoticeKind,
+} from '../../shared/schemas/service-notice.ts';
 import { MAIL_LOCALES } from './document.ts';
 import {
   addressChangedMail,
@@ -12,6 +16,7 @@ import {
   message,
   passwordChangedMail,
   resetMail,
+  serviceNoticeMail,
   signupMail,
 } from './templates.ts';
 import type { Mail } from './send.ts';
@@ -54,6 +59,18 @@ function everyMail(): readonly Mail[] {
     existingAccountMail('en', { to: 'a@example.com', app: APP, signInLink: LINK }),
     passwordChangedMail('en', { to: 'a@example.com', app: APP, link: LINK, apiTokens: 1 }),
   ];
+}
+
+/** A service notice to someone who manages `organizations`. */
+function notice(organizations: readonly string[], kind: ServiceNoticeKind): Mail {
+  return serviceNoticeMail('en', {
+    to: 'a@example.com',
+    app: APP,
+    organizations,
+    kind,
+    subject: 'Hello',
+    body: 'Words.',
+  });
 }
 
 describe('the mail templates', () => {
@@ -106,6 +123,47 @@ describe('the mail templates', () => {
     expect(left.text).toContain('a<b');
     expect(left.html).toContain('a&lt;b');
     expect(left.html).not.toContain('<a ');
+  });
+
+  it('writes the operator’s notice as they typed it: escaped, its line breaks kept, its links text', () => {
+    const typed =
+      'Pro costs <b>6</b> dollars.\nFrom March 1.\n\n\nMore: https://app.example/prices';
+    const mail = serviceNoticeMail('en', {
+      to: 'a@example.com',
+      app: APP,
+      organizations: ['Harbor <IT>'],
+      kind: 'prices',
+      subject: 'Prices & plans',
+      body: typed,
+    });
+    expect(mail.subject).toBe('Prices & plans');
+    expect(mail.text).toContain(typed);
+    expect(mail.html).toContain('>Prices &amp; plans</h1>');
+    expect(mail.html).toContain('>Pro costs &lt;b&gt;6&lt;/b&gt; dollars.<br>From March 1.</p>');
+    expect(mail.html).toContain('>More: https://app.example/prices</p>');
+    expect(mail.html).not.toMatch(/<b>|<a |<IT>/u);
+  });
+
+  it('says in a notice who it is from, why the person gets it, and that it is not marketing', () => {
+    const one = notice(['Harbor'], 'subprocessors');
+    for (const written of [one.text, one.html]) {
+      expect(written).toContain(
+        'This is a notice from the people who run Northwind Docs, about the companies that process data for it.',
+      );
+      expect(written).toContain(
+        'You get it because you are an owner or admin of Harbor on Northwind Docs.',
+      );
+      expect(written).toContain(
+        'It is about the service and is not marketing, so there is nothing to unsubscribe from.',
+      );
+    }
+    expect(notice(['Harbor', 'Pier', 'Quay'], 'other').text).toContain(
+      'an owner or admin of Harbor, Pier, and Quay on',
+    );
+    const intros = SERVICE_NOTICE_KINDS.map(
+      (kind) => notice(['Harbor'], kind).text.split('\n\n', 2)[1],
+    );
+    expect(new Set(intros).size).toBe(SERVICE_NOTICE_KINDS.length);
   });
 
   it('keeps every string in the catalog, and refuses one whose placeholder is not filled', () => {

@@ -5367,3 +5367,46 @@ describe('migration 0141 (custom type names within an organization)', () => {
     }
   });
 });
+
+describe('migration 0142 (service notices)', () => {
+  it('counts each delivery once as it is settled, and keeps the counts when the account goes', () => {
+    const db = migratedBefore('0142_service_notices.sql');
+    try {
+      apply(db, '0142_service_notices.sql');
+      const totals = () => ({
+        ...db.prepare("SELECT sent, failed, created_by FROM service_notices WHERE id = 'n'").get(),
+      });
+      db.exec(`
+        INSERT INTO service_notices (id, kind, subject, body, created_by, created_by_username, created_at, organizations, recipients)
+          SELECT 'n', 'terms', 'Terms', 'New terms.', NULL, 'owner', '${NOW}', 2, 3;
+      `);
+      for (const id of ['a', 'b', 'c']) {
+        db.exec(`
+          INSERT INTO users (id, username, password_hash, role, created_at, updated_at) VALUES ('${id}', '${id}', 'x', 'user', '${NOW}', '${NOW}');
+          INSERT INTO service_notice_deliveries (notice_id, user_id, next_attempt_at) VALUES ('n', '${id}', '${NOW}');
+        `);
+      }
+      const settle = (id: string, status: string) => {
+        db.exec(
+          `UPDATE service_notice_deliveries SET status = '${status}' WHERE user_id = '${id}'`,
+        );
+      };
+      settle('a', 'sending');
+      expect(totals()).toEqual({ sent: 0, failed: 0, created_by: null });
+      settle('a', 'sent');
+      settle('a', 'sent');
+      settle('b', 'failed');
+      settle('c', 'skipped');
+      expect(totals()).toEqual({ sent: 1, failed: 1, created_by: null });
+      db.exec("UPDATE service_notices SET created_by = 'b'; DELETE FROM users;");
+      expect(totals()).toEqual({ sent: 1, failed: 1, created_by: null });
+      expect(count(db, 'SELECT count(*) AS n FROM service_notice_deliveries')).toBe(0);
+      expect(() => {
+        db.exec("UPDATE service_notices SET kind = 'marketing'");
+      }).toThrow(/CHECK constraint failed/u);
+      expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});

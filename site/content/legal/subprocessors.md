@@ -23,7 +23,7 @@ The following identity providers process sign-in requests **only** when a user e
 
 ## Email
 
-Cloudflare, above, delivers the service's email: sign-up verification, password resets, invitations, deletion notices, backup failures, and the expiry digest for people who turn it on. There is no separate mail provider, and no marketing mail.
+Cloudflare, above, delivers the service's email: sign-up verification, password resets, invitations, deletion notices, notices about the service, backup failures, and the expiry digest for people who turn it on. There is no separate mail provider, and no marketing mail.
 
 ## Customer-configured destinations (not subprocessors)
 

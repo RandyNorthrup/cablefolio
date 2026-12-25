@@ -137,8 +137,9 @@ computer that holds the real one.
 
 ### Mail
 
-Password resets, invitations by email, backup-failure notices, and the expiry
-digest need a sending domain:
+Password resets, invitations by email, backup-failure notices, the expiry
+digest, and [notices to other organizations](hosted-service.md#service-notices)
+on your installation need a sending domain:
 
 1. In the Cloudflare dashboard, onboard a domain to Email Service and wait
    until it shows as verified.
