@@ -15585,8 +15585,8 @@
     "gap": "W23-terms",
     "label": "renewal reminder: what is paid is mailed to an address nobody confirmed",
     "file": "worker/db/users.ts",
-    "find": "    claim === null || claim.verifiedAt === null ? [] : [claim.email],",
-    "replace": "    claim === null ? [] : [claim.email],",
+    "find": "ON e.user_id = m.user_id AND e.verified_at IS NOT NULL\n",
+    "replace": "ON e.user_id = m.user_id\n",
     "project": "worker",
     "tests": ["test/renewal-reminder.test.ts"],
     "expectedFailure": {
@@ -15621,6 +15621,20 @@
       "file": "src/pages/IdentityPages.test.tsx",
       "test": "the sign-in page with Google and Microsoft links the service’s terms and privacy policy, where it has them",
       "diagnostic": "expected document not to contain element"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: another account's proof of an address counts as the manager's",
+    "file": "worker/db/users.ts",
+    "find": "         JOIN user_emails e ON e.user_id = m.user_id AND e.verified_at IS NOT NULL\n",
+    "replace": "         JOIN user_emails e ON e.email = lower(trim(u.email)) AND e.verified_at IS NOT NULL\n",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder leaves out an address that only another account has confirmed",
+      "diagnostic": "to deeply equal"
     }
   },
   {

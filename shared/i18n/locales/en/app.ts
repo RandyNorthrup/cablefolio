@@ -2509,6 +2509,8 @@ export const APP_EN = {
   'terms_page.accepted_title': 'Accepted',
   'terms_page.agreed_once_for_everybody':
     'What this service is offered under. An owner or admin accepts each version once, for the whole organization.',
+  'terms_page.only_managers':
+    'Only the owner, or an admin not limited to one client, accepts the terms.',
   'theme_select.theme': 'Theme',
   'ticket.reference': 'Ticket reference',
   'ticket.reference_example': 'e.g. HALO-4821',

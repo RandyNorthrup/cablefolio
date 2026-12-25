@@ -196,6 +196,20 @@ describe('the renewal reminder', () => {
     );
   });
 
+  it('leaves out an address that only another account has confirmed', async () => {
+    const { tenant } = await renewing();
+    // Two accounts had one address when claims began (migration 0108), and the
+    // one that manages nothing confirmed it.
+    const address = await colleague(tenant, { role: 'admin', confirmed: false });
+    const elsewhere = await colleague(tenant, { role: 'user', confirmed: true });
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM user_emails WHERE email = ?1').bind(address),
+      env.DB.prepare('UPDATE user_emails SET email = ?1 WHERE email = ?2').bind(address, elsewhere),
+    ]);
+    await nightly(tenant);
+    expect(recipients(worker.mails)).toEqual([await ownerAddress(tenant)]);
+  });
+
   it('waits until the renewal is four weeks away, and looks at night only', async () => {
     const { tenant } = await renewing({}, [
       itemOn(prices.pro.year, 1, NIGHT + (RENEWAL_REMINDER_DAYS + 1) * SECONDS_PER_DAY),

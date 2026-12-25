@@ -49,17 +49,12 @@ function TermsAccepted({ terms }: { readonly terms: OrganizationTerms }) {
 }
 
 export function TermsPage() {
-  useDocumentTitle('Terms of service');
+  useDocumentTitle(t('terms.terms_of_service'));
   const session = useSession();
   const manages = useManages();
   const query = useOrganization(manages);
   if (!manages) {
-    return (
-      <AccountCheck
-        pending={session.isPending}
-        refusal="Only the owner, or an admin not limited to one client, accepts the terms."
-      />
-    );
+    return <AccountCheck pending={session.isPending} refusal={t('terms_page.only_managers')} />;
   }
   return (
     <QueryState

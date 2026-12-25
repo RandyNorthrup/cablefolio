@@ -60,7 +60,7 @@ function OtherOrganizations() {
 
 function TermsNeeded({ terms, organizationName }: TermsNeededProps) {
   const manages = useManages();
-  useDocumentTitle('Terms of service');
+  useDocumentTitle(t('terms.terms_of_service'));
   return (
     <main className={styles['page']}>
       <div className={styles['card']}>

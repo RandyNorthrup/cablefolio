@@ -23,7 +23,7 @@ import {
 } from './memberships.ts';
 import { selectAll, selectOne } from './sql.ts';
 import { nowIso } from './time.ts';
-import { emailHolder, foldEmail, setEmailStatements } from './user-emails.ts';
+import { foldEmail, setEmailStatements } from './user-emails.ts';
 import type { Role, User } from '../../shared/schemas/user.ts';
 
 // Accounts (migration 0005) and the people in an organization (0106). An
@@ -560,16 +560,25 @@ export async function listManagerEmails(db: D1Database, organizationId: string):
 }
 
 /**
- * Of those, each person's address once they have proven it is theirs: where
- * what an organization pays is mailed, which a mistyped address must not get.
+ * Of those, the address each has proven is theirs: where what an organization
+ * pays is mailed, which a mistyped address must not get. The proof is the
+ * manager's own (`user_emails` by account, not by address): two accounts can
+ * have the same address recorded, and one of them proving it says nothing of
+ * the other (migration 0108).
  */
 export async function listConfirmedManagerEmails(
   db: D1Database,
   organizationId: string,
 ): Promise<string[]> {
-  const emails = await listManagerEmails(db, organizationId);
-  const claims = await Promise.all(emails.map(async (email) => await emailHolder(db, email)));
-  return claims.flatMap((claim) =>
-    claim === null || claim.verifiedAt === null ? [] : [claim.email],
+  const rows = await selectAll<{ email: string }>(
+    db
+      .prepare(
+        `SELECT e.email FROM memberships m JOIN users u ON u.id = m.user_id
+         JOIN user_emails e ON e.user_id = m.user_id AND e.verified_at IS NOT NULL
+         WHERE m.organization_id = ?1 AND ${MANAGES_ORGANIZATION}
+         ORDER BY m.role = 'owner' DESC, lower(u.username)`,
+      )
+      .bind(organizationId),
   );
+  return rows.map((row) => row.email);
 }
