@@ -8,6 +8,16 @@ until then.
 
 ## [Unreleased]
 
+### Fixed
+
+- The website's structured data now escapes `<`, as its code already claimed to.
+  Only the site's own text goes through it, so nothing could be misused.
+
+### Security
+
+- The semgrep job in CI runs on 1.190.0 with patched releases of its own
+  dependencies. None of them is part of Cablefolio or of a deployment.
+
 ## [4.0.0] - 2026-12-24
 
 The first public release of Cablefolio, under the GNU Affero General Public

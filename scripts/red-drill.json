@@ -14698,5 +14698,19 @@
       "test": "a ZIP from outside, fuzzed refuses or reads an archive with bytes overwritten, and never crashes",
       "diagnostic": "Property failed after 1 tests"
     }
+  },
+  {
+    "gap": "W22-site",
+    "label": "site head: a page's JSON-LD can close its own script block",
+    "file": "site/src/render/head.ts",
+    "find": "replaceAll('<', String.raw`\\u003c`)",
+    "replace": "replaceAll('<', '<')",
+    "project": "node",
+    "tests": ["site/src/render/head.test.ts"],
+    "expectedFailure": {
+      "file": "site/src/render/head.test.ts",
+      "test": "scriptJson keeps text from closing the script block it is written into, and reads back the same",
+      "diagnostic": "not to contain '<'"
+    }
   }
 ]
