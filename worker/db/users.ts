@@ -170,12 +170,6 @@ export function toUser(record: UserRecord): User {
   };
 }
 
-/** Every account of the installation; the first sign-in seeds the owner when there is none. */
-export async function countUsers(db: D1Database): Promise<number> {
-  const row = await selectOne<{ total: number }>(db.prepare('SELECT count(*) AS total FROM users'));
-  return row?.total ?? 0;
-}
-
 /** The organization's members: owner, admins, then everyone else by username. */
 export async function listUsers(db: D1Database, organizationId: string): Promise<UserRecord[]> {
   const rows = await selectAll<MemberRow>(

@@ -15622,5 +15622,47 @@
       "test": "the sign-in page with Google and Microsoft links the service’s terms and privacy policy, where it has them",
       "diagnostic": "expected document not to contain element"
     }
+  },
+  {
+    "gap": "W23-owner",
+    "label": "first owner: a sign-up takes the operator's username before the operator signs in",
+    "file": "worker/routes/signup.ts",
+    "find": "  await ensureOwner(c);\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/first-owner.test.ts"],
+    "expectedFailure": {
+      "file": "test/first-owner.test.ts",
+      "test": "the owner of the installation has their account and username when somebody signs up before their first sign-in",
+      "diagnostic": "expected 401 to be 204"
+    }
+  },
+  {
+    "gap": "W23-owner",
+    "label": "first owner: an installation where others signed up first never gets its owner",
+    "file": "worker/auth/first-owner.ts",
+    "find": "  if (await hasMembers(db, DEFAULT_ORGANIZATION_ID)) {",
+    "replace": "  if ((await db.prepare('SELECT id FROM users LIMIT 1').first()) !== null) {",
+    "project": "worker",
+    "tests": ["test/first-owner.test.ts"],
+    "expectedFailure": {
+      "file": "test/first-owner.test.ts",
+      "test": "the owner of the installation gets their account at a sign-in where other organizations have people and this one has nobody",
+      "diagnostic": "expected 401 to be 204"
+    }
+  },
+  {
+    "gap": "W23-owner",
+    "label": "first owner: a taken username keeps everybody from signing in",
+    "file": "worker/auth/first-owner.ts",
+    "find": "    if (!(error instanceof Error && error.message.includes('UNIQUE constraint failed'))) {",
+    "replace": "    if (error instanceof Error) {",
+    "project": "worker",
+    "tests": ["test/first-owner.test.ts"],
+    "expectedFailure": {
+      "file": "test/first-owner.test.ts",
+      "test": "the owner of the installation does not take a username somebody has, and that keeps nobody out",
+      "diagnostic": "expected 409 to be 204"
+    }
   }
 ]

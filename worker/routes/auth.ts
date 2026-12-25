@@ -27,6 +27,7 @@ import {
   createChallengeToken,
   verifyChallengeToken,
 } from '../auth/challenge.ts';
+import { ensureOwner } from '../auth/first-owner.ts';
 import { hashPassword, parsePasswordHash, verifyPassword } from '../auth/password.ts';
 import { clearSessionCookie, createSessionToken, sessionCookie } from '../auth/session.ts';
 import { readCookie } from '../auth/signed-token.ts';
@@ -44,10 +45,8 @@ import { nowSeconds } from '../db/time.ts';
 import { describeRemoved, getEmailClaim, markEmailVerified } from '../db/user-emails.ts';
 import {
   consumeResetToken,
-  countUsers,
   createResetToken,
   findResetToken,
-  createUser,
   getAccount,
   getAccountByLogin,
   hasPassword,
@@ -66,14 +65,12 @@ import { assertAllowed, countedCheck, signInOrganization } from './sign-in-attem
 import type { TermsConfig, TermsLinks } from '../../shared/schemas/terms.ts';
 import type { AppEnv } from '../app-env.ts';
 import type { AccountRecord } from '../db/users.ts';
-import type { AppConfig } from '../env.ts';
 import type { Context } from 'hono';
 
 // Sign-in, sign-out, session status, and the two halves of a password reset by
 // email. Accounts live in the `users` table; the AUTH_USERNAME and
-// AUTH_PASSWORD_HASH secrets only seed the owner account the first time anyone
-// signs in after migration 0005, as the owner of the default organization
-// (0106). A sign-in opens a session into the account's first organization, and
+// AUTH_PASSWORD_HASH secrets only make the owner of the installation's own
+// organization, while that has nobody (worker/auth/first-owner.ts). A sign-in opens a session into the account's first organization, and
 // every audit row about a known account is filed under that organization; one
 // about a username nobody has belongs to none.
 
@@ -82,25 +79,6 @@ const loginBody = z.object({
   username: loginIdentifierSchema,
   password: z.string().check(z.minLength(1), z.maxLength(PASSWORD_MAX_LENGTH)),
 });
-
-/**
- * The first sign-in after migration 0005 turns the configured login into the
- * owner of the default organization (0106): a fresh self-hosted install, or a
- * test database, has that organization and no account yet.
- */
-async function ensureOwner(db: D1Database, config: AppConfig): Promise<void> {
-  if ((await countUsers(db)) === 0) {
-    await createUser(db, DEFAULT_ORGANIZATION_ID, {
-      username: config.username,
-      email: '',
-      role: 'owner',
-      passwordHash: config.passwordHashText,
-      mustChangePassword: false,
-      clientScope: null,
-      invitedBy: null,
-    });
-  }
-}
 
 /** What a reset link that no longer works is answered with, unknown, expired, and used alike. */
 const RESET_SPENT = 'This reset link has expired or was already used';
@@ -119,7 +97,7 @@ authRoutes.post('/login', async (c) => {
   const { username, password } = await parseJsonBody(c, loginBody);
   const config = c.get('config');
   const now = nowSeconds();
-  await ensureOwner(c.env.DB, config);
+  await ensureOwner(c);
   const user = await getAccountByLogin(c.env.DB, username);
   // Failures count against the account however it was named — its address
   // or its username — so the two together buy no more guesses than one.
@@ -411,7 +389,7 @@ authRoutes.post('/reset/request', async (c) => {
   }
   const now = nowSeconds();
   const origin = requestOrigin(c);
-  await ensureOwner(c.env.DB, config);
+  await ensureOwner(c);
   const user = await getAccountByLogin(c.env.DB, username);
   const subject = attemptSubject(user, username);
   await assertAllowed(

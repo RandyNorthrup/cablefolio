@@ -65,6 +65,10 @@ Updating needs migrations 0142 and 0143.
 
 ### Fixed
 
+- Whoever runs an installation with sign-up open always has their own account.
+  When somebody signed up before the operator's first sign-in, the operator's
+  account was never made. An installation where that happened makes it at the
+  next sign-in.
 - A subscription canceled in Stripe's billing portal is shown as ending on its
   date. **Billing** went on saying that it renews, because Stripe now reports the
   cancellation in another field.
