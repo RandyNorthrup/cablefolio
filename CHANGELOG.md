@@ -17,6 +17,7 @@ until then.
   corner of the page title.
 - The line shown while the app first loads stands in the middle of the screen,
   not in its corner.
+- The line in a table with no rows starts where the first column does.
 
 ## [4.0.1] - 2026-12-25
 

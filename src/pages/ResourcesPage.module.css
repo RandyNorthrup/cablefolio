@@ -183,10 +183,10 @@
 }
 
 /* The row that stands in for no rows. From the start of the row, at the
-   same inset as every other cell's text (it sat 8px further in), with a
-   little more height than a row of values. */
+   inset of the leading column above it (surfaces.module.css), with a little
+   more height than a row of values. */
 .none {
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-3) var(--space-4);
   color: var(--color-text-muted);
 }
 
