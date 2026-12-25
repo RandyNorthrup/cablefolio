@@ -10,7 +10,7 @@ until then.
 
 ### Changed
 
-- Updated the development tools and TanStack Query to their latest releases.
+- Updated the development tools and TanStack Query to newer releases.
 
 ### Fixed
 

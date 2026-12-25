@@ -39,6 +39,10 @@ updates:
       # needs a change of format, and steps for the people who host it.
       - dependency-name: '@cloudflare/vite-plugin'
         versions: ['>=2.0.0']
+      # Vitest 5.1 reads a Blob through files that jsdom 31.3 moved, so every test
+      # that shows a picture fails.
+      - dependency-name: jsdom
+        versions: ['>=31.3.0']
       # The types follow the runtime: Node 24 is the supported engine.
       - dependency-name: '@types/node'
         versions: ['>=25.0.0']
