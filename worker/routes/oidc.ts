@@ -13,6 +13,7 @@ import {
   oidcStartSchema,
   type IdentityList,
 } from '../../shared/schemas/identity.ts';
+import { ensureOwner } from '../auth/first-owner.ts';
 import {
   clearFlowCookie,
   createFlowToken,
@@ -374,6 +375,7 @@ async function signUpWithProvider(
       counted: false,
     });
   }
+  await ensureOwner(c);
   const shown = identity.name === '' ? (identity.email.split('@', 1)[0] ?? '') : identity.name;
   const organizationName = shown === '' ? 'My organization' : `${shown}’s organization`;
   const start = startingPlan(c.get('config'), plan, now);

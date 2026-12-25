@@ -94,7 +94,7 @@ export const APP_EN = {
     'Add, change, or remove accounts and invitations, or remove anyone’s second factor',
   'api_tokens_page.never_backups': 'Set up or run backups, or open the import review',
   'api_tokens_page.never_organization':
-    'Change how the organization signs people in, its language and currency, its billing, or its support access, download its full archive, or delete it',
+    'Change how the organization signs people in, its language and currency, its billing, or its support access, accept its terms of service, download its full archive, or delete it',
   'api_tokens_page.never_own_account':
     'Sign in or out, switch or leave an organization, or change your own profile, password, second factor, sessions, linked sign-ins, or expiry digest',
   'api_tokens_page.never_secrets':
@@ -279,6 +279,7 @@ export const APP_EN = {
   'billing_page.billing': 'Billing',
   'billing_page.billing_is_not_set_up':
     'Billing is not set up on this server, so nothing is paid here; the plan is the one the operator set.',
+  'billing_page.cancel_subscription': 'Cancel subscription',
   'billing_page.capture_only_on_the_plans':
     'Capture only, on the plans that have them. Invite a field technician from Accounts to buy one.',
   'billing_page.change_plan': 'Change plan',
@@ -295,10 +296,13 @@ export const APP_EN = {
   'billing_page.every_plan': 'Every plan',
   'billing_page.field_seats': 'Field seats',
   'billing_page.field_seats_kept': '{count} field',
+  'billing_page.manage_billing': 'Manage billing',
   'billing_page.move_to': 'Move to {plan}',
   'billing_page.need_longer_to_decide_extend': 'Need longer to decide? Extend the trial once, to',
+  'billing_page.opening': 'Opening…',
   'billing_page.pay_and_change_plan': 'Pay {amount} and change plan',
   'billing_page.payment_and_invoices': 'Payment and invoices',
+  'billing_page.plan_changed': 'Your plan is changed',
   'billing_page.plans': 'Plans',
   'billing_page.price_lock_restarts':
     'The change is made as soon as you confirm. The price lock starts again today, at the new plan’s price.',
@@ -306,6 +310,9 @@ export const APP_EN = {
   'billing_page.renewal_from': '{amount} a {interval} before tax, from {day}',
   'billing_page.renewal_from_today':
     '{amount} a {interval} before tax; a new {interval} starts today',
+  'billing_page.renewal_terms':
+    'It is billed again each month or year, whichever you choose, at the price shown until you cancel. You can cancel here at any time and keep the plan to the end of the period you have paid for. Prices are before tax.',
+  'billing_page.renews_automatically': 'The plan renews automatically.',
   'billing_page.seats': 'Seats',
   'billing_page.set_to_end':
     'Your subscription is set to end on {day}. To keep it, or to change the plan, press Manage billing and reactivate it.',
@@ -1528,6 +1535,10 @@ export const APP_EN = {
   'place_card.devices_on_the_map': 'Devices on the map',
   'place_card.directions': 'Directions',
   'plan_banner.go_to_billing': 'Go to Billing',
+  'plan_banner.read_and_accept_them': 'Read and accept them',
+  'plan_banner.terms_changed': 'The terms of service changed on {day}.',
+  'plan_banner.terms_needed':
+    'Nothing can be changed here until the terms of service are accepted.',
   'plan_canvas.finish': 'Finish',
   'plan_editor.angle': 'Angle (°)',
   'plan_editor.angle_range': '{min}–{max}°',
@@ -2182,6 +2193,45 @@ export const APP_EN = {
     'Nothing recorded yet — add a visit, an inspection, or a deficiency.',
   'service_history.service_history': 'Service history',
   'service_history.the_day_the_work_was': 'The day the work was done, not the day it is written up',
+  'service_notices.about': 'About',
+  'service_notices.addressed_to': 'Addressed to',
+  'service_notices.addressed_to_people_in':
+    '{people, plural, one {# person} other {# people}} in {organizations, plural, one {# organization} other {# organizations}}',
+  'service_notices.confirm_send':
+    'Send “{subject}” to {people, plural, one {# person} other {# people}} in {organizations, plural, one {# organization} other {# organizations}}? The mails start within five minutes and cannot be taken back.',
+  'service_notices.confirm_your_address_first':
+    'Add and confirm your email address on Profile to send yourself a test.',
+  'service_notices.continue': 'Continue',
+  'service_notices.email_the_owners_and_admins':
+    'Email the owners and admins of every other organization about the service: new terms or prices, a new subprocessor, planned maintenance.',
+  'service_notices.failed': 'Failed',
+  'service_notices.goes_to_you_alone': 'The test goes to {email} alone.',
+  'service_notices.keep_editing': 'Keep editing',
+  'service_notices.message': 'Message',
+  'service_notices.no_longer_there': 'No longer there',
+  'service_notices.no_notices_sent_yet': 'No notices sent yet.',
+  'service_notices.nobody_to_send_to':
+    'No other organization has an owner or admin with a confirmed email address, so there is nobody to send this to.',
+  'service_notices.notices_need_email':
+    'Notices are sent by email, which is not set up on this server.',
+  'service_notices.on_its_way': 'The notice is on its way',
+  'service_notices.plain_text': 'Plain text. Line breaks are kept.',
+  'service_notices.progress': '{sent} sent · {waiting} waiting · {failed} failed',
+  'service_notices.read': 'Read',
+  'service_notices.send_me_a_test': 'Send me a test',
+  'service_notices.send_this_notice': 'Send this notice?',
+  'service_notices.send_to': 'Send to {people, plural, one {# person} other {# people}}',
+  'service_notices.sending': 'Sending…',
+  'service_notices.sent': 'Sent',
+  'service_notices.sent_by': 'Sent by',
+  'service_notices.sent_on': 'Sent on',
+  'service_notices.service_notices': 'Service notices',
+  'service_notices.subject': 'Subject',
+  'service_notices.test_sent': 'Test sent',
+  'service_notices.this_reaches':
+    'This reaches {people, plural, one {# person} other {# people}} in {organizations, plural, one {# organization} other {# organizations}}: the owners, and the admins not limited to one client, who have confirmed their email address.{unreached, plural, =0 {} one { # organization has nobody with a confirmed address and is not reached.} other { # organizations have nobody with a confirmed address and are not reached.}}',
+  'service_notices.waiting': 'Waiting',
+  'service_notices.write_a_notice': 'Write a notice',
   'service_request_form.about': 'About',
   'service_request_form.details': 'Details',
   'service_request_form.one_line_the_team_can': 'One line the team can act on',
@@ -2434,6 +2484,33 @@ export const APP_EN = {
   'templates_page.use_for_a_new_property': 'Use for a new property',
   'templates_page.vlans_and_the': 'VLANs, and the',
   'templates_page.work_order_templates': 'Work-order templates',
+  'terms.accepted': 'Terms accepted',
+  'terms.and_i_am_allowed': ', and I am allowed to accept them for it.',
+  'terms.and_the': 'and the',
+  'terms.continue': 'Continue',
+  'terms.explains_your_own_details': 'explains how we use your own details.',
+  'terms.for': 'for',
+  'terms.i_agree_to_the': 'I agree to the',
+  'terms.the': 'The',
+  'terms_gate.accept_the_terms': 'Accept the terms to continue',
+  'terms_gate.an_owner_or_admin_of': 'An owner or admin of',
+  'terms_gate.go_to': 'Go to',
+  'terms_gate.has_to_accept':
+    'has to accept the terms of service first. Ask one of them to sign in and accept them; then this opens for everyone.',
+  'terms_gate.if_you_do_not_agree':
+    'If you do not agree, you can still take your data out, and the owner can have the organization deleted, on the',
+  'terms_gate.not_open_yet': 'Not open yet',
+  'terms_gate.organization_page': 'Organization page',
+  'terms_gate.read_and_accept':
+    'Please read them. An owner or admin accepts them once, for the whole organization.',
+  'terms_gate.stop': '.',
+  'terms_page.accept_title': 'The terms of {version}',
+  'terms_page.accepted': 'The terms of {version} were accepted on {day}.',
+  'terms_page.accepted_title': 'Accepted',
+  'terms_page.agreed_once_for_everybody':
+    'What this service is offered under. An owner or admin accepts each version once, for the whole organization.',
+  'terms_page.only_managers':
+    'Only the owner, or an admin not limited to one client, accepts the terms.',
   'theme_select.theme': 'Theme',
   'ticket.reference': 'Ticket reference',
   'ticket.reference_example': 'e.g. HALO-4821',

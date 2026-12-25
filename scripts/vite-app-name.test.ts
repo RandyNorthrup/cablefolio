@@ -126,7 +126,8 @@ describe('the plan matrix wrangler.hosted.jsonc ships', () => {
     expect(free?.features).not.toContain('competitor_imports');
     expect(starter?.features).toContain('competitor_imports');
     expect(starter?.storage).toEqual({ gb: 10, perSeat: true });
-    expect(starter?.support.response).toBe('one_business_day');
+    // Targets one person can keep.
+    expect(starter?.support).toEqual({ response: 'two_business_days', namedContact: false });
     expect(pro?.features).toEqual(expect.arrayContaining(['field_seats', 'competitor_imports']));
     // The MCP server is Pro and above.
     expect(
@@ -137,9 +138,9 @@ describe('the plan matrix wrangler.hosted.jsonc ships', () => {
       [free, starter, pro, business].map((plan) => plan?.features.includes('scheduled_backups')),
     ).toEqual([false, true, true, true]);
     expect(pro?.storage).toEqual({ gb: 50, perSeat: true });
-    expect(pro?.support.response).toBe('same_business_day');
+    expect(pro?.support).toEqual({ response: 'one_business_day', namedContact: false });
     expect(business?.storage).toEqual({ gb: 150, perSeat: true });
-    expect(business?.support).toEqual({ response: 'four_business_hours', namedContact: true });
+    expect(business?.support).toEqual({ response: 'one_business_day', namedContact: true });
     expect([starter, pro, business].every((plan) => plan?.madeWithFooter === false)).toBe(true);
     expect(policy).toMatchObject({
       priceLockMonths: 24,
@@ -163,7 +164,7 @@ describe('the plan matrix wrangler.hosted.jsonc ships', () => {
       STORAGE_FREE: '2 GB',
       SUPPORT_CONTACT: 'support@cablefolio.com',
     });
-    expect(values['POLICY_MONEY_BACK']).toContain('at support@cablefolio.com.');
+    expect(values['POLICY_MONEY_BACK']).toContain('at support@cablefolio.com,');
     const page = readFileSync(path.join(ROOT, 'docs', 'guide', '15-plans-and-support.md'), 'utf8');
     const named = [...page.matchAll(/\{\{(?<name>[A-Z_]+)\}\}/gu)].map(
       (match) => match.groups?.['name'] ?? '',

@@ -30,4 +30,4 @@ Keep the old tool read-only for the clients you have moved, and link each client
 
 ## Leaving Cablefolio
 
-You can take your documentation with you at any time: as JSON, or as a ZIP with its photos and files (up to {{BACKUP_MAX_OBJECTS}} of them, and 2 GB). The main tables download as CSV or Excel, and reports as PDF or Word. Stored logins are never in an export, so read those out before you leave. There is no contract and no exit fee.
+You can take your documentation with you at any time: as JSON, or as a ZIP with its photos and files (up to {{BACKUP_MAX_OBJECTS}} of them, and 2 GB). The main tables download as CSV or Excel, and reports as PDF or Word. Stored logins are never in an export, so read those out before you leave. There is no long-term contract and no exit fee.

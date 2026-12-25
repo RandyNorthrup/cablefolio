@@ -248,6 +248,14 @@
   text-align: center;
 }
 
+/* What the sign-up card says of the terms, between the last box and the
+   button: as quiet as a field's hint, and a field's gap from the button. */
+.terms {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 /* Links and link-like buttons at a readable size and a whole tap's height. */
 .link,
 .link-button {
@@ -277,15 +285,38 @@
   text-decoration: underline;
 }
 
-/* A card with its own task (setting one's own password) names it under the brand. */
+/* A card with its own task (setting one's own password, accepting the terms)
+   names it under the brand, as far below it as a card's lead is. */
 .subtitle {
-  margin: 0 0 var(--space-2);
+  margin: var(--space-3) 0 var(--space-2);
   font-size: var(--font-size-lg);
 }
 
 .who {
   margin: 0 0 var(--space-4);
   color: var(--color-text-muted);
+}
+
+/* Where the task is somebody else's the card is only that message, and the ways
+   on follow it from the same edge, as they do a card's lead. */
+.who:has(+ .foot) {
+  margin-block-end: 0;
+}
+
+.who + .foot {
+  margin-block-start: var(--space-2);
+}
+
+.who + .foot,
+.who + .foot ~ .foot {
+  text-align: start;
+}
+
+/* What is left to whoever does not agree to the terms, under the form's button. */
+.decline {
+  margin-block-start: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 /* Under the card: the guide, what is new, and the accessibility and privacy

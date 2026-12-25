@@ -213,6 +213,7 @@ export function signedOut(previous: SessionStatus | undefined): SessionStatus {
     organizations: [],
     billing: false,
     tenants: false,
+    terms: previous?.terms ?? null,
   };
 }
 

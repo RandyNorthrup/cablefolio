@@ -30,10 +30,9 @@ import {
 import { exportTableColumns, loadExport } from '../db/export.ts';
 import { getOrganization } from '../db/organizations.ts';
 import { listManagerEmails } from '../db/users.ts';
-import { sendMail } from '../email/send.ts';
+import { sendToEach } from '../email/send.ts';
 import { backupFailedMail } from '../email/templates.ts';
 import { featuresOf } from '../http/plan.ts';
-import { logEvent } from '../log.ts';
 import { chunksOf, zipStoredStream, type ZipStreamEntry } from '../office/zip.ts';
 import { openOrgSealed } from '../routes/sealed.ts';
 import { cipherFields, freshArchiveParameters, deriveArchiveKey, sealStream } from './archive.ts';
@@ -410,32 +409,21 @@ async function mailFailure(
     return 0;
   }
   const link = destination.origin === '' ? '' : `${destination.origin}/backups`;
-  let sent = 0;
-  for (const to of await listManagerEmails(deps.db, destination.organizationId)) {
-    try {
-      await sendMail(
-        mail,
-        backupFailedMail('en', {
-          to,
-          app: deps.config.appName,
-          organization: organization.name,
-          destination: destination.name,
-          startedAt: run.startedAt,
-          why: run.message,
-          link,
-        }),
-      );
-      sent += 1;
-    } catch (error) {
-      logEvent({
-        level: 'warn',
-        event: 'mail',
-        message: 'backup failure mail not sent',
-        detail: messageOf(error),
-      });
-    }
-  }
-  return sent;
+  return await sendToEach(
+    mail,
+    await listManagerEmails(deps.db, destination.organizationId),
+    (to) =>
+      backupFailedMail('en', {
+        to,
+        app: deps.config.appName,
+        organization: organization.name,
+        destination: destination.name,
+        startedAt: run.startedAt,
+        why: run.message,
+        link,
+      }),
+    'backup failure mail not sent',
+  );
 }
 
 /** Audit a run's end as the app itself (a scheduled run) and tell the managers when it failed. */

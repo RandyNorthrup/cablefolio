@@ -83,6 +83,23 @@ export const MAIL_EN = {
   'deletion_cancelled.intro':
     'The scheduled deletion of {organization} on {app} has been canceled. Your data and encryption key remain intact.',
   'deletion_cancelled.action': 'Open Organization',
+  'renewal_reminder.subject': 'The {plan} plan of {organization} on {app} renews on {date}',
+  'renewal_reminder.heading': 'Your plan renews on {date}',
+  'renewal_reminder.year':
+    '{organization} is on the {plan} plan of {app}, billed yearly. It renews by itself on {date} for another year, and every year after that until it is canceled.',
+  'renewal_reminder.month':
+    '{organization} is on the {plan} plan of {app}, billed monthly. It renews by itself every month until it is canceled, and on {date} it starts another year.',
+  'renewal_reminder.amount':
+    '{interval, select, year {The renewal costs} other {Each month costs}} {amount} before tax, for the {staff, plural, one {# staff seat} other {# staff seats}}{field, plural, =0 {} one { and # field seat} other { and # field seats}} you pay for now.',
+  'renewal_reminder.cancel':
+    'To keep the plan there is nothing to do. To stop it, open {app} before {date}, go to Settings, then Billing, and press Cancel subscription. The plan then runs to the end of the period you have paid for.',
+  'renewal_reminder.action': 'Open Billing to see the plan or cancel it',
+  'renewal_reminder.support': 'Questions about it? Write to {support}.',
+  'service_notice.intro':
+    'This is a notice from the people who run {app}, about {kind, select, terms {its terms} prices {its prices} subprocessors {the companies that process data for it} maintenance {planned maintenance} security {its security} other {the service}}.',
+  'service_notice.why':
+    'You get it because you are an owner or admin of {organizations} on {app}. It is about the service and is not marketing, so there is nothing to unsubscribe from.',
+  'service_notice.test_subject': 'Test: {subject}',
   'digest.subject':
     'Your {frequency} {app} digest for {organization}: {count, plural, one {# thing} other {# things}} due',
   'digest.heading': 'What is due in {organization}',

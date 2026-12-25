@@ -49,6 +49,8 @@ export interface SubscriptionShape {
   readonly status?: string;
   readonly price?: string;
   readonly quantity?: number;
+  /** When it began; the start of this period unless a test makes it older. */
+  readonly startDate?: number;
   readonly periodStart?: number;
   readonly periodEnd?: number;
   readonly cancelAtPeriodEnd?: boolean;
@@ -69,6 +71,7 @@ export function subscriptionObject(shape: SubscriptionShape): FakeSubscription {
     object: 'subscription',
     customer: shape.customer,
     status: shape.status ?? 'active',
+    start_date: shape.startDate ?? start,
     cancel_at_period_end: shape.cancelAtPeriodEnd ?? false,
     cancel_at: shape.cancelAt ?? null,
     ended_at: shape.endedAt ?? null,

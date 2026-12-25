@@ -217,9 +217,10 @@ export const COMPARISONS: readonly Comparison[] = [
     other: 'IT Glue',
     title: 'Cablefolio vs IT Glue: an IT Glue alternative for network and cabling documentation',
     description:
-      'IT Glue is an IT documentation platform for MSPs. Cablefolio goes deep on the physical network: racks, both sides of patch panels, cable runs with test results, and floor plans. It is open source, with no contract and no minimum.',
+      'IT Glue is an IT documentation platform for MSPs. Cablefolio goes deep on the physical network: racks, both sides of patch panels, cable runs with test results, and floor plans. It is open source, with no long-term contract and no minimum.',
     lead: 'IT Glue is an IT documentation platform that MSPs use for passwords, configurations, and documents. Cablefolio records the physical network in depth: racks drawn as racks, both sides of every patch panel, cable runs with their test results, and floor plans. It can sit beside IT Glue, or replace it for network work.',
-    summary: 'The physical network in depth, with no contract, no minimum, and open source.',
+    summary:
+      'The physical network in depth, with no long-term contract, no minimum, and open source.',
     rows: [
       {
         topic: 'What it is',
@@ -238,7 +239,8 @@ export const COMPARISONS: readonly Comparison[] = [
       },
       {
         topic: 'Contract and minimum',
-        cablefolio: 'No contract, no minimum, no setup fee; a seat’s price locked for 24 months',
+        cablefolio:
+          'No long-term contract, no minimum, no setup fee; a seat’s price locked for 24 months',
         other: `A 36-month term, a one-time fee, and a five-user minimum, or $49 to $102 per user on Enterprise for a team of 1 to 4 (pricing page, read ${COMPARED_ON})`,
       },
       {
@@ -277,7 +279,7 @@ export const COMPARISONS: readonly Comparison[] = [
       {
         question: 'Is Cablefolio an IT Glue alternative?',
         answer:
-          'For network and cabling documentation, yes: racks, patch panels, cable runs with test results, floor plans, an offline phone app, and client handovers, with no contract and no minimum. For broad IT documentation, such as procedures for every system, you may want to keep an IT documentation platform beside it.',
+          'For network and cabling documentation, yes: racks, patch panels, cable runs with test results, floor plans, an offline phone app, and client handovers, with no long-term contract and no minimum. For broad IT documentation, such as procedures for every system, you may want to keep an IT documentation platform beside it.',
       },
       {
         question: 'Can I import from IT Glue?',

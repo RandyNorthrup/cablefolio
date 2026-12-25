@@ -68,6 +68,16 @@ describe('the committed configurations', () => {
     expect(selfHosted['workers_dev']).toBe(true);
   });
 
+  it('offer the hosted service under dated terms, and a self-hosted installation under none', () => {
+    expect(hosted.vars['TERMS']).toEqual({
+      version: '2026-12-25',
+      termsUrl: 'https://cablefolio.com/terms/',
+      dpaUrl: 'https://cablefolio.com/dpa/',
+      privacyUrl: 'https://cablefolio.com/privacy/',
+    });
+    expect(selfHosted.vars).not.toHaveProperty('TERMS');
+  });
+
   it('carry no real database id, which belongs in wrangler.local.jsonc', () => {
     const ids = [selfHosted, hosted].flatMap((config) =>
       config.d1_databases.map((database) => database.database_id),

@@ -7,6 +7,8 @@
 // enters the SPA bundle.
 
 export const WORKER_EN = {
+  'billing.checkout_consent':
+    'I agree to the [Terms of service]({termsUrl}) and the [Data processing agreement]({dpaUrl}). The plan renews automatically every {interval} at the price shown here until it is canceled, which can be done at any time in the app, in Settings, Billing.',
   'entity.a_location_for_this_property': 'A location for this property',
   'entity.a_placed_property': 'A placed property',
   'entity.access_codes': 'Access codes',
@@ -60,6 +62,7 @@ export const WORKER_EN = {
   'entity.scheduled_deletion': 'Scheduled deletion',
   'entity.second_factor': 'Second factor',
   'entity.service_entry': 'Service entry',
+  'entity.service_notice': 'Service notice',
   'entity.service_request': 'Service request',
   'entity.session': 'Session',
   'entity.share_link': 'Share link',
@@ -120,6 +123,8 @@ export const WORKER_EN = {
   'err.add_an_email_address_to_your':
     'Add an email address to your profile first: the digest goes there',
   'err.add_an_email_address_to_your_2': 'Add an email address to your profile first',
+  'err.add_and_confirm_your_email_address':
+    'Add and confirm your email address on Profile first: the test goes there',
   'err.address_lookup_is_not_configured': 'Address lookup is not configured',
   'err.an_archived_plan_cannot_take_a': 'An archived plan cannot take a revision; restore it first',
   'err.an_item_cannot_hold_itself': 'A device cannot hold itself',
@@ -163,7 +168,12 @@ export const WORKER_EN = {
     'Maps are not configured: set MAPBOX_TOKEN on the Worker',
   'err.name_the_rows_to_decide_or': 'Name the rows to decide, or decide every pending row',
   'err.no_audit_of_this_property_is': 'No audit of this property is under way',
+  'err.no_other_organization_has_an_owner':
+    'No other organization has an owner or admin with a confirmed email address, so there is nobody to send this to',
   'err.not_found': '{what} not found',
+  'err.notices_are_sent_by_email_which': 'Notices are sent by email, which is not set up here',
+  'err.nothing_can_be_changed_until_terms':
+    'Nothing can be changed here until an owner or admin agrees to the terms of service for this organization. Everything can still be read.',
   'err.only_a_camera_marker_carries_a_field': 'Only a camera marker carries a field of view',
   'err.only_a_manager_can_reveal_a': 'Only a manager can reveal a vault entry',
   'err.only_a_manager_can_reveal_access': 'Only a manager can reveal access codes',
@@ -238,6 +248,8 @@ export const WORKER_EN = {
   'err.only_the_organization_s_owner_can': 'Only the organization’s owner can request deletion',
   'err.only_the_organization_s_owner_can_2':
     'Only the organization’s owner can cancel a scheduled deletion',
+  'err.only_the_owner_agrees_to_the_terms':
+    'Only the owner, or an admin not limited to one client, agrees to the terms for the organization',
   'err.only_the_owner_can_transfer_ownership': 'Only the owner can transfer ownership',
   'err.only_the_platform_operator_can_access':
     'Only the platform operator can access platform administration',
@@ -349,10 +361,16 @@ export const WORKER_EN = {
   'err.the_stripe_signature_did_not_verify': 'The Stripe signature did not verify',
   'err.the_subscription_has_no_price_at':
     'The subscription has no Price at Stripe; open the billing portal to check it',
+  'err.the_subscription_is_already_set_to_end':
+    'The subscription is already set to end; it will not renew',
   'err.the_supplier_contact_does_not_exist': 'The supplier contact does not exist',
   'err.the_tags_must_be_a_json': 'The tags must be a JSON array of short labels',
+  'err.the_terms_have_changed_since':
+    'The terms have changed since this page was opened. Reload it to read the version now in force.',
+  'err.the_test_could_not_be_sent': 'The test could not be sent; try again in a moment',
   'err.the_upload_is_larger_than_the': 'The upload is larger than the file limit',
   'err.the_upload_is_larger_than_the_2': 'The upload is larger than the photo limit',
+  'err.there_are_no_terms_to_agree_to': 'There are no terms to agree to for this organization',
   'err.this_account_belongs_to_no_organisation': 'This account belongs to no organization',
   'err.this_account_has_no_password_yet_set':
     'This account has no password yet. Set one with Forgot password on the sign-in page, then change the address',
@@ -379,8 +397,12 @@ export const WORKER_EN = {
     'This link has already been opened, revoked, or has expired',
   'err.this_login_was_sent_by_the':
     'This login was sent by the client for review: accept or reject it instead',
+  'err.this_notice_was_already_sent_as':
+    'This notice was already sent as it stood before; reload to see it',
   'err.this_organisation_already_has_a_subscription':
     'This organization already has a subscription; change its plan instead',
+  'err.this_organization_has_no_subscription_to_cancel':
+    'This organization has no subscription to cancel',
   'err.this_organization_has_no_subscription':
     'This organization has no subscription; subscribe first',
   'err.this_organisation_has_no_subscription_to':

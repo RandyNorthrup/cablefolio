@@ -18,6 +18,7 @@ import { describeApiFailure } from '../api/http.ts';
 import { useSignup } from '../auth/identity.ts';
 import { useSession } from '../auth/session.ts';
 import { SegmentedControl } from '../components/SegmentedControl.tsx';
+import { TermsLink } from '../components/TermsLink.tsx';
 import { useDocumentTitle } from '../hooks/use-document-title.ts';
 import { t } from '../i18n/first-load.ts';
 import { AuthBrand } from './AuthBrand.tsx';
@@ -31,7 +32,9 @@ import { ProviderButtons } from './ProviderButtons.tsx';
 // and the answer is the same for every address — one that already has an
 // account is told so by mail, not here. Google and Microsoft sign-up are the
 // same buttons as sign-in: a first sign-in with no account makes one. Where
-// sign-up is off, the page says so and points back to sign-in.
+// sign-up is off, the page says so and points back to sign-in. Where the service
+// has terms, the page says above its buttons that they are asked for next, and
+// links them: nothing is agreed to here, since nothing exists yet to agree for.
 
 const PASSWORD_HINT = `At least ${String(PASSWORD_MIN_LENGTH)} characters; not your address, not digits alone, not a common word`;
 
@@ -62,6 +65,7 @@ export function SignupPage() {
   const [problem, setProblem] = useState<string | null>(null);
   const signup = useSignup();
   const session = useSession();
+  const terms = session.data?.terms ?? null;
   useDocumentTitle('Create an account');
 
   if (session.data !== undefined && !session.data.signup) {
@@ -187,6 +191,15 @@ export function SignupPage() {
               {problem}
               {signup.isError ? describeApiFailure(signup.error) : null}
             </div>
+            {terms === null ? null : (
+              <p className={styles['terms']}>
+                {t('signup_page.you_will_be_asked_to_agree')}{' '}
+                <TermsLink terms={terms} page="terms" /> {t('signup_page.and')}{' '}
+                <TermsLink terms={terms} page="dpa" />
+                {t('signup_page.stop_the')} <TermsLink terms={terms} page="privacy" />{' '}
+                {t('signup_page.explains_what_you_enter')}
+              </p>
+            )}
             <button className={styles['button']} type="submit" disabled={signup.isPending}>
               {signup.isPending ? 'Sending…' : 'Create account'}
             </button>

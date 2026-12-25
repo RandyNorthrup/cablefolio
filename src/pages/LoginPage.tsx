@@ -27,7 +27,8 @@ import { ProviderButtons } from './ProviderButtons.tsx';
 // Microsoft sign-in sit under the form: the provider's redirect back ends on
 // this page, with `?step=code` when the account's code is still owed and
 // `?oidc=…` saying why a provider sign-in did not finish; and where anyone may
-// sign up, the card links to it.
+// sign up, the card links to it. Where the service has terms, they and its
+// privacy policy are linked below the card.
 
 /** Only same-site absolute paths may be used as a post-login destination. */
 export function safeNextPath(search: string): string {
@@ -168,6 +169,7 @@ export function LoginPage() {
   const session = useSession();
   const providers = session.data?.providers ?? [];
   const signupOpen = session.data?.signup === true;
+  const terms = session.data?.terms ?? null;
   const outcome = providerOutcome(search);
   const login = useLogin();
   const loginMfa = useLoginMfa();
@@ -306,7 +308,7 @@ export function LoginPage() {
           <p className={styles['note']}>{t('login_page.private_app_sign_in_with')}</p>
         )}
       </form>
-      <DocsLinks className={styles['docs']} linkClassName={styles['link']} />
+      <DocsLinks className={styles['docs']} linkClassName={styles['link']} terms={terms} />
     </main>
   );
 }

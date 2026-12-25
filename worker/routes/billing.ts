@@ -25,6 +25,8 @@ import {
   BILLING_INTERVAL_LABELS,
   type BillingCheckout,
   billingCheckoutSchema,
+  type BillingInterval,
+  billingPortalSchema,
   type FieldPrice,
   type PaidPlanTier,
   type PlanCatalog,
@@ -50,8 +52,11 @@ import {
   subscriptionItems,
   type SubscriptionState,
   stateFromSubscription,
+  subscriptionGoverns,
+  renewalToRemindOf,
 } from '../billing/state.ts';
 import {
+  type CheckoutParams,
   type FormParams,
   type StripeClient,
   stripeClient,
@@ -67,6 +72,8 @@ import {
   getOrganization,
   type OrganizationRecord,
   organizationOfStripe,
+  setBillingOrigin,
+  setRenewalReminded,
   subscriptionStatement,
 } from '../db/organizations.ts';
 import {
@@ -76,6 +83,9 @@ import {
   stripeEventStatement,
 } from '../db/stripe-events.ts';
 import { isoAt, nowSeconds } from '../db/time.ts';
+import { listConfirmedManagerEmails } from '../db/users.ts';
+import { sendToEach } from '../email/send.ts';
+import { renewalReminderMail } from '../email/templates.ts';
 import { AppError, conflict, forbidden, invalid } from '../http/errors.ts';
 import {
   organizationView,
@@ -84,10 +94,12 @@ import {
   seatsUsed,
   trialExtendsTo,
 } from '../http/plan.ts';
-import { parseJsonBody, readRequestBytes } from '../http/validate.ts';
+import { parseJsonBody, parseOptionalJsonBody, readRequestBytes } from '../http/validate.ts';
+import { tWorker } from '../i18n.ts';
 import { logEvent } from '../log.ts';
 import { audit, auditAs } from './audit.ts';
 import type { AddSeat } from '../../shared/schemas/common.ts';
+import type { TermsConfig } from '../../shared/schemas/terms.ts';
 import type { AppEnv } from '../app-env.ts';
 import type { AppConfig, BillingConfig } from '../env.ts';
 import type { Context } from 'hono';
@@ -95,7 +107,7 @@ import type { Context } from 'hono';
 // Billing through Stripe:
 //   POST /api/billing/stripe                         Stripe's webhook: public, before CSRF and the session
 //   POST /api/organization/billing/checkout          an owner or admin is sent to Checkout to subscribe
-//   POST /api/organization/billing/portal            … or to the Billing Portal to manage the subscription
+//   POST /api/organization/billing/portal            … or to the Billing Portal to manage the subscription, or straight to canceling it
 //   POST /api/organization/billing/plan/preview      what moving to another plan, or way to pay, costs now and at renewal
 //   POST /api/organization/billing/plan              … and the move itself, at the price that was shown
 //   GET  /api/organization/billing/prices            what a seat of each plan (and a field seat) costs, from Stripe
@@ -500,6 +512,41 @@ function assertStaffSeatsFit(tiers: TierConfig, tier: PaidPlanTier, seats: numbe
   }
 }
 
+/**
+ * The address the app is open at, which Stripe sends the browser back to. It is
+ * kept with the organization for the renewal reminder's link: the nightly run
+ * that mails it answers no request, so it has no address of its own.
+ */
+async function keptOrigin(c: Context<AppEnv>, organizationId: string): Promise<string> {
+  const { origin } = new URL(c.req.url);
+  await setBillingOrigin(c.env.DB, organizationId, origin);
+  return origin;
+}
+
+/**
+ * What Checkout asks for beside the payment where the installation has terms:
+ * a box to tick that agrees to them and to the renewal, in the words that say
+ * how often it renews and where it is canceled. Stripe then keeps the consent
+ * with the session. Without terms the request says nothing of either.
+ */
+function checkoutConsent(
+  terms: TermsConfig | null,
+  interval: BillingInterval,
+): Pick<CheckoutParams, 'consent_collection' | 'custom_text'> {
+  if (terms === null) {
+    return {};
+  }
+  const message = tWorker('billing.checkout_consent', {
+    termsUrl: terms.termsUrl,
+    dpaUrl: terms.dpaUrl,
+    interval,
+  });
+  return {
+    consent_collection: { terms_of_service: 'required' },
+    custom_text: { terms_of_service_acceptance: { message } },
+  };
+}
+
 billingRoutes.post('/checkout', async (c) => {
   manager(c);
   const billing = billingOf(c.get('config'));
@@ -521,7 +568,7 @@ billingRoutes.post('/checkout', async (c) => {
   assertStaffSeatsFit(tiers, tier, seats);
   const fieldLine = await checkoutFieldLine(c, billing, organization, tier, interval, now);
   const trialEnd = checkoutTrialEnd(organization, now);
-  const origin = new URL(c.req.url).origin;
+  const origin = await keptOrigin(c, organization.id);
   const user = c.get('user');
   const session = await atStripe(
     async () =>
@@ -560,6 +607,7 @@ billingRoutes.post('/checkout', async (c) => {
                 : { customer_update: { address: 'auto', name: 'auto' } }),
             }
           : {}),
+        ...checkoutConsent(c.get('config').terms, interval),
         success_url: `${origin}/billing/success`,
         cancel_url: `${origin}/billing/cancel`,
       }),
@@ -570,22 +618,52 @@ billingRoutes.post('/checkout', async (c) => {
   return c.json({ url: session.url });
 });
 
+/**
+ * The subscription Stripe's cancellation page is opened at, or 409 when there
+ * is none to cancel: none that runs, or one already set to end.
+ */
+function cancelableSubscription(organization: OrganizationRecord): string {
+  if (organization.stripeSubscriptionId === null || !subscriptionGoverns(organization.status)) {
+    throw conflict('This organization has no subscription to cancel');
+  }
+  if (organization.cancelAtPeriodEnd) {
+    throw conflict('The subscription is already set to end; it will not renew');
+  }
+  return organization.stripeSubscriptionId;
+}
+
 billingRoutes.post('/portal', async (c) => {
   manager(c);
   const billing = billingOf(c.get('config'));
+  const { cancel = false } = await parseOptionalJsonBody(c, billingPortalSchema);
   const organization = await current(c);
+  const canceling = cancel ? cancelableSubscription(organization) : null;
   if (organization.stripeCustomerId === null) {
     throw invalid('This organization has not subscribed yet; subscribe first');
   }
   const customer = organization.stripeCustomerId;
+  const returnUrl = `${await keptOrigin(c, organization.id)}/billing`;
   const session = await atStripe(
     async () =>
       await stripeOf(billing).createPortalSession({
         customer,
-        return_url: `${new URL(c.req.url).origin}/billing`,
+        return_url: returnUrl,
+        ...(canceling === null
+          ? {}
+          : {
+              flow_data: {
+                type: 'subscription_cancel',
+                subscription_cancel: { subscription: canceling },
+                after_completion: { type: 'redirect', redirect: { return_url: returnUrl } },
+              },
+            }),
       }),
   );
-  await audit(c, 'billing_portal_opened');
+  await audit(
+    c,
+    'billing_portal_opened',
+    canceling === null ? {} : { detail: 'to cancel the subscription' },
+  );
   return c.json({ url: session.url });
 });
 
@@ -1133,12 +1211,12 @@ async function planChangeOf(
 /** What each renewal comes to, before tax: the Prices by their quantities, or null where one is not a flat amount. */
 async function renewalAmount(
   stripe: StripeClient,
-  change: PlannedChange,
-  interval: PlanPrice['interval'],
+  lines: PlannedChange['renewal'],
+  interval: BillingInterval,
   now: number,
 ): Promise<number | null> {
   let sum = 0;
-  for (const { price, quantity } of change.renewal) {
+  for (const { price, quantity } of lines) {
     const unit = flatAmount(await readPrice(stripe, price, now), interval);
     if (unit === null) {
       return null;
@@ -1173,7 +1251,7 @@ async function priceOfChange(
             proration_date: prorationDate,
           },
         }),
-        renewalAmount(stripe, planned, interval, now),
+        renewalAmount(stripe, planned.renewal, interval, now),
       ]),
   );
   return {
@@ -1266,15 +1344,121 @@ billingRoutes.post('/plan', async (c) => {
 
 // --- The nightly reconciliation --------------------------------------
 
+/**
+ * What each renewal of a subscription costs before tax, written out: its own
+ * items by their Prices, which may be ones no longer sold. Null where one is
+ * not a flat amount, or cannot be read tonight: the reminder then goes out
+ * without it, since its day matters more.
+ */
+async function renewalPrice(
+  stripe: StripeClient,
+  subscription: StripeSubscription,
+  interval: BillingInterval,
+  now: number,
+): Promise<string | null> {
+  const lines = subscription.items.data.map((item) => ({
+    price: item.price.id,
+    quantity: item.quantity ?? 0,
+  }));
+  const [first] = lines;
+  if (first === undefined) {
+    return null;
+  }
+  try {
+    const amount = await renewalAmount(stripe, lines, interval, now);
+    const { currency } = await readPrice(stripe, first.price, now);
+    return amount === null ? null : formatMoney(amount, currency);
+  } catch (error) {
+    logEvent({
+      level: 'warn',
+      event: 'billing',
+      message: 'a renewal reminder could not read its price',
+      detail: `${subscription.id}: ${error instanceof Error ? error.message : 'unknown'}`,
+    });
+    return null;
+  }
+}
+
+/**
+ * Mail the managers that the plan is about to renew for another year, once for
+ * each renewal, from the subscription the night's reconciliation has just read.
+ * The day is written only after a mail has gone, so a night without mail, or
+ * with every mail refused, is made up for the next.
+ */
+async function remindOfRenewal(
+  db: D1Database,
+  config: AppConfig,
+  stripe: StripeClient,
+  organization: OrganizationRecord,
+  renewal: { readonly subscription: StripeSubscription; readonly state: SubscriptionState },
+  now: number,
+): Promise<void> {
+  const { subscription, state } = renewal;
+  const { tier, interval } = state;
+  const day = renewalToRemindOf(
+    state,
+    subscription.start_date,
+    organization.renewalRemindedFor,
+    now,
+  );
+  if (day === null || tier === null || interval === null || config.mail === null) {
+    return;
+  }
+  const managers = await listConfirmedManagerEmails(db, organization.id);
+  if (managers.length === 0) {
+    logEvent({
+      level: 'warn',
+      event: 'billing',
+      message: 'a renewal reminder has nobody to go to: no owner or admin has a confirmed address',
+      detail: organization.id,
+    });
+    return;
+  }
+  const amount = await renewalPrice(stripe, subscription, interval, now);
+  const sent = await sendToEach(
+    config.mail,
+    managers,
+    (to) =>
+      renewalReminderMail('en', {
+        to,
+        app: config.appName,
+        organization: organization.name,
+        plan: PLAN_TIER_LABELS[tier],
+        interval,
+        day,
+        amount,
+        staffSeats: state.paidSeats ?? 0,
+        fieldSeats: state.paidFieldSeats ?? 0,
+        support: config.policy?.supportEmail ?? null,
+        link: organization.billingOrigin === '' ? '' : `${organization.billingOrigin}/billing`,
+      }),
+    'renewal reminder mail not sent',
+  );
+  if (sent === 0) {
+    return;
+  }
+  await setRenewalReminded(db, organization.id, day);
+  await recordAuditEvent(db, {
+    organizationId: organization.id,
+    action: 'renewal_reminder_sent',
+    actorId: null,
+    actorUsername: config.appName,
+    ip: '',
+    userAgent: '',
+    detail: `renews on ${day}; mailed to ${plural(sent, 'person', 'people')}`,
+  });
+}
+
 /** What the reconciliation did for one organization. */
 export type Reconciliation = 'skipped' | 'unchanged' | 'repaired' | 'failed';
 
 /**
  * Read the organization's live subscription back from Stripe and repair any
  * drift a lost or late webhook left (the cron runs it nightly,
- * worker/index.ts), with an audit row naming what was repaired. An ended
- * subscription has nothing left to read; a failure at Stripe is logged and
- * tried again the next night.
+ * worker/index.ts), with an audit row naming what was repaired, and remind the
+ * managers of a yearly renewal that is near (`remindOfRenewal`), from the same
+ * reading. An ended subscription has nothing left to read; a failure at Stripe
+ * is logged and tried again the next night.
  */
 export async function reconcileBilling(
   db: D1Database,
@@ -1292,9 +1476,10 @@ export async function reconcileBilling(
   ) {
     return 'skipped';
   }
+  const stripe = stripeOf(config.billing);
   let subscription: StripeSubscription;
   try {
-    subscription = await stripeOf(config.billing).getSubscription(id);
+    subscription = await stripe.getSubscription(id);
   } catch (error) {
     logEvent({
       level: 'warn',
@@ -1305,15 +1490,28 @@ export async function reconcileBilling(
     return 'failed';
   }
   const state = stateFromSubscription(subscription, config.billing.prices, organization, now);
+  const repaired = await repairDrift(db, config, organization, state, now);
+  await remindOfRenewal(db, config, stripe, organization, { subscription, state }, now);
+  return repaired ? 'repaired' : 'unchanged';
+}
+
+/** Write what drifted from Stripe back, and an audit row of it; whether there was anything to write. */
+async function repairDrift(
+  db: D1Database,
+  config: AppConfig,
+  organization: OrganizationRecord,
+  state: SubscriptionState,
+  now: number,
+): Promise<boolean> {
   const drift = driftBetween(organization, state);
   if (drift.length === 0) {
-    return 'unchanged';
+    return false;
   }
   const [written] = await db.batch([
     subscriptionStatement(db, organization.id, state, readingStamp(organization, now)),
   ]);
   if ((written?.meta.changes ?? 0) === 0) {
-    return 'unchanged';
+    return false;
   }
   await recordAuditEvent(db, {
     organizationId: organization.id,
@@ -1324,5 +1522,5 @@ export async function reconcileBilling(
     userAgent: '',
     detail: `${drift.join(', ')} repaired from Stripe: ${describeState(state)}`,
   });
-  return 'repaired';
+  return true;
 }

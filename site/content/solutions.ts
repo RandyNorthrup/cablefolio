@@ -9,9 +9,9 @@ export const SOLUTIONS: readonly Solution[] = [
   {
     slug: 'msps',
     name: 'Managed service providers',
-    title: 'MSP documentation software for client networks, with no contract or minimum',
+    title: 'MSP documentation software for client networks, with no long-term contract',
     description:
-      'Cablefolio gives MSPs of any size one as-built record per client: racks, patch panels, cable runs, floor plans, credentials, and photos. Open source to run yourself, or hosted with no contract and no minimum.',
+      'Cablefolio gives MSPs of any size one as-built record per client: racks, patch panels, cable runs, floor plans, credentials, and photos. Open source to run yourself, or hosted with no long-term contract and no minimum.',
     lead: 'For an MSP, Cablefolio is the as-built record of every client site — what is in which rack, which port goes where, and the logins to it all — kept by the technicians who touch it.',
     summary: 'One as-built record per client, per-client access, a portal, and branded handovers.',
     icon: 'building',
@@ -26,7 +26,7 @@ export const SOLUTIONS: readonly Solution[] = [
     sections: [
       {
         heading: 'Priced for a two-person shop',
-        body: 'Cablefolio is open source, so you can run it yourself for free, with every feature on. The paid service has no contract, no minimum, and no setup fee. Client portal sign-ins never take a seat, and a field seat for someone who only captures on site costs less than half a full one. A seat’s price is locked for two years, and you can leave whenever you like with an export of your documentation. See [pricing](/pricing/).',
+        body: 'Cablefolio is open source, so you can run it yourself for free, with every feature on. The paid service has no long-term contract, no minimum, and no setup fee. Client portal sign-ins never take a seat, and a field seat for someone who only captures on site costs less than half a full one. A seat’s price is locked for two years, and you can leave whenever you like with an export of your documentation. See [pricing](/pricing/).',
       },
       {
         heading: 'Every client, one shape',

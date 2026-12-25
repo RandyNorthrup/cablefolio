@@ -12,6 +12,7 @@ import { useIsOperator, useSession } from '../auth/session.ts';
 import { Icon } from '../components/Icon.tsx';
 import { PageHeader } from '../components/PageHeader.tsx';
 import { Section } from '../components/Section.tsx';
+import { ServiceNotices } from '../components/ServiceNotices.tsx';
 import { Sheet } from '../components/Sheet.tsx';
 import { AccountCheck } from '../components/StatusMessage.tsx';
 import { useReportCurrentClient } from '../context/current-client.tsx';
@@ -25,7 +26,8 @@ import styles from './UsersPage.module.css';
 // Operator platform administration. Shows plan, billing standing, and aggregate
 // usage counts for every organization — never tenant data unless that
 // organization has issued a live, time-limited support grant, and opening the
-// support view logs an audit entry in that tenant's log.
+// support view logs an audit entry in that tenant's log. Below them are the
+// notices the operator mails to every organization.
 
 function SupportViewSheet({
   organizationId,
@@ -215,6 +217,7 @@ export function PlatformPage() {
           )}
         />
       </Section>
+      <ServiceNotices />
       {inspectId === null ? null : (
         <SupportViewSheet
           organizationId={inspectId}

@@ -147,6 +147,16 @@ export async function countMembers(
   return row?.n ?? 0;
 }
 
+/** Whether anybody belongs to the organization, whatever their role. */
+export async function hasMembers(db: D1Database, organizationId: string): Promise<boolean> {
+  const row = await selectOne<{ user_id: string }>(
+    db
+      .prepare('SELECT user_id FROM memberships WHERE organization_id = ?1 LIMIT 1')
+      .bind(organizationId),
+  );
+  return row !== null;
+}
+
 export interface NewMembership {
   readonly organizationId: string;
   readonly userId: string;

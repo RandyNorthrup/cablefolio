@@ -17,7 +17,9 @@ import { TEST_STRIPE } from '../fixtures.ts';
 // it refuses any key but the test one and any API version but the one the
 // Worker pins, and a Checkout Session Stripe would refuse: a `trial_end` less
 // than 48 hours ahead, a `trial_period_days` below one, an `expires_at` outside
-// half an hour to a day. Its prorations are worked out the way Stripe's are:
+// half an hour to a day, words about the terms without the consent they are for;
+// and a portal opened to cancel a subscription that is not the customer's or is
+// already ending. Its prorations are worked out the way Stripe's are:
 // the seats added, times the Price's amount, times the share of the period left
 // at the proration moment; an item moved to another Price is charged the
 // difference, and one moved to a Price of another interval starts a new period
@@ -51,6 +53,7 @@ export interface FakeSubscription {
   object: 'subscription';
   customer: string;
   status: string;
+  start_date: number;
   cancel_at_period_end: boolean;
   cancel_at: number | null;
   ended_at: number | null;
@@ -106,6 +109,8 @@ function next(prefix: string): string {
 const CHECKOUT_MIN_LIFE_SECONDS = 30 * 60;
 const CHECKOUT_MAX_LIFE_SECONDS = 24 * 60 * 60;
 const MS_PER_SECOND = 1000;
+/** The most Stripe takes in one of a Checkout Session's own texts. */
+const CUSTOM_TEXT_MAX_LENGTH = 1200;
 
 function failure(status: number, code: string, message: string): Response {
   return Response.json({ error: { type: 'invalid_request_error', code, message } }, { status });
@@ -117,7 +122,7 @@ function amountOf(priceId: string): number | null {
   return amounts[priceId] ?? null;
 }
 
-/** What Stripe would refuse in a Checkout Session's trial and life, or null when it takes them. */
+/** What Stripe would refuse in a Checkout Session's trial, life, and words, or null when it takes them. */
 function checkoutRefusal(form: Readonly<Record<string, string>>): string | null {
   const now = Math.floor(Date.now() / MS_PER_SECOND);
   const trialEnd = form['subscription_data[trial_end]'];
@@ -127,6 +132,14 @@ function checkoutRefusal(form: Readonly<Record<string, string>>): string | null 
   const trialDays = form['subscription_data[trial_period_days]'];
   if (trialDays !== undefined && !(Number(trialDays) >= 1)) {
     return 'subscription_data[trial_period_days] has to be at least 1';
+  }
+  const message = form['custom_text[terms_of_service_acceptance][message]'];
+  if (
+    message !== undefined &&
+    (message.length > CUSTOM_TEXT_MAX_LENGTH ||
+      form['consent_collection[terms_of_service]'] !== 'required')
+  ) {
+    return 'custom_text[terms_of_service_acceptance] needs the consent, and at most 1200 characters';
   }
   const expiresAt = form['expires_at'];
   if (
@@ -314,6 +327,16 @@ function checkoutSession(form: Readonly<Record<string, string>>): Response {
 function portalSession(form: Readonly<Record<string, string>>): Response {
   if (form['customer'] === undefined || form['return_url'] === undefined) {
     return failure(HTTP_STATUS.BAD_REQUEST, 'parameter_missing', 'Missing customer');
+  }
+  const canceled = form['flow_data[subscription_cancel][subscription]'];
+  if (form['flow_data[type]'] !== undefined) {
+    const subscription = subscriptions.get(canceled ?? '');
+    if (subscription?.customer !== form['customer']) {
+      return failure(HTTP_STATUS.BAD_REQUEST, 'resource_missing', 'No such subscription');
+    }
+    if (subscription.cancel_at_period_end || subscription.cancel_at !== null) {
+      return failure(HTTP_STATUS.BAD_REQUEST, 'parameter_invalid', 'Already set to cancel');
+    }
   }
   const id = next('bps_test');
   return Response.json({

@@ -40,7 +40,7 @@ Yes, at any time: as JSON, or as a ZIP with its photos and files (up to {{BACKUP
 
 ## How much does Cablefolio cost?
 
-{{PRICE_SUMMARY}} The paid service has no contract and no minimum. See [pricing](/pricing/).
+{{PRICE_SUMMARY}} The paid service has no long-term contract and no minimum. See [pricing](/pricing/).
 
 ## Do my customers need a paid seat to see their documentation?
 
@@ -48,4 +48,4 @@ No. Client portal sign-ins never take a seat. A portal account sees its own clie
 
 ## How do I get help?
 
-Start with this help center, which carries the same guide as the app. If it does not answer your question, email {{SUPPORT_EMAIL}} or write from the [support page](/support/). If you run Cablefolio yourself, ask on [GitHub]({{SOURCE_URL}}/discussions). The paid plans have targets for a first reply. {{SUPPORT_TARGETS}}.
+Start with this help center, which carries the same guide as the app. If it does not answer your question, email {{SUPPORT_EMAIL}} or write from the [support page](/support/). If you run Cablefolio yourself, ask on [GitHub]({{SOURCE_URL}}/discussions). The paid plans have targets for a first reply, which we aim for and do not guarantee. {{SUPPORT_TARGETS}}. A business day is Monday to Friday, 9 to 5 Pacific time, except US federal holidays.

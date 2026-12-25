@@ -60,6 +60,13 @@ const POLICY = {
   supportEmail: null,
 };
 const PLANS = { PLAN_TIERS: TIERS, PLAN_POLICY: POLICY };
+/** What the service is offered under, as wrangler.hosted.jsonc's TERMS var holds it. */
+const TERMS = {
+  version: '2026-12-25',
+  termsUrl: 'https://service.example/terms/',
+  dpaUrl: 'https://service.example/dpa/',
+  privacyUrl: 'https://service.example/privacy/',
+};
 
 /** The Stripe settings billing needs, all three. */
 const PRICES = { pro: { month: 'price_promonth', year: 'price_proyear' } };
@@ -206,6 +213,29 @@ describe('loadConfig', () => {
     expect(
       failureMessage({ ...env, ...PLANS, PLAN_POLICY: { ...POLICY, supportEmail: 'nobody' } }),
     ).toMatch(/PLAN_POLICY/u);
+  });
+
+  it('takes the terms the service is offered under, as an object or as text, and has none unset', async () => {
+    const env = await validEnv();
+    expect(loadConfig(env).terms).toBeNull();
+    expect(loadConfig({ ...env, TERMS: '' }).terms).toBeNull();
+    expect(loadConfig({ ...env, TERMS }).terms).toEqual(TERMS);
+    expect(loadConfig({ ...env, TERMS: JSON.stringify(TERMS) }).terms).toEqual(TERMS);
+  });
+
+  it('refuses terms that are undated, incomplete, or not on https', async () => {
+    const env = await validEnv();
+    const { dpaUrl: _dpaUrl, ...incomplete } = TERMS;
+    for (const wrong of [
+      { ...TERMS, version: 'December 2026' },
+      { ...TERMS, version: '2026-02-30' },
+      { ...TERMS, termsUrl: TERMS.termsUrl.replace('https:', 'http:') },
+      { ...TERMS, privacyUrl: '/privacy/' },
+      incomplete,
+      'https://service.example/terms/',
+    ]) {
+      expect(failureMessage({ ...env, TERMS: wrong })).toMatch(/TERMS/u);
+    }
   });
 
   it('refuses a matrix whose tiers do not climb, naming where', async () => {

@@ -235,6 +235,8 @@ describe('session enforcement', () => {
       emailVerified: false,
       billing: false,
       tenants: false,
+      // Nobody is asked to agree to terms here either.
+      terms: null,
       organizations: [],
     });
     const token = await login();

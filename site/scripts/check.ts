@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { readPlanConfig } from '../../scripts/vite-app-name.ts';
 import { GUIDE_DIR, HELP_DIR } from '../content/kb.ts';
-import { checkPricing, checkSite } from '../src/checks.ts';
+import { checkOpening, checkPricing, checkSite } from '../src/checks.ts';
 
 // The site's own gate over its built files (npm run site:check, after
 // npm run site:build): site/src/checks.ts says what is checked. Prints every
@@ -71,6 +71,7 @@ function main(): number {
     }),
     // The pricing the site publishes, against the plans the service enforces.
     ...checkPricing(readPlanConfig().tiers),
+    ...checkOpening(),
   ];
 
   const pages = [...text.keys()].filter((file) => file.endsWith('.html')).length;

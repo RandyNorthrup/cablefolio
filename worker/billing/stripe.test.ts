@@ -41,6 +41,7 @@ const SUBSCRIPTION = {
   id: 'sub_1',
   customer: 'cus_1',
   status: 'active',
+  start_date: 1,
   cancel_at_period_end: false,
   ended_at: null,
   items: {

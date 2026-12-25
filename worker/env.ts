@@ -11,6 +11,7 @@ import {
   type TierConfig,
   tierConfigSchema,
 } from '../shared/schemas/organization.ts';
+import { type TermsConfig, termsConfigSchema } from '../shared/schemas/terms.ts';
 import { type ParsedPasswordHash, parsePasswordHash } from './auth/password.ts';
 import { base64UrlDecode } from './crypto/base64url.ts';
 import type { OidcProvider } from '../shared/schemas/identity.ts';
@@ -100,6 +101,11 @@ const envSchema = z.object({
   // trial's one extension, the free migration help, and the support address.
   // Needed with PLAN_TIERS: Billing states them.
   PLAN_POLICY: z.optional(z.union([planPolicySchema, z.string()])),
+  // Optional: the terms the service is offered under, and the day the version in
+  // force is dated (an object in wrangler.jsonc, or the same JSON as text). Each
+  // organization with a plan is asked to agree to them before it changes
+  // anything (worker/http/plan.ts). Absent, nobody is asked to agree to anything.
+  TERMS: z.optional(z.union([termsConfigSchema, z.string()])),
   // Optional: Google and Microsoft sign-in, each provider on only with both
   // halves of its pair.
   OIDC_GOOGLE_CLIENT_ID: z.optional(z.string()),
@@ -155,6 +161,8 @@ export interface AppConfig {
   readonly tiers: TierConfig | null;
   /** The published billing policies; set exactly when the tiers are. */
   readonly policy: PlanPolicy | null;
+  /** The terms organizations agree to; null until TERMS is set: nobody is asked to agree. */
+  readonly terms: TermsConfig | null;
   /** The providers set up for sign-in, each with its registration; absent ones have no button. */
   readonly oidc: Readonly<Partial<Record<OidcProvider, OidcClient>>>;
   /** Null until the Stripe keys and Prices are set: the installation then bills nobody. */
@@ -200,8 +208,8 @@ export function loadConfig(env: unknown): AppConfig {
 }
 
 /**
- * A var holding JSON (PLAN_TIERS, STRIPE_PRICES): the object wrangler.jsonc
- * gives, or the same JSON as text from .dev.vars or a secret.
+ * A var holding JSON (PLAN_TIERS, STRIPE_PRICES, TERMS): the object
+ * wrangler.jsonc gives, or the same JSON as text from .dev.vars or a secret.
  */
 function parseJsonVar<T>(
   name: string,
@@ -372,6 +380,7 @@ function parseConfig(env: unknown): AppConfig {
     signup: values.SELF_SIGNUP === 'on',
     tiers,
     policy,
+    terms: parseJsonVar('TERMS', termsConfigSchema, values.TERMS),
     oidc: parseOidc(values),
     billing: parseBilling(values, tiers),
     appName: values.APP_NAME,

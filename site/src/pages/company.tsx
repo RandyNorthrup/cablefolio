@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { readTermsConfig } from '../../../scripts/vite-app-name.ts';
 import { releasesFromChangelog } from '../../../shared/documents.ts';
 import { Icon } from '../../../src/components/Icon.tsx';
 import { SITE } from '../../config.ts';
@@ -10,7 +11,13 @@ import { fillSiteDocument, readDocument, type SiteDocument } from '../documents.
 import { blocksMarkdown } from '../markdown.ts';
 import { NOT_FOUND_PATH, SITE_FILES } from '../paths.ts';
 import { Blocks } from '../render/blocks.tsx';
-import { ClosingCta, CopySections, PageHeader, RelatedLinks } from '../render/parts.tsx';
+import {
+  ClosingCta,
+  CopySections,
+  OnThisPage,
+  PageHeader,
+  RelatedLinks,
+} from '../render/parts.tsx';
 import { heading, linkList, sectionsMarkdown, twin } from '../twin.ts';
 import type { ArticleBlock } from '../../../shared/article-body.ts';
 import type { BuildContext } from '../context.ts';
@@ -28,6 +35,8 @@ const LEGAL_DIR = 'site/content/legal';
 /** Where a legal page's {{SITE_OWNER}} comes from: a new name there is a change to the page. */
 const SITE_CONFIG_FILE = 'site/config.ts';
 const OWNER_PLACEHOLDER = '{{SITE_OWNER}}';
+/** The version of the terms that the hosted app asks organizations to accept. */
+const TERMS_VERSION = readTermsConfig().version;
 const APP_PRIVACY = 'docs/privacy.md';
 const APP_ACCESSIBILITY = 'docs/accessibility.md';
 
@@ -177,19 +186,26 @@ export function changelogPage(context: BuildContext): PageDraft {
             <a href={SITE_FILES.atom}>Atom</a>
           </p>
         </PageHeader>
-        <div className="container prose changelog">
-          {releases.map((release) => (
-            <section key={release.version} className="release" aria-labelledby={release.anchor}>
-              <h2 id={release.anchor}>
-                {release.version} <time dateTime={release.date}>{release.date}</time>
-              </h2>
-              <Blocks
-                blocks={release.blocks}
-                resolve={resolve}
-                anchorPrefix={`${release.anchor}-`}
-              />
-            </section>
-          ))}
+        <div className="container prose-layout">
+          <article className="prose changelog">
+            {releases.map((release) => (
+              <section key={release.version} className="release" aria-labelledby={release.anchor}>
+                <h2 id={release.anchor}>
+                  {release.version} <time dateTime={release.date}>{release.date}</time>
+                </h2>
+                <Blocks
+                  blocks={release.blocks}
+                  resolve={resolve}
+                  anchorPrefix={`${release.anchor}-`}
+                />
+              </section>
+            ))}
+          </article>
+          <aside className="aside">
+            <OnThisPage
+              sections={releases.map(({ anchor, version }) => ({ slug: anchor, title: version }))}
+            />
+          </aside>
         </div>
       </>
     ),
@@ -210,8 +226,13 @@ interface LegalSpec {
   readonly slug: string;
   readonly name: string;
   readonly description: string;
-  /** Drafts carry a visible note until a lawyer has read them. */
-  readonly draft: boolean;
+  /** Whether it is about the hosted service, and so applies only once that is open. */
+  readonly hosted: boolean;
+  /**
+   * Whether an organization accepts it (the app's TERMS setting): it then has a
+   * version, the day the app asks for, in place of the day its text last changed.
+   */
+  readonly accepted?: true;
   /** The app's own notice, appended under its own heading. */
   readonly app?: { readonly file: string; readonly heading: string };
 }
@@ -222,59 +243,68 @@ const LEGAL: readonly LegalSpec[] = [
     name: 'Privacy policy',
     description:
       'What the Cablefolio website and app collect, why, how long it is kept, and who handles it: no cookies on the website, analytics without cookies, and the services that handle your data.',
-    draft: false,
+    hosted: false,
     app: { file: APP_PRIVACY, heading: 'In the Cablefolio app' },
   },
   {
     slug: 'terms',
     name: 'Terms of service',
     description:
-      'The terms for using Cablefolio: accounts, plans and the free trial, your data, acceptable use, and ending the agreement. Draft pending legal review.',
-    draft: true,
+      'The terms for using Cablefolio: accounts, plans and the free trial, your data, acceptable use, and ending the agreement.',
+    hosted: true,
+    accepted: true,
   },
   {
     slug: 'acceptable-use',
     name: 'Acceptable use policy',
     description:
-      'What Cablefolio may not be used for: documenting only what you are allowed to, keeping it lawful, and not abusing the service. Draft pending legal review.',
-    draft: true,
+      'What Cablefolio may not be used for: documenting only what you are allowed to, keeping it lawful, and not abusing the service.',
+    hosted: true,
   },
   {
     slug: 'dpa',
     name: 'Data processing agreement',
     description:
-      'Data processing agreement for the hosted Cablefolio service: roles, security safeguards, envelope encryption, subprocessors, breach notification, export, and deletion. Draft pending legal review.',
-    draft: true,
+      'Data processing agreement for the hosted Cablefolio service: roles, security safeguards, envelope encryption, subprocessors, breach notification, export, and deletion.',
+    hosted: true,
+    accepted: true,
   },
   {
     slug: 'subprocessors',
     name: 'Subprocessors',
     description:
-      'Third-party service providers that operate Cablefolio infrastructure, billing, optional single sign-on, mapping, and transactional email. Draft pending legal review.',
-    draft: true,
+      'Third-party service providers that operate Cablefolio infrastructure, billing, optional single sign-on, mapping, and transactional email.',
+    hosted: true,
   },
   {
     slug: 'cookies',
     name: 'Cookie notice',
     description:
-      'Strictly necessary authentication cookies set by Cablefolio and what is kept on your device. There are no advertising, analytics, or tracking cookies. Draft pending legal review.',
-    draft: true,
+      'Strictly necessary authentication cookies set by Cablefolio and what is kept on your device. There are no advertising, analytics, or tracking cookies.',
+    hosted: false,
   },
   {
     slug: 'accessibility',
     name: 'Accessibility statement',
     description:
       'Accessibility in Cablefolio: WCAG 2.2 AA is the aim for this website and the app. How that is checked, the known gaps, and how to report a barrier.',
-    draft: false,
+    hosted: false,
     app: { file: APP_ACCESSIBILITY, heading: 'The Cablefolio app' },
   },
 ];
 
-function DraftNote() {
+/** The anchor of the app's own notice, below the website's part of the page. */
+const APP_NOTICE_ID = 'app-notice';
+
+const NOT_IN_FORCE = 'Not in force yet.';
+const NOT_IN_FORCE_WHY =
+  'The hosted Cablefolio service is not open. This page applies from the day it opens, and may change before then.';
+
+/** Said at the top of a page about the hosted service until that service is open. */
+function NotInForceNote() {
   return (
     <p className="draft-note" role="note">
-      <strong>Draft — pending legal review.</strong> This document is a draft and is not yet in
-      force. It will be replaced by the reviewed version before the hosted service opens.
+      <strong>{NOT_IN_FORCE}</strong> {NOT_IN_FORCE_WHY}
     </p>
   );
 }
@@ -290,14 +320,18 @@ function legalPage(context: BuildContext, spec: LegalSpec): PageDraft {
     ...(source.includes(OWNER_PLACEHOLDER) ? [SITE_CONFIG_FILE] : []),
     ...(spec.app === undefined ? [] : [spec.app.file]),
   ];
-  const updated = context.lastmod(sources);
+  const [dated, date] =
+    spec.accepted === true
+      ? ['Version of', TERMS_VERSION]
+      : ['Last updated', context.lastmod(sources)];
+  const pending = spec.hosted && context.waitlist;
   return {
     path: `/${spec.slug}/`,
-    title: `${spec.draft ? `${own.title} (draft)` : own.title}${BRAND}`,
+    title: `${own.title}${BRAND}`,
     name: spec.name,
     description: spec.description,
     group: 'Legal',
-    kicker: spec.draft ? 'Legal · Draft' : 'Legal',
+    kicker: 'Legal',
     crumbs: [],
     sources,
     indexable: true,
@@ -306,29 +340,39 @@ function legalPage(context: BuildContext, spec: LegalSpec): PageDraft {
       <>
         <PageHeader kicker="Legal" title={own.title} lead={own.summary}>
           <p className="updated">
-            Last updated <time dateTime={updated}>{updated}</time>
+            {dated} <time dateTime={date}>{date}</time>
           </p>
         </PageHeader>
-        <div className="container prose legal">
-          {spec.draft ? <DraftNote /> : null}
-          <Blocks blocks={own.blocks.slice(1)} resolve={resolve} />
-          {app === null || spec.app === undefined ? null : (
-            <section className="app-notice" aria-labelledby="app-notice">
-              <h2 id="app-notice">{spec.app.heading}</h2>
-              <p className="kicker">{app.title}</p>
-              <Blocks blocks={app.blocks} resolve={resolve} offset={1} anchorPrefix="app-" />
-            </section>
-          )}
+        <div className="container prose-layout">
+          <article className="prose legal">
+            {pending ? <NotInForceNote /> : null}
+            <Blocks blocks={own.blocks.slice(1)} resolve={resolve} />
+            {app === null || spec.app === undefined ? null : (
+              <section className="app-notice" aria-labelledby={APP_NOTICE_ID}>
+                <h2 id={APP_NOTICE_ID}>{spec.app.heading}</h2>
+                <p className="kicker">{app.title}</p>
+                <Blocks blocks={app.blocks} resolve={resolve} offset={1} anchorPrefix="app-" />
+              </section>
+            )}
+          </article>
+          <aside className="aside">
+            <OnThisPage
+              sections={[
+                ...own.sections,
+                ...(spec.app === undefined
+                  ? []
+                  : [{ slug: APP_NOTICE_ID, title: spec.app.heading }]),
+              ]}
+            />
+          </aside>
         </div>
       </>
     ),
     markdown: (resolve) =>
       twin([
         heading(1, own.title),
-        spec.draft
-          ? '> **Draft — pending legal review.** This document is a draft and is not yet in force.'
-          : null,
-        `Last updated ${updated}.`,
+        pending ? `> **${NOT_IN_FORCE}** ${NOT_IN_FORCE_WHY}` : null,
+        `${dated} ${date}.`,
         blocksMarkdown(own.blocks, resolve),
         app === null || spec.app === undefined
           ? null

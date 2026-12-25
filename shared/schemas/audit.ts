@@ -114,6 +114,10 @@ export const AUDIT_ACTIONS = [
   'organization_left',
   'organization_sign_in_updated',
   'organization_preferences_updated',
+  // An owner or admin agreed to the service's terms for the organization. The
+  // detail names the version, and the row says who and from where: with every
+  // earlier one it is the record of the agreement (migration 0143).
+  'terms_accepted',
   // Billing: a manager sent to Stripe's Checkout or Billing Portal, the
   // subscription as Stripe's verified events and the nightly reconciliation
   // wrote it, payments failed and received, and seats bought and given back.
@@ -127,6 +131,9 @@ export const AUDIT_ACTIONS = [
   'billing_reconciled',
   'billing_seats_changed',
   'billing_plan_changed',
+  // The managers were mailed that a yearly renewal is near (the app is the
+  // actor): the detail names the day it renews and how many were told.
+  'renewal_reminder_sent',
   // The packaging: the trial extended once by an owner or admin, and an ended
   // trial moved to the Free plan (the app is the actor).
   'trial_extended',
@@ -163,6 +170,9 @@ export const AUDIT_ACTIONS = [
   'support_grant_created',
   'support_grant_revoked',
   'support_access_viewed',
+  // The operator's mail to every organization: the detail names the kind, the
+  // subject, and how many people and organizations it was addressed to.
+  'service_notice_sent',
   // Time-limited guest contributor passes on one property (Business).
   'guest_pass_created',
   'guest_pass_revoked',
@@ -294,6 +304,7 @@ export const AUDIT_LABELS: Readonly<Record<AuditAction, string>> = commonRecord(
   organization_left: 'label.audit.organization_left',
   organization_sign_in_updated: 'label.audit.organization_sign_in_updated',
   organization_preferences_updated: 'label.audit.organization_preferences_updated',
+  terms_accepted: 'label.audit.terms_accepted',
   billing_checkout_started: 'label.audit.billing_checkout_started',
   billing_portal_opened: 'label.audit.billing_portal_opened',
   billing_subscription_updated: 'label.audit.billing_subscription_updated',
@@ -302,6 +313,7 @@ export const AUDIT_LABELS: Readonly<Record<AuditAction, string>> = commonRecord(
   billing_reconciled: 'label.audit.billing_reconciled',
   billing_seats_changed: 'label.audit.billing_seats_changed',
   billing_plan_changed: 'label.audit.billing_plan_changed',
+  renewal_reminder_sent: 'label.audit.renewal_reminder_sent',
   trial_extended: 'label.audit.trial_extended',
   plan_fell_to_free: 'label.audit.plan_fell_to_free',
   backup_destination_added: 'label.audit.backup_destination_added',
@@ -323,6 +335,7 @@ export const AUDIT_LABELS: Readonly<Record<AuditAction, string>> = commonRecord(
   support_grant_created: 'label.audit.support_grant_created',
   support_grant_revoked: 'label.audit.support_grant_revoked',
   support_access_viewed: 'label.audit.support_access_viewed',
+  service_notice_sent: 'label.audit.service_notice_sent',
   guest_pass_created: 'label.audit.guest_pass_created',
   guest_pass_revoked: 'label.audit.guest_pass_revoked',
   guest_contribution: 'label.audit.guest_contribution',

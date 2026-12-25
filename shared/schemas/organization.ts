@@ -17,12 +17,14 @@ import {
 import { commonRecord, tCommon } from '../i18n/index.ts';
 import { auditEventSchema } from './audit.ts';
 import { currencySchema, idSchema, localeSchema, timestampSchema } from './common.ts';
+import { organizationTermsSchema } from './terms.ts';
 import { roleSchema } from './user.ts';
 
 // An organization as its members see it: its name, the tier it is on and when
 // its trial ends, how many staff and field seats it uses of how many it may
-// have, its subscription, what its tier includes and allows, and its sign-in
-// settings. The tiers and what each includes are configuration (the PLAN_TIERS
+// have, its subscription, what its tier includes and allows, whether it has
+// agreed to the service's terms (./terms.ts), and its sign-in settings. The
+// tiers and what each includes are configuration (the PLAN_TIERS
 // Worker var, read by worker/env.ts against `tierConfigSchema`), not code; so
 // are the published billing policies (PLAN_POLICY, `planPolicySchema`) and the
 // Stripe Prices each paid tier is sold at (STRIPE_PRICES).
@@ -161,11 +163,12 @@ export function limitSentence(limit: PlanLimit, cap: number, plan: string): stri
 
 /**
  * How fast a tier's support answers (the published targets): docs and the
- * community only, or a first answer by email within one business day, the same
- * business day, or four business hours.
+ * community only, or a first answer by email within two business days, one, the
+ * same business day, or four business hours.
  */
 export const SUPPORT_RESPONSES = [
   'community',
+  'two_business_days',
   'one_business_day',
   'same_business_day',
   'four_business_hours',
@@ -226,7 +229,8 @@ export type TierConfig = z.infer<typeof tierConfigSchema>;
  * The billing policies the service publishes (the PLAN_POLICY Worker var): the
  * price lock (no change for `priceLockMonths`, then at most
  * `priceRiseMaxPercent` a year with `priceRiseNoticeDays` of notice, and the
- * first `foundingOrganizations` to subscribe keep their price), the money-back
+ * first `foundingOrganizations` to subscribe keep their price while that
+ * subscription runs), the money-back
  * days on a first annual payment, how long a trial runs once extended, free
  * migration help on an annual plan of `minSeats` or more (up to `hoursCap`
  * hours), and where to write for support, when there is an address.
@@ -389,6 +393,13 @@ export const organizationSchema = z.object({
   /** Whether its reports and share links carry the "Made with …" footer (the Free plan). */
   madeWithFooter: z.boolean(),
   billing: organizationBillingSchema,
+  /**
+   * The service's terms and whether the organization has agreed to them; null
+   * where there are none to agree to: none are set here, or it is the
+   * installation's own organization. A copy kept on a device from before there
+   * were any says nothing of them, which reads the same.
+   */
+  terms: z._default(z.nullable(organizationTermsSchema), null),
   /** A Google or Microsoft sign-in is accepted without this app's own second factor. */
   trustProviderMfa: z.boolean(),
   /** Default interface/email/report locale for the organization. */
@@ -491,6 +502,13 @@ export const planChangeInputSchema = z.strictObject({
   prorationDate: z.int().check(z.positive()),
 });
 export type PlanChangeInput = z.infer<typeof planChangeInputSchema>;
+
+/**
+ * POST /api/organization/billing/portal, whose body may be left out: `cancel`
+ * opens Stripe's page at canceling the subscription rather than at its front.
+ */
+export const billingPortalSchema = z.strictObject({ cancel: z.optional(z.boolean()) });
+export type BillingPortalInput = z.infer<typeof billingPortalSchema>;
 
 /** A Checkout or Billing Portal session: where the browser goes next. */
 export const billingSessionSchema = z.object({ url: z.string() });

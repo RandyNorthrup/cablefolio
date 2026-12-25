@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, it } from 'vitest';
-import { senderOf, sendMail } from './send.ts';
+import { senderOf, sendMail, sendToEach } from './send.ts';
 
 /** A stand-in for the EMAIL binding that records what it was handed. */
 function fakeSender(outcome: 'sent' | 'refused') {
@@ -72,5 +72,30 @@ describe('sendMail', () => {
         { to: 'bob@example.com', subject: 'Hi', text: 'Body', html: '<p>Body</p>' },
       ),
     ).rejects.toThrow('The sender is not verified');
+  });
+});
+
+describe('sendToEach', () => {
+  it('sends each their own, and counts the ones that went past one that was refused', async () => {
+    const { sender, calls } = fakeSender('sent');
+    const picky: SendEmail = {
+      send: async (message: EmailMessage | EmailMessageBuilder) => {
+        if (message.to === 'bad@example.com') {
+          throw new Error('No such mailbox');
+        }
+        return await sender.send(message as EmailMessageBuilder);
+      },
+    };
+    const sent = await sendToEach(
+      { sender: picky, from },
+      ['ana@example.com', 'bad@example.com', 'bob@example.com'],
+      (to) => ({ to, subject: 'Hi', text: `Hello ${to}`, html: '<p>Hello</p>' }),
+      'note not sent',
+    );
+    expect(sent).toBe(2);
+    expect(calls.map((mail) => mail.text)).toEqual([
+      'Hello ana@example.com',
+      'Hello bob@example.com',
+    ]);
   });
 });

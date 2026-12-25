@@ -3,9 +3,13 @@
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_ORGANIZATION_ID, HTTP_STATUS } from '../../shared/constants.ts';
+import {
+  DEFAULT_ORGANIZATION_ID,
+  HTTP_STATUS,
+  SERVICE_NOTICE_SUBJECT_MAX_LENGTH,
+} from '../../shared/constants.ts';
 import { App } from '../App.tsx';
-import { fakeApi } from '../test-utils/fake-api.ts';
+import { fakeApi, type FakeHandler } from '../test-utils/fake-api.ts';
 import {
   IDS,
   organizationFixture,
@@ -17,6 +21,10 @@ import type {
   PlatformOrganization,
   PlatformSupportView,
 } from '../../shared/schemas/organization.ts';
+import type {
+  ServiceNoticeAudience,
+  ServiceNoticeDetail,
+} from '../../shared/schemas/service-notice.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -120,6 +128,7 @@ describe('PlatformPage and organization platform controls', () => {
         status: HTTP_STATUS.OK,
         body: { organizations: [orgWithGrant, orgWithoutGrant] },
       },
+      'GET /api/platform/notices': { status: HTTP_STATUS.OK, body: { notices: [] } },
       [`GET /api/platform/organizations/${TENANT_ID}/support`]: {
         status: HTTP_STATUS.OK,
         body: supportView,
@@ -314,5 +323,175 @@ describe('PlatformPage and organization platform controls', () => {
     await waitFor(() => {
       expect(calls).toContain('delete-cancel');
     });
+  });
+});
+
+const NOTICE_ID = '78787878-7878-4787-8787-787878787878';
+
+const sentNotice: ServiceNoticeDetail = {
+  id: NOTICE_ID,
+  kind: 'subprocessors',
+  subject: 'A new mail provider',
+  body: 'From March 1 we send mail through Example Mail.\nNothing changes for you.',
+  createdByUsername: 'randy',
+  createdByDisplayName: 'Randy N.',
+  createdAt: AT,
+  organizations: 9,
+  recipients: 12,
+  sent: 7,
+  waiting: 3,
+  failed: 1,
+  skipped: 1,
+};
+const { body: _words, ...listedNotice } = sentNotice;
+
+const WITH_MAIL = { mail: true, email: 'randy@example.test', emailVerified: true };
+const REACHED: ServiceNoticeAudience = { people: 12, organizations: 9, unreached: 1 };
+
+/** The Platform page as the operator opens it, with mail set up and what else `routes` answers. */
+function openPlatform(
+  routes: Record<string, FakeHandler> = {},
+  session: object = WITH_MAIL,
+  audience: ServiceNoticeAudience = REACHED,
+) {
+  const api = fakeApi({
+    ...signedInEmptyRoutes(),
+    'GET /api/auth/session': {
+      status: HTTP_STATUS.OK,
+      body: { ...signedInSession, organizationId: DEFAULT_ORGANIZATION_ID, ...session },
+    },
+    'GET /api/platform/organizations': {
+      status: HTTP_STATUS.OK,
+      body: { organizations: [orgWithoutGrant] },
+    },
+    'GET /api/platform/notices': { status: HTTP_STATUS.OK, body: { notices: [listedNotice] } },
+    'GET /api/platform/notices/audience': { status: HTTP_STATUS.OK, body: audience },
+    ...routes,
+  });
+  render(<App initialPath="/platform" />);
+  return api;
+}
+
+/** Open the form and fill it in; the dialog it is in. */
+async function writeNotice(subject = 'Prices change'): Promise<HTMLElement> {
+  fireEvent.click(await screen.findByRole('button', { name: 'Write a notice' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Write a notice' });
+  fireEvent.change(await within(dialog).findByLabelText('About'), { target: { value: 'prices' } });
+  fireEvent.change(within(dialog).getByLabelText('Subject'), { target: { value: subject } });
+  fireEvent.change(within(dialog).getByLabelText('Message'), {
+    target: { value: 'Six dollars.\nFrom March.' },
+  });
+  return dialog;
+}
+
+describe('service notices on the Platform page', () => {
+  it('lists what was sent with its kind, sender, and progress, and opens one to read', async () => {
+    openPlatform({
+      [`GET /api/platform/notices/${NOTICE_ID}`]: {
+        status: HTTP_STATUS.OK,
+        body: { notice: sentNotice },
+      },
+    });
+    const list = await screen.findByRole('list', { name: 'Service notices' });
+    const row = within(list).getByRole('listitem');
+    expect(row).toHaveTextContent('A new mail provider');
+    expect(row).toHaveTextContent('Subprocessors');
+    expect(row).toHaveTextContent('Randy N. · 12 people in 9 organizations');
+    expect(row).toHaveTextContent('7 sent · 3 waiting · 1 failed');
+    fireEvent.click(within(row).getByRole('button', { name: 'Read' }));
+    const dialog = await screen.findByRole('dialog', { name: 'A new mail provider' });
+    expect(await within(dialog).findByText(/through Example Mail\./u)).toHaveTextContent(
+      'Nothing changes for you.',
+    );
+    expect(within(dialog).getByText('No longer there')).toBeInTheDocument();
+  });
+
+  it('tests a notice on the operator, and sends it only once the count is confirmed', async () => {
+    const { calls } = openPlatform({
+      'POST /api/platform/notices/test': { status: HTTP_STATUS.NO_CONTENT },
+      'POST /api/platform/notices': {
+        status: HTTP_STATUS.CREATED,
+        body: { notice: sentNotice },
+      },
+    });
+    const posts = () => calls.filter((call) => call.method === 'POST');
+    const draft = { kind: 'prices', subject: 'Prices change', body: 'Six dollars.\nFrom March.' };
+    const dialog = await writeNotice();
+    expect(dialog).toHaveTextContent('This reaches 12 people in 9 organizations');
+    expect(dialog).toHaveTextContent('1 organization has nobody with a confirmed address');
+    expect(dialog).toHaveTextContent('The test goes to randy@example.test alone.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Send me a test' }));
+    expect(await screen.findByText('Test sent')).toBeInTheDocument();
+    expect(posts()).toEqual([{ method: 'POST', path: '/api/platform/notices/test', body: draft }]);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    const asked = await screen.findByRole('dialog', { name: 'Send this notice?' });
+    expect(asked).toHaveTextContent('Send “Prices change” to 12 people in 9 organizations?');
+    expect(posts()).toHaveLength(1);
+    // Going back finds the words as they were, and sends nothing.
+    fireEvent.click(within(asked).getByRole('button', { name: 'Keep editing' }));
+    const again = await screen.findByRole('dialog', { name: 'Write a notice' });
+    expect(within(again).getByLabelText('Subject')).toHaveValue('Prices change');
+    expect(posts()).toHaveLength(1);
+    fireEvent.click(within(again).getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to 12 people' }));
+    expect(await screen.findByText('The notice is on its way')).toBeInTheDocument();
+    expect(posts()).toHaveLength(2);
+    expect(posts()[1]?.body).toEqual({ ...draft, id: expect.any(String) as string });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps one id for a notice whose reply was lost, so sending again makes no second one', async () => {
+    const { calls } = openPlatform({
+      'POST /api/platform/notices': {
+        status: HTTP_STATUS.BAD_GATEWAY,
+        body: { error: 'upstream', message: 'The server did not answer' },
+      },
+    });
+    const dialog = await writeNotice();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    const ids = () =>
+      calls
+        .filter((call) => call.method === 'POST')
+        .map((call) => (call.body as { readonly id: string }).id);
+    fireEvent.click(await screen.findByRole('button', { name: 'Send to 12 people' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server did not answer');
+    fireEvent.click(screen.getByRole('button', { name: 'Send to 12 people' }));
+    await waitFor(() => {
+      expect(ids()).toHaveLength(2);
+    });
+    expect(new Set(ids()).size).toBe(1);
+  });
+
+  it('says what is wrong with a notice instead of asking to send it', async () => {
+    openPlatform();
+    const dialog = await writeNotice('x'.repeat(SERVICE_NOTICE_SUBJECT_MAX_LENGTH + 1));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
+    expect(within(dialog).getByLabelText('Subject')).toBeInvalid();
+    expect(screen.queryByRole('dialog', { name: 'Send this notice?' })).not.toBeInTheDocument();
+  });
+
+  it('offers no test without a confirmed address, and nothing to send when nobody is reached', async () => {
+    openPlatform(
+      {},
+      { ...WITH_MAIL, emailVerified: false },
+      { people: 0, organizations: 0, unreached: 2 },
+    );
+    const dialog = await writeNotice();
+    expect(within(dialog).getByRole('button', { name: 'Send me a test' })).toBeDisabled();
+    expect(dialog).toHaveTextContent('Add and confirm your email address on Profile');
+    expect(within(dialog).getByRole('button', { name: 'Continue' })).toBeDisabled();
+    expect(dialog).toHaveTextContent('there is nobody to send this to');
+  });
+
+  it('says so where mail is not set up, and still lists what was sent', async () => {
+    openPlatform({}, { mail: false });
+    expect(
+      await screen.findByText('Notices are sent by email, which is not set up on this server.'),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('A new mail provider')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Write a notice' })).not.toBeInTheDocument();
   });
 });

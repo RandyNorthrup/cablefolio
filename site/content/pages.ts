@@ -181,7 +181,7 @@ export const SECURITY = {
     },
     {
       heading: 'Your data leaves with you',
-      body: 'Export your documentation at any time: the whole record as JSON, or with its photos and files as a ZIP (up to {{BACKUP_MAX_OBJECTS}} of them, and 2 GB). The main tables download as CSV or Excel, and reports as PDF or Word. Stored logins are never in an export, so read those out before you leave. There is no contract and no exit fee. See [your organization’s data](/help/accounts-and-security/#look-after-your-organization-s-data).',
+      body: 'Export your documentation at any time: the whole record as JSON, or with its photos and files as a ZIP (up to {{BACKUP_MAX_OBJECTS}} of them, and 2 GB). The main tables download as CSV or Excel, and reports as PDF or Word. Stored logins are never in an export, so read those out before you leave. There is no long-term contract and no exit fee. See [your organization’s data](/help/accounts-and-security/#look-after-your-organization-s-data).',
     },
     {
       heading: 'How the software is built',

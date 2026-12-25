@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import {
   API_ERROR,
   CRON_INTERVAL_SECONDS,
+  DEFAULT_ORGANIZATION_ID,
   GUEST_PASS_PATH_PREFIX,
   HTTP_STATUS,
   MCP_ENDPOINT,
@@ -115,6 +116,7 @@ import {
   sweepExpiredSecretLinks,
 } from './routes/secret-links.ts';
 import { serviceEntryRoutes } from './routes/service-entries.ts';
+import { sendDueNotices, serviceNoticeRoutes } from './routes/service-notices.ts';
 import { serviceRequestRoutes } from './routes/service-requests.ts';
 import { sharePublicRoutes, shareRoutes } from './routes/shares.ts';
 import { signoffRoutes } from './routes/signoffs.ts';
@@ -246,6 +248,7 @@ app.route('/api/users', userRoutes);
 app.route('/api', invitationRoutes);
 app.route('/api/organization/billing', billingRoutes);
 app.route('/api/organization', organizationRoutes);
+app.route('/api/platform/notices', serviceNoticeRoutes);
 app.route('/api/platform', platformRoutes);
 app.route('/api/clients', clientRoutes);
 app.route('/api', archiveRoutes);
@@ -463,6 +466,21 @@ export async function scheduledFor(
   return settled && rest;
 }
 
+/**
+ * The operator's notices to every organization (worker/routes/service-notices.ts),
+ * a batch a run. They are the installation's rather than any one customer's, so
+ * they are one job of the run, logged under its own organization.
+ */
+async function sendNotices(env: Env, now: number): Promise<boolean> {
+  return await runJobs(DEFAULT_ORGANIZATION_ID, [
+    {
+      event: 'service_notice',
+      message: 'sent due service notices',
+      run: async () => await sendDueNotices(env.DB, loadConfig(env), now),
+    },
+  ]);
+}
+
 /** One organization's webhook deliveries whose retry is due, attempted again. */
 async function retryWebhooksFor(env: Env, organizationId: string, now: number): Promise<boolean> {
   const config = loadConfig(env);
@@ -526,12 +544,12 @@ function inTurn(organizationIds: readonly string[], now: number): string[] {
 /**
  * The cron trigger (wrangler.jsonc `triggers.crons`, every five minutes): the
  * scheduled work above, for each organization in turn. What takes a moment is
- * done for all of them first. Webhook retries, which wait for other people's
- * servers, and backups, which move whole archives, come after, and stop
- * starting more in time for the run to end: one organization's slow receiver or
- * large backup holds up nobody's cleaning up, and the next run goes on from
- * there. One organization's failure never costs the next one its turn. Nothing
- * else runs on a schedule.
+ * done for all of them first, then a batch of the operator's notices is sent.
+ * Webhook retries, which wait for other people's servers, and backups, which
+ * move whole archives, come after, and stop starting more in time for the run
+ * to end: one organization's slow receiver or large backup holds up nobody's
+ * cleaning up, and the next run goes on from there. One organization's failure
+ * never costs the next one its turn. Nothing else runs on a schedule.
  */
 async function scheduled(
   controller: ScheduledController,
@@ -564,6 +582,9 @@ async function scheduled(
     }
   };
   await forEach(async (organizationId) => await scheduledFor(env, organizationId, now));
+  if (!(await sendNotices(env, now))) {
+    failed.add(DEFAULT_ORGANIZATION_ID);
+  }
   await forEach(
     async (organizationId) => await retryWebhooksFor(env, organizationId, now),
     SCHEDULED_WEBHOOKS_MAX_MS,

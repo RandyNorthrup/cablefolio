@@ -38,7 +38,7 @@ import {
 } from './billing/worker.ts';
 import { TEST_STRIPE } from './fixtures.ts';
 import { apiClient, call, errorCode, login, signInAs } from './helpers.ts';
-import { freshStart, type IdentityWorker } from './identity.ts';
+import { freshStart, type IdentityWorker, statusOf } from './identity.ts';
 import { createSite } from './site.ts';
 import { createTenant } from './tenancy.ts';
 import type { AuditEvent } from '../shared/schemas/audit.ts';
@@ -501,6 +501,66 @@ describe('Checkout and the Billing Portal', () => {
     const unsubscribed = await createTenant(`new-${stripeToken()}`, PASSWORD, { tier: 'pro' });
     const none = await as(worker, unsubscribed.cookie, '/api/organization/billing/portal', 'POST');
     expect(none.status).toBe(HTTP_STATUS.BAD_REQUEST);
+  });
+
+  it('open the portal at the cancellation of the subscription, and return to Billing after it', async () => {
+    const { tenant, customer, subscriptionId } = await subscribedTenant(worker, PASSWORD);
+    const portal = async (json: unknown) =>
+      await as(worker, tenant.cookie, '/api/organization/billing/portal', 'POST', json);
+    expect(await statusOf(portal({ cancel: true }))).toBe(HTTP_STATUS.OK);
+    const [request] = await stripeRequests(subscriptionId);
+    expect(request).toMatchObject({
+      path: '/v1/billing_portal/sessions',
+      form: {
+        customer,
+        return_url: 'http://localhost/billing',
+        'flow_data[type]': 'subscription_cancel',
+        'flow_data[subscription_cancel][subscription]': subscriptionId,
+        'flow_data[after_completion][type]': 'redirect',
+        'flow_data[after_completion][redirect][return_url]': 'http://localhost/billing',
+      },
+    });
+    const [opened] = await auditOf(tenant.cookie, 'billing_portal_opened');
+    expect(opened?.detail).toBe('to cancel the subscription');
+    // Without `cancel` it is the portal's front page, as it always was.
+    for (const json of [{}, { cancel: false }]) {
+      expect(await statusOf(portal(json))).toBe(HTTP_STATUS.OK);
+    }
+    expect(await stripeRequests(subscriptionId)).toHaveLength(1);
+    expect(await statusOf(portal({ cancel: 'yes' }))).toBe(HTTP_STATUS.BAD_REQUEST);
+  });
+
+  it('open no cancellation where there is nothing to cancel, or it is canceled already', async () => {
+    const cancel = async (cookie: string) =>
+      await as(worker, cookie, '/api/organization/billing/portal', 'POST', { cancel: true });
+    const unsubscribed = await createTenant(`none-${stripeToken()}`, PASSWORD, { tier: 'pro' });
+    expect(await statusOf(cancel(unsubscribed.cookie))).toBe(HTTP_STATUS.CONFLICT);
+    const { tenant, customer, subscriptionId } = await subscribedTenant(worker, PASSWORD);
+    const told = async (type: string, shape: { status?: string; cancelAt?: number }) => {
+      const response = await deliver(
+        worker,
+        stripeEvent({
+          type,
+          created: nowSeconds() + 1,
+          object: subscriptionObject({
+            id: subscriptionId,
+            customer,
+            organizationId: tenant.organizationId,
+            ...shape,
+          }),
+        }),
+      );
+      expect(response.status).toBe(HTTP_STATUS.OK);
+    };
+    await told('customer.subscription.updated', { cancelAt: nowSeconds() + SECONDS_PER_DAY });
+    const ending = await cancel(tenant.cookie);
+    expect(ending.status).toBe(HTTP_STATUS.CONFLICT);
+    expect(await ending.text()).toContain('already set to end');
+    await told('customer.subscription.deleted', { status: 'canceled' });
+    expect(await statusOf(cancel(tenant.cookie))).toBe(HTTP_STATUS.CONFLICT);
+    // The portal itself still opens: the invoices are there.
+    const invoices = await as(worker, tenant.cookie, '/api/organization/billing/portal', 'POST');
+    expect(invoices.status).toBe(HTTP_STATUS.OK);
   });
 
   it('answer 502 with Stripe’s words when Stripe refuses', async () => {

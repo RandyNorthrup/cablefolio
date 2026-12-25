@@ -5253,7 +5253,7 @@
     "gap": "T3",
     "label": "T3-NO-WAY-IN: the sign-in page stops linking to the accessibility and privacy pages",
     "file": "src/pages/LoginPage.tsx",
-    "find": "      <DocsLinks className={styles['docs']} linkClassName={styles['link']} />\n",
+    "find": "      <DocsLinks className={styles['docs']} linkClassName={styles['link']} terms={terms} />\n",
     "replace": "",
     "project": "client",
     "tests": ["src/pages/LoginPage.test.tsx"],
@@ -7815,8 +7815,8 @@
     "gap": "S3-6",
     "label": "S3-READ-ONLY-PORTAL: a lapsed organization's client portal can no longer raise a request",
     "file": "worker/http/plan.ts",
-    "find": "  const open =\n    portal ||\n    OWN_ACCOUNT.test(path) ||",
-    "replace": "  const open =\n    OWN_ACCOUNT.test(path) ||",
+    "find": "  const open = portal || OWN_ACCOUNT.test(path) || opens(OPEN_WHEN_READ_ONLY, method, path);",
+    "replace": "  const open = OWN_ACCOUNT.test(path) || opens(OPEN_WHEN_READ_ONLY, method, path);",
     "project": "worker",
     "tests": ["test/entitlements.test.ts"],
     "expectedFailure": {
@@ -14724,7 +14724,7 @@
     "expectedFailure": {
       "file": "site/src/site.test.tsx",
       "test": "the built site dates a legal page by the change of the name in it as well as of its own text",
-      "diagnostic": "AssertionError: expected [ '2026-11-13', '2026-11-13', …(2) ] to deeply equal [ '2026-11-20', '2026-11-20', …(2) ]"
+      "diagnostic": "AssertionError: expected [ '2026-11-13', '2026-11-13' ] to deeply equal [ '2026-11-20', '2026-11-13' ]"
     }
   },
   {
@@ -14815,8 +14815,8 @@
     "gap": "W23-billing",
     "label": "plan change: a subscription set to end is moved to another plan",
     "file": "worker/routes/billing.ts",
-    "find": "  if (organization.cancelAtPeriodEnd) {\n    throw conflict(",
-    "replace": "  if (organization.graceEndsAt !== null) {\n    throw conflict(",
+    "find": "  if (organization.cancelAtPeriodEnd) {\n    throw conflict(\n",
+    "replace": "  if (organization.graceEndsAt !== null) {\n    throw conflict(\n",
     "project": "worker",
     "tests": ["test/plan-change.test.ts"],
     "expectedFailure": {
@@ -14935,6 +14935,748 @@
       "file": "test/packaging.test.ts",
       "test": "the subscriber number the price lock keeps says nothing of a founding price once the subscription has ended",
       "diagnostic": "to match object"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: an address nobody confirmed is mailed",
+    "file": "worker/db/service-notices.ts",
+    "find": "AND e.verified_at IS NOT NULL\n",
+    "replace": "\n",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches mails owners and organization-wide admins with a confirmed address, and nobody else",
+      "diagnostic": "to deeply equal { organizations: 1, people: 2, …(1) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the installation's own organization is mailed",
+    "file": "worker/db/service-notices.ts",
+    "find": "m.organization_id <> ?1 AND",
+    "replace": "(m.organization_id <> ?1 OR 1) AND",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches mails owners and organization-wide admins with a confirmed address, and nobody else",
+      "diagnostic": "to deeply equal { organizations: 1, people: 2, …(1) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: an admin limited to one client is mailed",
+    "file": "worker/db/users.ts",
+    "find": "m.role IN ('owner', 'admin') AND m.client_scope IS NULL",
+    "replace": "m.role IN ('owner', 'admin')",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches leaves out an admin limited to one client",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a person who manages two organizations counts twice",
+    "file": "worker/db/service-notices.ts",
+    "find": "count(DISTINCT m.user_id) AS people",
+    "replace": "count(m.user_id) AS people",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches mails a person who manages several organizations once, naming each",
+      "diagnostic": "to deeply equal { organizations: 2, people: 1, …(1) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: somebody who left before their turn counts as sent",
+    "file": "worker/routes/service-notices.ts",
+    "find": "settleNoticeDelivery(db, delivery, 'skipped', now)",
+    "replace": "settleNoticeDelivery(db, delivery, 'sent', now)",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "whom a service notice reaches never mails somebody removed before their turn, nor counts them as sent or failed",
+      "diagnostic": "to match object { recipients: 3, sent: 1, …(3) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a test goes to an address the operator has not confirmed",
+    "file": "worker/routes/service-notices.ts",
+    "find": "claim === null || claim.verifiedAt === null",
+    "replace": "claim === null",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice sends no test to an address the operator has not confirmed",
+      "diagnostic": "expected 204 to be 400"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: sending one leaves another entry in the audit log",
+    "file": "worker/routes/service-notices.ts",
+    "find": "await audit(c, 'service_notice_sent', {",
+    "replace": "await audit(c, 'support_access_viewed', {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice keeps what was said, lists it, and enters it in the audit log",
+      "diagnostic": "expected undefined to be 'terms: “New terms” to 1 person in 1 o…'"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a request sent again is taken for a new notice",
+    "file": "worker/db/service-notices.ts",
+    "find": "error.message.includes('UNIQUE constraint failed')) {\n      return false;",
+    "replace": "error.message.includes('UNIQUE constraint failed')) {\n      return true;",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice makes one notice of a request sent twice, and refuses its id for other words",
+      "diagnostic": "expected 201 to be 200"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a notice's id is taken for other words",
+    "file": "worker/routes/service-notices.ts",
+    "find": "if (!isSame(notice, input)) {",
+    "replace": "if (!isSame(notice, notice)) {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice makes one notice of a request sent twice, and refuses its id for other words",
+      "diagnostic": "expected 200 to be 409"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: sending is not counted against the hour's mails",
+    "file": "worker/routes/service-notices.ts",
+    "find": "serviceNoticeRoutes.post('/', perAccountQuota(ACCOUNT_MAIL_QUOTA), async",
+    "replace": "serviceNoticeRoutes.post('/', async",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "sending a service notice needs mail to be set up, and counts against the account’s mails an hour",
+      "diagnostic": "expected 201 to be 429"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the cron run sends none",
+    "file": "worker/index.ts",
+    "find": "if (!(await sendNotices(env, now))) {",
+    "replace": "if (typeof sendNotices !== 'function') {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices goes out with the cron run, once",
+      "diagnostic": "expected [] to deeply equal [ 'harbor-owner@customer.test' ]"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a run sends more than its batch",
+    "file": "worker/db/service-notices.ts",
+    "find": "ORDER BY next_attempt_at, notice_id, user_id LIMIT ?2",
+    "replace": "ORDER BY next_attempt_at, notice_id, user_id LIMIT ?2 * 2",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices sends a bounded batch a run and goes on in the next",
+      "diagnostic": "expected 53 to be 50"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a run sends what another run claimed",
+    "file": "worker/routes/service-notices.ts",
+    "find": "if (!(await claimNoticeDelivery(db, delivery, now))) {",
+    "replace": "if (!(await claimNoticeDelivery(db, delivery, now)) && delivery.attempts > 0) {",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices mails each person once when two runs overlap",
+      "diagnostic": "to be 5"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a claimed delivery can be claimed again",
+    "file": "worker/db/service-notices.ts",
+    "find": "AND user_id = ?2 AND status = 'waiting' AND next_attempt_at <= ?3",
+    "replace": "AND user_id = ?2 AND next_attempt_at <= ?3",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices gives a delivery to one claim only",
+      "diagnostic": "expected true to be false"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a delivery its run left behind is sent again",
+    "file": "worker/db/service-notices.ts",
+    "find": "SET status = 'failed', settled_at = ?1, claimed_at = NULL",
+    "replace": "SET status = 'waiting', settled_at = ?1, claimed_at = NULL",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices fails a delivery whose run stopped after claiming it, and never sends it again",
+      "diagnostic": "to match object { waiting: +0, failed: 1 }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a refused mail is tried without end",
+    "file": "worker/db/service-notices.ts",
+    "find": "SERVICE_NOTICE_RETRY_MINUTES[attempts] : undefined",
+    "replace": "SERVICE_NOTICE_RETRY_MINUTES[0] : undefined",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices tries a refused mail again, longer apart each time, and then gives up on it",
+      "diagnostic": "to be called"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a refused mail fails at once",
+    "file": "worker/db/service-notices.ts",
+    "find": "outcome === 'refused' ? SERVICE_NOTICE_RETRY_MINUTES[attempts] : undefined",
+    "replace": "undefined",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "the scheduled sending of service notices counts a mail that went on its second try as sent, and one refusal costs the others nothing",
+      "diagnostic": "to match object { sent: 1, waiting: 1, failed: +0 }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a customer's owner reads and sends them",
+    "file": "worker/routes/service-notices.ts",
+    "find": "  assertOperator(c);\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "who may read and send service notices refuses a customer’s owner and the installation’s own plain member",
+      "diagnostic": "to be 403"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a deleted account's deliveries stay",
+    "file": "migrations/0142_service_notices.sql",
+    "find": "user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE",
+    "replace": "user_id TEXT NOT NULL",
+    "project": "worker",
+    "tests": ["test/service-notices.test.ts"],
+    "expectedFailure": {
+      "file": "test/service-notices.test.ts",
+      "test": "what a service notice keeps holds no address, and loses a purged organization’s deliveries but not its counts",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a delivery settled twice is counted twice",
+    "file": "migrations/0142_service_notices.sql",
+    "find": "WHEN NEW.status <> OLD.status AND NEW.status IN",
+    "replace": "WHEN NEW.status IN",
+    "project": "node",
+    "tests": ["scripts/migrations.test.ts"],
+    "expectedFailure": {
+      "file": "scripts/migrations.test.ts",
+      "test": "migration 0142 (service notices) counts each delivery once as it is settled, and keeps the counts when the account goes",
+      "diagnostic": "to deeply equal { Object (sent, failed, ...) }"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the operator's words are markup in the mail",
+    "file": "worker/email/document.ts",
+    "find": "${escapeHtml(line).replaceAll('\\n', '<br>')}",
+    "replace": "${line.replaceAll('\\n', '<br>')}",
+    "project": "node",
+    "tests": ["worker/email/templates.test.ts"],
+    "expectedFailure": {
+      "file": "worker/email/templates.test.ts",
+      "test": "the mail templates writes the operator’s notice as they typed it: escaped, its line breaks kept, its links text",
+      "diagnostic": "to contain '>Pro costs &lt;b&gt;6&lt;/b&gt; dolla"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the mail runs its lines together",
+    "file": "worker/email/document.ts",
+    "find": "${escapeHtml(line).replaceAll('\\n', '<br>')}",
+    "replace": "${escapeHtml(line)}",
+    "project": "node",
+    "tests": ["worker/email/templates.test.ts"],
+    "expectedFailure": {
+      "file": "worker/email/templates.test.ts",
+      "test": "the mail templates writes the operator’s notice as they typed it: escaped, its line breaks kept, its links text",
+      "diagnostic": "to contain '>Pro costs &lt;b&gt;6&lt;/b&gt; dolla"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the mail does not say why the person gets it",
+    "file": "worker/email/templates.ts",
+    "find": "[input.subject, intro, input.body, why].join",
+    "replace": "[input.subject, intro, input.body].join",
+    "project": "node",
+    "tests": ["worker/email/templates.test.ts"],
+    "expectedFailure": {
+      "file": "worker/email/templates.test.ts",
+      "test": "the mail templates says in a notice who it is from, why the person gets it, and that it is not marketing",
+      "diagnostic": "to contain 'You get it because"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: sending again after a lost reply makes a second one",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "send.mutate({ ...ready, id }",
+    "replace": "send.mutate({ ...ready, id: newClientId() }",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page keeps one id for a notice whose reply was lost, so sending again makes no second one",
+      "diagnostic": "expected 2 to be 1"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: the confirmation does not repeat the count",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "t('service_notices.confirm_send', { subject: ready.subject, people, organizations })",
+    "replace": "ready.subject",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page tests a notice on the operator, and sends it only once the count is confirmed",
+      "diagnostic": "Send “Prices change” to 12 people in 9 organizations?"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: a notice that reaches nobody can be sent",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "disabled={test.isPending || audience.people === 0}",
+    "replace": "disabled={test.isPending}",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page offers no test without a confirmed address, and nothing to send when nobody is reached",
+      "diagnostic": "Received element is not disabled"
+    }
+  },
+  {
+    "gap": "W23-notices",
+    "label": "service notices: writing one is offered without mail",
+    "file": "src/components/ServiceNotices.tsx",
+    "find": "        mail ? (\n          <button",
+    "replace": "        mail || !mail ? (\n          <button",
+    "project": "client",
+    "tests": ["src/pages/PlatformPage.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/PlatformPage.test.tsx",
+      "test": "service notices on the Platform page says so where mail is not set up, and still lists what was sent",
+      "diagnostic": "expected document not to contain element"
+    }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: sign-up can open while the terms name no law",
+    "file": "site/src/checks.ts",
+    "find": "    ...(config.legal.state === null\n",
+    "replace": "    ...(config.legal.state === undefined\n",
+    "project": "node",
+    "tests": ["site/src/checks.test.ts"],
+    "expectedFailure": {
+      "file": "site/src/checks.test.ts",
+      "test": "checkOpening refuses to open sign-up until the terms name a law and an address",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: the legal pages do not say that they are not in force yet",
+    "file": "site/src/pages/company.tsx",
+    "find": "  const pending = spec.hosted && context.waitlist;\n",
+    "replace": "  const pending = spec.hosted && !context.waitlist;\n",
+    "project": "node",
+    "tests": ["site/src/site.test.tsx"],
+    "expectedFailure": {
+      "file": "site/src/site.test.tsx",
+      "test": "the built site says on the hosted service’s legal pages that they are not in force until it opens",
+      "diagnostic": "Not in force yet."
+    }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: contact messages are kept past the time the privacy policy gives",
+    "file": "site/worker/store.ts",
+    "find": "    db.prepare('DELETE FROM contact_messages WHERE created_at < ?').bind(before),\n",
+    "replace": "",
+    "project": "site-worker",
+    "tests": ["site/test/forms.test.ts"],
+    "expectedFailure": {
+      "file": "site/test/forms.test.ts",
+      "test": "the daily run deletes what the privacy policy says is no longer kept, and nothing newer",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-promises",
+    "label": "website: an early-access request is deleted by the day it was first made",
+    "file": "site/worker/store.ts",
+    "find": "DELETE FROM waitlist WHERE updated_at < ?",
+    "replace": "DELETE FROM waitlist WHERE created_at < ?",
+    "project": "site-worker",
+    "tests": ["site/test/forms.test.ts"],
+    "expectedFailure": {
+      "file": "site/test/forms.test.ts",
+      "test": "the daily run deletes what the privacy policy says is no longer kept, and nothing newer",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: an organization that never accepted them changes its map",
+    "file": "worker/http/plan.ts",
+    "find": "    assertTermsAccepted(organization, config.terms);\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service refuse every write until they are accepted, naming why, whatever the route",
+      "diagnostic": "to deeply equal []"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: a client's portal sign-in is held to the organization's terms",
+    "file": "worker/http/plan.ts",
+    "find": "  if (writes && !portal && !OWN_ACCOUNT",
+    "replace": "  if (writes && !OWN_ACCOUNT",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service do not hold back a client’s portal sign-in, whose terms they are not",
+      "diagnostic": "expected 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: whoever does not agree cannot have the organization deleted",
+    "file": "worker/http/plan.ts",
+    "find": "[ACCEPT_TERMS, ...DELETION_ROUTES];",
+    "replace": "[ACCEPT_TERMS];",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service let whoever does not agree have the organization deleted, and think better of it",
+      "diagnostic": "expected 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: a later version stops the work of an organization that agreed to an earlier one",
+    "file": "worker/http/plan.ts",
+    "find": "  if (termsOf(organization, terms)?.state === 'needed') {",
+    "replace": "  if ((termsOf(organization, terms)?.state ?? 'accepted') !== 'accepted') {",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service once changed are told of and refuse nothing, and both versions stay on the record",
+      "diagnostic": "expected 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the installation's own organization is asked to agree",
+    "file": "worker/http/plan.ts",
+    "find": "  if (terms === null || organization.tier === null) {",
+    "replace": "  if (terms === null) {",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service are never asked of the installation’s own organization",
+      "diagnostic": "to be null"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: a member accepts them for the organization",
+    "file": "worker/routes/organizations.ts",
+    "find": "  if (!canManageUsers(actor.role) || actor.clientScope !== null) {\n    throw forbidden(\n      'Only the owner, or an admin not limited to one client, agrees",
+    "replace": "  if (actor.clientScope !== null) {\n    throw forbidden(\n      'Only the owner, or an admin not limited to one client, agrees",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service are not a member’s to accept, nor an admin’s who is limited to one client; an admin’s they are",
+      "diagnostic": "to be 403"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: a version nobody was shown is accepted",
+    "file": "worker/routes/organizations.ts",
+    "find": "  if (version !== terms.version) {",
+    "replace": "  if (version > terms.version) {",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "the terms of service are accepted only in the version in force, not one a page left open still shows",
+      "diagnostic": "to be 409"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: Checkout asks for no agreement to the terms and the renewal",
+    "file": "worker/routes/billing.ts",
+    "find": "        ...checkoutConsent(c.get('config').terms, interval),\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/terms.test.ts"],
+    "expectedFailure": {
+      "file": "test/terms.test.ts",
+      "test": "Checkout under terms of service asks for agreement to them, and says the plan renews every month until it is canceled",
+      "diagnostic": "to be 'required'"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "billing: a subscription already set to end is canceled again",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (organization.cancelAtPeriodEnd) {\n    throw conflict('The subscription is already",
+    "replace": "  if (organization.cancelAtPeriodEnd && organization.paidSeats === null) {\n    throw conflict('The subscription is already",
+    "project": "worker",
+    "tests": ["test/billing.test.ts"],
+    "expectedFailure": {
+      "file": "test/billing.test.ts",
+      "test": "Checkout and the Billing Portal open no cancellation where there is nothing to cancel, or it is canceled already",
+      "diagnostic": "to be 409"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the box that agrees to them starts ticked",
+    "file": "src/components/forms/TermsForm.tsx",
+    "find": "useState(false)",
+    "replace": "useState(true)",
+    "project": "client",
+    "tests": ["src/auth/TermsGate.test.tsx"],
+    "expectedFailure": {
+      "file": "src/auth/TermsGate.test.tsx",
+      "test": "the terms gate holds an owner at the terms, the box empty, until they are accepted, and then opens the app",
+      "diagnostic": "Received element is checked"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: nobody can work offline before they are accepted",
+    "file": "src/auth/TermsGate.tsx",
+    "find": "    !online ||\n",
+    "replace": "",
+    "project": "client",
+    "tests": ["src/auth/TermsGate.test.tsx"],
+    "expectedFailure": {
+      "file": "src/auth/TermsGate.test.tsx",
+      "test": "the terms gate holds nobody offline, where nothing could be accepted",
+      "diagnostic": "Unable to find role"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: the day is not kept, so every night sends it again",
+    "file": "worker/routes/billing.ts",
+    "find": "  await setRenewalReminded(db, organization.id, day);\n",
+    "replace": "  await setRenewalReminded(db, '', day);\n",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder tells the owner and the organization-wide admins, at confirmed addresses, once for two nights",
+      "diagnostic": "to be '2031-06-12'"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: a night whose every mail was refused counts as sent",
+    "file": "worker/routes/billing.ts",
+    "find": "  if (sent === 0) {\n    return;\n  }\n  await setRenewalReminded",
+    "replace": "  if (sent < 0) {\n    return;\n  }\n  await setRenewalReminded",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder writes nothing while no mail goes out, and tries again the next night",
+      "diagnostic": "to be null"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: a subscription that is ending is said to renew",
+    "file": "worker/billing/state.ts",
+    "find": "  if (state.status !== 'active' || state.cancelAtPeriodEnd) {\n    return null;\n  }\n  const mark",
+    "replace": "  if (state.status !== 'active') {\n    return null;\n  }\n  const mark",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder says nothing of a subscription that is ending, has ended, or is not paid up",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: a monthly plan is never told of its year",
+    "file": "worker/billing/state.ts",
+    "find": "  if (state.interval !== 'month') {\n    return null;\n  }\n  const began",
+    "replace": "  if (state.interval !== null) {\n    return null;\n  }\n  const began",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder counts a monthly plan’s years from the day it began",
+      "diagnostic": "to have a length of 1 but got"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: what is paid is mailed to an address nobody confirmed",
+    "file": "worker/db/users.ts",
+    "find": "ON e.user_id = m.user_id AND e.verified_at IS NOT NULL\n",
+    "replace": "ON e.user_id = m.user_id\n",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder tells the owner and the organization-wide admins, at confirmed addresses, once for two nights",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the website dates them by a commit, not by the version the app asks for",
+    "file": "site/src/pages/company.tsx",
+    "find": "      ? ['Version of', TERMS_VERSION]\n",
+    "replace": "      ? ['Version of', context.lastmod(sources)]\n",
+    "project": "node",
+    "tests": ["site/src/site.test.tsx"],
+    "expectedFailure": {
+      "file": "site/src/site.test.tsx",
+      "test": "the built site dates the terms an organization accepts by the version its app asks for",
+      "diagnostic": "Version of <time"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "terms: the sign-in page links two pages about privacy",
+    "file": "src/docs/DocsLinks.tsx",
+    "find": "page.href !== PRIVACY_NOTICE)",
+    "replace": "page.href !== '')",
+    "project": "client",
+    "tests": ["src/pages/IdentityPages.test.tsx"],
+    "expectedFailure": {
+      "file": "src/pages/IdentityPages.test.tsx",
+      "test": "the sign-in page with Google and Microsoft links the service’s terms and privacy policy, where it has them",
+      "diagnostic": "expected document not to contain element"
+    }
+  },
+  {
+    "gap": "W23-terms",
+    "label": "renewal reminder: another account's proof of an address counts as the manager's",
+    "file": "worker/db/users.ts",
+    "find": "         JOIN user_emails e ON e.user_id = m.user_id AND e.verified_at IS NOT NULL\n",
+    "replace": "         JOIN user_emails e ON e.email = lower(trim(u.email)) AND e.verified_at IS NOT NULL\n",
+    "project": "worker",
+    "tests": ["test/renewal-reminder.test.ts"],
+    "expectedFailure": {
+      "file": "test/renewal-reminder.test.ts",
+      "test": "the renewal reminder leaves out an address that only another account has confirmed",
+      "diagnostic": "to deeply equal"
+    }
+  },
+  {
+    "gap": "W23-owner",
+    "label": "first owner: a sign-up takes the operator's username before the operator signs in",
+    "file": "worker/routes/signup.ts",
+    "find": "  await ensureOwner(c);\n",
+    "replace": "",
+    "project": "worker",
+    "tests": ["test/first-owner.test.ts"],
+    "expectedFailure": {
+      "file": "test/first-owner.test.ts",
+      "test": "the owner of the installation has their account and username when somebody signs up before their first sign-in",
+      "diagnostic": "expected 401 to be 204"
+    }
+  },
+  {
+    "gap": "W23-owner",
+    "label": "first owner: an installation where others signed up first never gets its owner",
+    "file": "worker/auth/first-owner.ts",
+    "find": "  if (await hasMembers(db, DEFAULT_ORGANIZATION_ID)) {",
+    "replace": "  if ((await db.prepare('SELECT id FROM users LIMIT 1').first()) !== null) {",
+    "project": "worker",
+    "tests": ["test/first-owner.test.ts"],
+    "expectedFailure": {
+      "file": "test/first-owner.test.ts",
+      "test": "the owner of the installation gets their account at a sign-in where other organizations have people and this one has nobody",
+      "diagnostic": "expected 401 to be 204"
+    }
+  },
+  {
+    "gap": "W23-owner",
+    "label": "first owner: a taken username keeps everybody from signing in",
+    "file": "worker/auth/first-owner.ts",
+    "find": "    if (!(error instanceof Error && error.message.includes('UNIQUE constraint failed'))) {",
+    "replace": "    if (error instanceof Error) {",
+    "project": "worker",
+    "tests": ["test/first-owner.test.ts"],
+    "expectedFailure": {
+      "file": "test/first-owner.test.ts",
+      "test": "the owner of the installation does not take a username somebody has, and that keeps nobody out",
+      "diagnostic": "expected 409 to be 204"
     }
   }
 ]

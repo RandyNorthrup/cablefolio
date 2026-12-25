@@ -17,6 +17,7 @@ import {
   type VerifyResult,
 } from '../../shared/schemas/identity.ts';
 import { FREE_PLAN_TIER, TRIAL_PLAN_TIER } from '../../shared/schemas/organization.ts';
+import { ensureOwner } from '../auth/first-owner.ts';
 import { hashPassword } from '../auth/password.ts';
 import {
   consumeVerification,
@@ -244,6 +245,7 @@ async function completeSignup(
   if ((await emailHolder(db, pending.email)) !== null) {
     throw conflict('This address already has an account; sign in instead');
   }
+  await ensureOwner(c);
   const start = startingPlan(c.get('config'), pending.plan, now);
   const organization = await createOrganization(db, {
     name: pending.organizationName,

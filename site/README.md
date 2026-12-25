@@ -59,8 +59,9 @@ Then rebuild. `PM_DEV_PORT` and `PM_STATE_DIR` give the run its own port and dat
 Set `signupOpen: true` in `site/config.ts` and redeploy. Every "Join early access" becomes "Start
 free trial" (linking to `trialUrl`), "Sign in" appears in the header, the sentences that say the
 hosted service is not open yet go away, and the waitlist page is no longer built
-(`site/src/site.test.tsx` holds both states). The legal pages are drafts, and they need their
-review first.
+(`site/src/site.test.tsx` holds both states). The legal pages then stop saying that they are not in
+force yet. Set `legal.state` and `legal.postalAddress` first: the terms name the law that applies and
+an address, and `npm run site:check` refuses to open sign-up without them.
 
 ## Deploy the website
 

@@ -43,7 +43,7 @@ export interface Plan {
   readonly staffSeats: number | null;
   /** Photo and file storage per staff seat, in GB, pooled across the organization. */
   readonly storageGbPerSeat: number;
-  /** The first-response target for support. */
+  /** The first-response target for support: aimed for, not guaranteed (the terms say so). */
   readonly support: string;
   /** The plan the free trial runs on. */
   readonly trial: boolean;
@@ -82,7 +82,7 @@ export const PUBLISHED_PLANS: readonly PublicPlan[] = [
     recycleBinDays: 30,
     features: ['share_links', 'competitor_imports', 'scheduled_backups'],
     madeWithFooter: false,
-    support: { response: 'one_business_day', namedContact: false },
+    support: { response: 'two_business_days', namedContact: false },
   },
   {
     tier: 'pro',
@@ -108,7 +108,7 @@ export const PUBLISHED_PLANS: readonly PublicPlan[] = [
       'checklist_templates',
     ],
     madeWithFooter: false,
-    support: { response: 'same_business_day', namedContact: false },
+    support: { response: 'one_business_day', namedContact: false },
   },
   {
     tier: 'business',
@@ -139,7 +139,7 @@ export const PUBLISHED_PLANS: readonly PublicPlan[] = [
       'audit_snapshots',
     ],
     madeWithFooter: false,
-    support: { response: 'four_business_hours', namedContact: true },
+    support: { response: 'one_business_day', namedContact: true },
   },
 ];
 
@@ -176,7 +176,7 @@ export const PLANS: readonly Plan[] = [
     annual: 150,
     staffSeats: publishedPlan('starter').staffSeats,
     storageGbPerSeat: publishedPlan('starter').storage.gb,
-    support: 'Email, first response within 1 business day',
+    support: 'Email, first response within 2 business days',
     trial: false,
   },
   {
@@ -186,7 +186,7 @@ export const PLANS: readonly Plan[] = [
     annual: 250,
     staffSeats: publishedPlan('pro').staffSeats,
     storageGbPerSeat: publishedPlan('pro').storage.gb,
-    support: 'Email, first response the same business day',
+    support: 'Email, first response within 1 business day',
     trial: true,
   },
   {
@@ -196,7 +196,7 @@ export const PLANS: readonly Plan[] = [
     annual: 390,
     staffSeats: publishedPlan('business').staffSeats,
     storageGbPerSeat: publishedPlan('business').storage.gb,
-    support: 'Email, first response within 4 business hours, and a named contact',
+    support: 'Email, first response within 1 business day, and a named contact',
     trial: false,
   },
 ];
@@ -311,7 +311,7 @@ export const MIGRATION_HELP_HOURS = 4;
 
 /** The commercial terms every plan shares. */
 export const COMMERCIAL_TERMS: readonly string[] = [
-  'No contract',
+  'No long-term contract',
   'No minimum',
   'No setup fee',
   'Client portal sign-ins never take a seat',
@@ -321,10 +321,10 @@ export const COMMERCIAL_TERMS: readonly string[] = [
 
 /** The policies the pricing page publishes, each one sentence that stands alone. */
 export const POLICIES: readonly string[] = [
-  'No contract, no minimum, and no setup fee: pay for the staff seats you use, monthly or annually.',
-  `Price lock: a seat’s price does not change for ${String(PRICE_LOCK_MONTHS)} months, then rises by at most ${String(PRICE_RISE_MAX_PERCENT)}% a year with ${String(PRICE_NOTICE_DAYS)} days’ notice; the first ${String(PRICE_KEPT_ORGANISATIONS)} organizations keep their price.`,
+  'No long-term contract, no minimum, and no setup fee: pay for the staff seats you use, monthly or annually. A subscription renews by itself until you cancel it, which takes a moment on the Billing page.',
+  `Price lock: a seat’s price does not change for ${String(PRICE_LOCK_MONTHS)} months from the day your paid subscription starts, then rises at most once a year, by at most ${String(PRICE_RISE_MAX_PERCENT)}%, with ${String(PRICE_NOTICE_DAYS)} days’ notice by email. The first ${String(PRICE_KEPT_ORGANISATIONS)} organizations to pay for a subscription keep their price for as long as it runs. Another plan, or another way to pay, starts at its price of the day, kept in the same way.`,
   `A ${String(SITE.trialDays)}-day trial of Pro for up to ${String(TRIAL_STAFF_SEATS)} staff seats with no card, which you can extend yourself to ${String(TRIAL_EXTENDED_DAYS)} days.`,
-  `${String(MONEY_BACK_DAYS)}-day money-back guarantee on your first annual payment.`,
+  `${String(MONEY_BACK_DAYS)}-day money-back guarantee on your first annual payment: ask within ${String(MONEY_BACK_DAYS)} days of paying, and what you paid for that year is refunded in full.`,
   `Free hands-on migration help, up to ${String(MIGRATION_HELP_HOURS)} hours, on annual plans of ${String(MIGRATION_HELP_MIN_SEATS)} or more seats.`,
   `After a paid plan ends, everything can still be read and exported for ${String(BILLING_CANCELLED_KEEP_DAYS)} days, and the client portal stays open. Then it is deleted, after an email ${String(ORGANIZATION_CANCELLED_NOTICE_DAYS)} days before.`,
 ];
@@ -421,7 +421,11 @@ export const PRICING_FAQ: readonly Faq[] = [
   {
     question: 'Is there a contract or a minimum number of users?',
     answer:
-      'No. There is no contract, no minimum, and no setup fee, and every paid plan takes any number of staff seats. You pay for the staff seats you use, monthly or annually, and can leave whenever you like with an export of your documentation.',
+      'There is no long-term contract, no minimum, and no setup fee, and every paid plan takes any number of staff seats. You pay for the staff seats you use, monthly or annually, and the subscription renews until you cancel it on the Billing page. Cancel whenever you like: you keep what you paid for until that period ends, and can export your documentation.',
+  },
+  {
+    question: 'Who can buy the hosted service?',
+    answer: `Businesses and other organizations in the United States. It is not sold for personal use, and not yet sold in other countries. Anybody, anywhere, can [run their own copy](${SITE.selfHostingUrl}) for free.`,
   },
   {
     question: 'Is there a free trial?',
@@ -429,11 +433,11 @@ export const PRICING_FAQ: readonly Faq[] = [
   },
   {
     question: 'Will my price go up?',
-    answer: `A seat’s price does not change for ${String(PRICE_LOCK_MONTHS)} months. After that it rises by at most ${String(PRICE_RISE_MAX_PERCENT)}% a year, with ${String(PRICE_NOTICE_DAYS)} days’ notice. The first ${String(PRICE_KEPT_ORGANISATIONS)} organizations keep their price.`,
+    answer: `A seat’s price does not change for ${String(PRICE_LOCK_MONTHS)} months from the day your paid subscription starts. After that it rises at most once a year, by at most ${String(PRICE_RISE_MAX_PERCENT)}%, with ${String(PRICE_NOTICE_DAYS)} days’ notice by email. The first ${String(PRICE_KEPT_ORGANISATIONS)} organizations to pay for a subscription keep their price for as long as it runs. Another plan, or another way to pay, starts at its price of the day, kept in the same way.`,
   },
   {
     question: 'Can I get my money back?',
-    answer: `Yes. Your first annual payment carries a ${String(MONEY_BACK_DAYS)}-day money-back guarantee.`,
+    answer: `Yes. Your first annual payment carries a ${String(MONEY_BACK_DAYS)}-day money-back guarantee: ask at ${SITE.supportEmail} within ${String(MONEY_BACK_DAYS)} days of paying, and what you paid for that year is refunded in full. Other payments are not refunded; a canceled subscription runs to the end of the period you paid for.`,
   },
   {
     question: 'What is a field seat?',

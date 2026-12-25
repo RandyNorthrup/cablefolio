@@ -106,6 +106,8 @@ const BEARER_REFUSED_PATHS: readonly RegExp[] = [
   /^\/api\/users\/me\/organizations(?:\/|$)/u,
   /^\/api\/organization\/sign-in$/u,
   /^\/api\/organization\/preferences$/u,
+  // Agreeing to the service's terms: a person does it, for their organization.
+  /^\/api\/organization\/terms$/u,
   // Per-organization envelope encryption keys, full archive export, deletion
   // scheduling, support grants, and operator administration.
   /^\/api\/organization\/keys(?:\/|$)/u,

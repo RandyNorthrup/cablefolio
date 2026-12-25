@@ -59,7 +59,11 @@ on it. What limits the damage:
   issues, changes, and releases going if the maintainer cannot. Releases are
   built and signed by GitHub Actions, so they need no key from the maintainer's
   computer. The custodian is not a second maintainer and reviews nothing today.
-  This is about the repository, and promises nothing about the paid service.
+- The custodian can also reach what the paid service runs on: the Cloudflare
+  account, the registrar that holds its domain name, and the Stripe account.
+  That lets them keep the service up, or close it in good order as its
+  [terms](https://cablefolio.com/terms/) say, with notice, time to export, and
+  refunds. It is not a promise that somebody will carry the service on.
 - The license lets anyone copy the repository and carry on.
 - The tests, the release steps, and the reasons behind them are in the
   repository and the wiki, not in one person's head.

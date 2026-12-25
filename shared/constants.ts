@@ -98,6 +98,8 @@ export const API_ERROR = {
   SEAT_PURCHASE_REQUIRED: 'seat_purchase_required',
   /** A write in an organization whose subscription lapsed: it is read-only until paid. */
   READ_ONLY: 'read_only',
+  /** A write in an organization that has not agreed to the terms yet (TERMS is set). */
+  TERMS_REQUIRED: 'terms_required',
   /** Billing is not set up on this server, or Stripe could not be reached. */
   BILLING_UNAVAILABLE: 'billing_unavailable',
   /** An upload past the photo and file storage the plan gives the organization's seats. */
@@ -234,7 +236,8 @@ export const SIGNUPS_PER_COMMON_DOMAIN = 60;
 export const EMAIL_TOKEN_MAX_FAILURES_PER_IP = 10;
 /**
  * Mails one signed-in account may cause an hour — invitations, new and sent
- * again, and links to confirm an address: a team's worth, not a mailing list.
+ * again, links to confirm an address, and the operator's service notices and
+ * their tests, a notice counting once: a team's worth, not a mailing list.
  */
 export const ACCOUNT_MAILS_PER_HOUR = 30;
 /** Digits tried after a username taken by someone else ("ana", "ana2", … "ana99"). */
@@ -261,6 +264,13 @@ export const BILLING_INTERVALS = ['month', 'year'] as const;
 /** A past-due subscription keeps everything working this long before the organization is read-only. */
 export const BILLING_GRACE_DAYS = 14;
 export const BILLING_GRACE_SECONDS = BILLING_GRACE_DAYS * 24 * 60 * 60;
+/**
+ * How far ahead of a yearly renewal its reminder is mailed. US renewal laws ask
+ * for one between 25 and 40 days before; the nightly run sends it on the first
+ * night inside this, which leaves three more nights should the mail fail.
+ */
+export const RENEWAL_REMINDER_DAYS = 28;
+export const RENEWAL_REMINDER_SECONDS = RENEWAL_REMINDER_DAYS * 24 * 60 * 60;
 /** A canceled organization stays read-only this long before deletion after notice. */
 export const BILLING_CANCELLED_KEEP_DAYS = 30;
 export const BILLING_CANCELLED_KEEP_SECONDS = BILLING_CANCELLED_KEEP_DAYS * 24 * 60 * 60;
@@ -283,6 +293,29 @@ export const SUPPORT_GRANT_REASON_MAX_LENGTH = 500;
 export const PLATFORM_ORGANIZATIONS_LIMIT = 200;
 /** Recent tenant audit events included in an operator support view. */
 export const SUPPORT_VIEW_AUDIT_LIMIT = 25;
+
+// --- Service notices (migration 0142) ---------------------------------
+
+/** The longest subject and body of the operator's mail to every organization; the table holds the same. */
+export const SERVICE_NOTICE_SUBJECT_MAX_LENGTH = 150;
+export const SERVICE_NOTICE_BODY_MAX_LENGTH = 10_000;
+/** Notices the Platform page lists, newest first. */
+export const SERVICE_NOTICES_LISTED = 200;
+/** Mails one scheduled run sends: 600 an hour, and a small share of the queries a run may make. */
+export const SERVICE_NOTICE_BATCH = 50;
+/**
+ * How long after each failed attempt the next is made; after the last one the
+ * delivery has failed. The last wait is over a day, so a daily sending limit
+ * that ran out has been renewed by then.
+ */
+export const SERVICE_NOTICE_RETRY_MINUTES = [15, 120, 1500] as const;
+/**
+ * A delivery claimed this long ago without an outcome belongs to a run that
+ * stopped: a scheduled run lasts fifteen minutes at most. Nobody knows whether
+ * the mail went, so it counts as failed and is never sent again.
+ */
+export const SERVICE_NOTICE_CLAIM_SECONDS = 30 * 60;
+
 /**
  * The least time Stripe Checkout lets `subscription_data.trial_end` lie ahead
  * (the pinned version's reference: "at least 48 hours in the future").

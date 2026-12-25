@@ -84,6 +84,9 @@ function FieldShell({ id, label, hint, error, warning, children }: FieldShellPro
   );
 }
 
+/** Lines a multiline field opens with unless its form says otherwise. */
+const TEXTAREA_ROWS = 3;
+
 interface TextFieldProps extends BaseProps {
   readonly value: string;
   readonly onChange: (value: string) => void;
@@ -91,6 +94,8 @@ interface TextFieldProps extends BaseProps {
   readonly autoComplete?: string;
   readonly inputMode?: 'text' | 'numeric' | 'decimal' | 'url' | 'email' | 'tel';
   readonly multiline?: boolean;
+  /** How many lines a multiline field opens with; it can be dragged taller. */
+  readonly rows?: number;
   readonly placeholder?: string | undefined;
   /** A `date` field holds 'YYYY-MM-DD' and opens the device's own picker. */
   readonly type?: 'text' | 'password' | 'date';
@@ -128,6 +133,7 @@ export function TextField({
   autoComplete = 'off',
   inputMode = 'text',
   multiline = false,
+  rows = TEXTAREA_ROWS,
   placeholder,
   type = 'text',
   list,
@@ -155,7 +161,7 @@ export function TextField({
         <textarea
           {...shared}
           className={`${styles['input'] ?? ''} ${styles['textarea'] ?? ''}`}
-          rows={3}
+          rows={rows}
           onChange={(event) => {
             onChange(event.target.value);
           }}
@@ -319,7 +325,8 @@ export function NumberField({
 }
 
 interface CheckboxFieldProps {
-  readonly label: string;
+  /** What it says, as text or with links in it (the terms somebody agrees to). */
+  readonly label: ReactNode;
   readonly checked: boolean;
   readonly onChange: (checked: boolean) => void;
   /** What checking it means, under it and read with it. */

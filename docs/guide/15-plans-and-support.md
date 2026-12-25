@@ -50,7 +50,7 @@ Storage is pooled across the organization. On a paid plan it is a set amount for
 
 ## What we promise
 
-- **Price lock.** {{POLICY_PRICE_LOCK}} {{POLICY_FOUNDING}}
+- **Price lock.** {{POLICY_PRICE_LOCK}} {{POLICY_FOUNDING}} {{POLICY_PRICE_SCOPE}}
 - **Money back.** {{POLICY_MONEY_BACK}}
 - **Moving in.** {{POLICY_MIGRATION_HELP}}
 - **Your data.** If a payment fails, everything keeps working for {{BILLING_GRACE_DAYS}} days. After that, or when a plan ends, the organization is read-only: everything can still be read, reported, and exported, and the client portal keeps working. A canceled organization's data is kept {{BILLING_CANCELLED_KEEP_DAYS}} days, then deleted, after an email to its owner and admins.
@@ -59,7 +59,7 @@ Storage is pooled across the organization. On a paid plan it is a set amount for
 
 Start with this guide: every page covers one part of the app, with what to press and what happens.
 
-How fast a person answers depends on the plan. Answers are given Monday to Friday, in business hours.
+How fast a person answers depends on the plan. These are targets we aim for, not guarantees. A business day is Monday to Friday, 9 to 5 Pacific time, except US federal holidays.
 
 - **Free**: {{SUPPORT_FREE}}.
 - **Starter**: {{SUPPORT_STARTER}}.

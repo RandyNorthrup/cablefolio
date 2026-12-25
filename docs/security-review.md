@@ -51,7 +51,7 @@
   - `POST /api/billing/stripe` verifies HMAC-SHA256 `t.<raw body>` using `constantTimeEqual` (`worker/crypto/hmac.ts`) within `STRIPE_SIGNATURE_TOLERANCE_SECONDS` (5 minutes).
   - Event IDs recorded once in `stripe_events`; conditional updates (`WHERE billing_synced_at <= ?`) prevent out-of-order events from rolling back newer state.
   - Triggers prohibit billing the default installation organization. Customer/subscription IDs are uniquely indexed per organization and never reassigned across tenants.
-  - `enforcePlan` (`worker/http/plan.ts`) guards all gated routes (including bearer tokens, portal users, and MCP endpoint `mcp_server`) with `402 tier_required`, `402 seat_purchase_required`, or `402 read_only`.
+  - `enforcePlan` (`worker/http/plan.ts`) guards all gated routes (including bearer tokens, portal users, and MCP endpoint `mcp_server`) with `402 tier_required`, `402 seat_purchase_required`, or `402 read_only`, and with `403 terms_required` for every write of an organization that has never accepted the service's terms (`TERMS`).
   - Nightly reconciliation cron repairs drift strictly _from_ Stripe.
 
 #### D. Envelope Encryption, Export & Deletion
@@ -69,6 +69,7 @@
 - **Threat:** Unaudited or unilateral operator browsing of customer network records or stored credentials.
 - **Controls:**
   - Operator routes (`/api/platform/organizations`, `/:id`) return the organization's name and short name, plan standing, seat usage, aggregate counts, and, while a support grant is live, its reason and who gave it. They return none of the organization's records or secrets.
+  - Service notices (`/api/platform/notices`) mail the owners and organization-wide admins of every other organization. The operator reads how many people and organizations a notice reaches and how many mails were sent, are waiting, or failed, never who they are. The message is escaped in the mail, and each notice is an audit entry in the operator's own log.
   - Diagnostic inspection (`/:id/support`) requires an active, unrevoked, unexpired support grant created by the tenant's own owner/admin (`support_grants`), is strictly read-only, never reveals credentials, and writes an append-only `support_access_viewed` event into the tenant's own audit log.
 
 #### F. Open Sign-Up Abuse & Injection
@@ -115,7 +116,7 @@ Run against the **staging** Worker environment (with test-mode Stripe keys and s
 
 - [ ] **Tenant isolation (horizontal escalation):** Create two tenant orgs (A and B). Replay every captured request from Org A (GET/POST/PATCH/PUT/DELETE across clients, properties, rooms, racks, items, drops, photos, attachments, R2 keys, notes, credentials, vault, share links, one-time links, import batches, backup destinations, recycle bin, change revert, audit CSV, exposure reports, support grants, key rotation, ZIP export, deletion) using Org B's session cookie and Org B's bearer API token. Confirm every call returns `403` or `404` with zero data leakage in body or timing differences.
 - [ ] **Role escalation (vertical):** Repeat admin/owner routes (`PUT /api/organization/preferences`, billing checkout/portal, invitations, key rotation, support grants, export ZIP, deletion, role changes, credential reveal) as a regular `user`, a `field` seat (both session and pre-demotion API token), and a `client` portal account.
-- [ ] **Session & token boundaries:** Send a valid bearer API token to every session-only route (`/api/organization/billing/*`, `/api/organization/preferences`, `/api/organization/keys*`, `/api/organization/export*`, `/api/organization/deletion`, `/api/organization/support-grants*`, `/api/platform/*`, OIDC link/unlink). Confirm refusal (`401`/`403`).
+- [ ] **Session & token boundaries:** Send a valid bearer API token to every session-only route (`/api/organization/billing/*`, `/api/organization/preferences`, `/api/organization/terms`, `/api/organization/keys*`, `/api/organization/export*`, `/api/organization/deletion`, `/api/organization/support-grants*`, `/api/platform/*`, OIDC link/unlink). Confirm refusal (`401`/`403`).
 - [ ] **CSRF protection:** Attempt state-changing cookie-authenticated requests from a cross-origin page, and with no `Sec-Fetch-Site` and a missing or foreign `Origin`. Confirm refusal.
 - [ ] **OIDC callback attacks:** Test missing `pm_oidc` cookie, mismatched `state`, replayed authorization `code`/`state`, unsigned/`none`-alg ID token, wrong `iss`/`aud`/`nonce`, expired `exp`, and unverified provider email matching an existing account.
 - [ ] **Stripe webhook attacks:** Send unsigned payload, wrong signing secret, timestamp > 5 minutes old/future, tampered raw body, duplicate `event.id`, out-of-order older `created` timestamp, and a customer ID targeting the default organization or another tenant.

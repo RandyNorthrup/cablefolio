@@ -7,9 +7,10 @@ import { logEvent } from '../log.ts';
 // (wrangler.jsonc `send_email`), which needs the Workers Paid plan and a sender
 // domain onboarded to Email Service (docs/self-hosting.md). What it sends — reset
 // links, sign-up and address links, invitations, the note to the managers that
-// a nightly backup failed, and the expiry digest a person opted in to
-// (worker/digest/compose.ts) — is written in worker/email/templates.ts, each in
-// plain text and HTML. Mail is optional: without MAIL_FROM every flow that
+// a nightly backup failed, the operator's notices about the service, the reminder
+// that a plan goes on for another year, and the expiry digest a person opted in
+// to (worker/digest/compose.ts) — is written in worker/email/templates.ts, each
+// in plain text and HTML. Mail is optional: without MAIL_FROM every flow that
 // needs it says so (503 mail_unavailable) before doing anything, as the
 // reset-by-email flow always has; a failed backup shows on the attention list
 // alone, and the digest setting says why it is off.
@@ -53,14 +54,42 @@ export async function sendMail(config: MailConfig, mail: Mail): Promise<void> {
 }
 
 /**
+ * Send each of `recipients` a mail of their own, so that one bad address costs
+ * nobody else theirs: how many went. One that did not is logged as `failed`.
+ */
+export async function sendToEach(
+  config: MailConfig,
+  recipients: readonly string[],
+  mailFor: (to: string) => Mail,
+  failed: string,
+): Promise<number> {
+  let sent = 0;
+  for (const to of recipients) {
+    try {
+      await sendMail(config, mailFor(to));
+      sent += 1;
+    } catch (error) {
+      logEvent({
+        level: 'warn',
+        event: 'mail',
+        message: failed,
+        detail: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return sent;
+}
+
+/**
  * Send a mail where its failure must not change the answer (a reset or a
  * sign-up says the same whatever happens to the mail): true when it went,
- * false when the provider refused it, which is logged with the request's id.
+ * false when the provider refused it, which is logged with the request's id
+ * (the scheduled job has none).
  */
 export async function trySendMail(
   config: MailConfig,
   mail: Mail,
-  requestId: string,
+  requestId?: string,
 ): Promise<boolean> {
   try {
     await sendMail(config, mail);
@@ -69,7 +98,7 @@ export async function trySendMail(
     logEvent({
       level: 'warn',
       event: 'mail',
-      requestId,
+      ...(requestId === undefined ? {} : { requestId }),
       message: 'mail not sent',
       detail: error instanceof Error ? error.message : String(error),
     });

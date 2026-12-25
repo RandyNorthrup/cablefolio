@@ -46,10 +46,12 @@ describe('offline route policy', () => {
     // The account's own administration.
     '/api/organization/billing/checkout',
     '/api/organization/billing/plan',
+    '/api/organization/terms',
     '/api/organization/keys/rotate',
     '/api/organization/deletion',
     '/api/organization/support-grants/grant',
     '/api/platform/organizations/organization/support',
+    '/api/platform/notices/test',
     '/api/billing/stripe',
     '/api/users/me/identities/google',
     '/api/auth/oidc/google/start',

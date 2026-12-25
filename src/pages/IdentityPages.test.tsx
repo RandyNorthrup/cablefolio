@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { API_ERROR, HTTP_STATUS } from '../../shared/constants.ts';
 import { App } from '../App.tsx';
@@ -13,7 +13,7 @@ import { providerOutcome } from './LoginPage.tsx';
 // The ways into an account besides a password, as the sign-in pages draw them:
 // "Continue with Google" where the server is set up for it, the outcome a
 // provider's redirect back carries, the code step it may still owe, the sign-up
-// form, the page a confirmation link opens, and the page an invitation opens,
+// form, what both pages link of the service's terms, the page a confirmation link opens, and the page an invitation opens,
 // for a new address and for an existing account.
 
 vi.mock('../auth/leave.ts', () => ({ leaveFor: vi.fn() }));
@@ -22,6 +22,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.mocked(leaveFor).mockReset();
 });
+
+/** Where a server that has terms of service keeps them. */
+const TERMS = {
+  termsUrl: 'https://service.example/terms/',
+  dpaUrl: 'https://service.example/dpa/',
+  privacyUrl: 'https://service.example/privacy/',
+};
+const SIGN_UP = 'Create account';
 
 /** The signed-out session of a server with sign-up and both providers on. */
 function signedOut(extra: Record<string, unknown> = {}) {
@@ -62,6 +70,27 @@ describe('the sign-in page with Google and Microsoft', () => {
       'href',
       '/signup',
     );
+  });
+
+  it('links the service’s terms and privacy policy, where it has them', async () => {
+    fakeApi({ 'GET /api/auth/session': signedOut({ terms: TERMS }) });
+    render(<App initialPath="/" />);
+    expect(await screen.findByRole('link', { name: /^Terms of service/u })).toHaveAttribute(
+      'href',
+      TERMS.termsUrl,
+    );
+    expect(screen.getByRole('link', { name: /^Privacy policy/u })).toHaveAttribute(
+      'href',
+      TERMS.privacyUrl,
+    );
+    // The service's policy carries the app's notice: one link about privacy, not two.
+    expect(screen.queryByRole('link', { name: 'Privacy' })).not.toBeInTheDocument();
+    cleanup();
+    fakeApi({ 'GET /api/auth/session': signedOut() });
+    render(<App initialPath="/" />);
+    expect(await screen.findByLabelText('Email or username')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Privacy policy/u })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Privacy' })).toBeInTheDocument();
   });
 
   it('draws no provider and no sign-up where the server has neither', async () => {
@@ -172,6 +201,27 @@ describe('the sign-up page', () => {
         plan: 'free',
       });
     });
+  });
+
+  it('says above its button that the terms are asked for next, and links them', async () => {
+    fakeApi({ 'GET /api/auth/session': signedOut({ terms: TERMS }) });
+    render(<App initialPath="/signup" />);
+    const said = await screen.findByText(/^Before your organization opens/u);
+    expect(said).toHaveTextContent(
+      /you will be asked to agree to the Terms of service.* and Data processing agreement.*\. The Privacy policy.* explains how we use what you enter here\.$/u,
+    );
+    expect(
+      within(said)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([TERMS.termsUrl, TERMS.dpaUrl, TERMS.privacyUrl]);
+    const button = screen.getByRole('button', { name: SIGN_UP });
+    expect(said.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    cleanup();
+    fakeApi({ 'GET /api/auth/session': signedOut() });
+    render(<App initialPath="/signup" />);
+    expect(await screen.findByRole('button', { name: SIGN_UP })).toBeInTheDocument();
+    expect(screen.queryByText(/^Before your organization opens/u)).not.toBeInTheDocument();
   });
 
   it('refuses a weak password before sending anything, in the form’s alert', async () => {

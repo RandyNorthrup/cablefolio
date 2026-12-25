@@ -165,6 +165,33 @@ describe('the Billing section', () => {
     expect(api.calls.some((call) => call.path === '/api/organization/billing/portal')).toBe(true);
   });
 
+  it('says before paying that a plan renews by itself, for how long, and how it is canceled', async () => {
+    open('/billing', trial);
+    const button = await screen.findByRole('button', { name: 'Subscribe to Pro, monthly' });
+    const note = screen.getByRole('note');
+    expect(note).toHaveTextContent('The plan renews automatically.');
+    expect(note).toHaveTextContent(/billed again each month or year.*until you cancel/u);
+    expect(note).toHaveTextContent(/cancel here at any time and keep the plan to the end/u);
+    expect(note).toHaveTextContent('Prices are before tax.');
+    expect(note.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('cancels a running subscription from its own button, straight at Stripe’s cancellation', async () => {
+    const api = open('/billing', subscribed, {
+      'POST /api/organization/billing/portal': {
+        status: HTTP_STATUS.OK,
+        body: { url: 'https://billing.stripe.com/p/session/2' },
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel subscription' }));
+    await waitFor(() => {
+      expect(leaveFor).toHaveBeenCalledWith('https://billing.stripe.com/p/session/2');
+    });
+    expect(
+      api.calls.find((call) => call.path === '/api/organization/billing/portal')?.body,
+    ).toEqual({ cancel: true });
+  });
+
   it('says a subscription set to end is ending, and offers no other plan until it is reactivated', async () => {
     open('/billing', {
       ...subscribed,
@@ -172,6 +199,9 @@ describe('the Billing section', () => {
     });
     expect(await screen.findByText('Ends')).toBeInTheDocument();
     expect(screen.queryByText('Renews')).not.toBeInTheDocument();
+    // Nothing is left to cancel; the portal is where it is reactivated.
+    expect(screen.queryByRole('button', { name: 'Cancel subscription' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage billing' })).toBeInTheDocument();
     expect(
       screen.getByText(new RegExp(`set to end on ${formatDay(PERIOD_END)}`, 'u')),
     ).toBeInTheDocument();
@@ -886,7 +916,7 @@ describe('the packaging on Billing', () => {
       within(proCard ?? plans).getByText('50 GB a staff seat, pooled across the organization'),
     ).toBeInTheDocument();
     expect(fact('Price lock')).toContain('does not change for 24 months');
-    expect(fact('Price lock')).toContain('The first 100 organizations to subscribe');
+    expect(fact('Price lock')).toContain('The first 100 organizations to pay for a subscription');
     expect(fact('Money back')).toContain('60-day money-back guarantee');
     expect(fact('Moving in')).toContain('5 or more staff seats');
     expect(fact('Moving in')).toContain(`the support address on your ${APP_NAME} receipts`);

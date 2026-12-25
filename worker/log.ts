@@ -57,7 +57,8 @@ export interface NoteEntry extends BaseEntry {
     | 'backup'
     | 'scheduled'
     | 'digest'
-    | 'organization_deletion';
+    | 'organization_deletion'
+    | 'service_notice';
   readonly message: string;
   readonly detail?: string;
 }

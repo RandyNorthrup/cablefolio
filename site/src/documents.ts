@@ -14,10 +14,11 @@ import {
   guideSlug,
 } from '../../shared/documents.ts';
 import { SITE } from '../config.ts';
-import { RATE_ROW_RETENTION_SECONDS, SITE_NAME } from '../constants.ts';
+import { FORM_RETENTION_MONTHS, RATE_ROW_RETENTION_SECONDS, SITE_NAME } from '../constants.ts';
 import {
   MONEY_BACK_DAYS,
   PLANS,
+  PRICE_KEPT_ORGANISATIONS,
   PRICE_LOCK_MONTHS,
   PRICE_NOTICE_DAYS,
   PRICE_RISE_MAX_PERCENT,
@@ -59,13 +60,24 @@ const SITE_VALUES = {
   SIGN_UP_STATUS: SITE.signupOpen
     ? 'Anybody can sign up.'
     : 'That service is not open yet; you can ask to be told when it is.',
+  HOSTED_STATUS: SITE.signupOpen ? '' : 'The hosted service is not open yet.',
+  LEGAL_STATE:
+    SITE.legal.state === null
+      ? 'the US state that this page will name before the service opens'
+      : `the State of ${SITE.legal.state}`,
+  POSTAL_ADDRESS:
+    SITE.legal.postalAddress === null
+      ? 'The postal address will be here before the service opens.'
+      : `Postal address: ${SITE.legal.postalAddress}.`,
   TRIAL_DAYS: SITE.trialDays,
+  FORM_RETENTION_MONTHS,
   RATE_ROW_RETENTION_HOURS: RATE_ROW_RETENTION_SECONDS / SECONDS_PER_HOUR,
   TRIAL_EXTENDED_DAYS,
   MONEY_BACK_DAYS,
   PRICE_LOCK_MONTHS,
   PRICE_RISE_MAX_PERCENT,
   PRICE_NOTICE_DAYS,
+  PRICE_KEPT_ORGANIZATIONS: PRICE_KEPT_ORGANISATIONS,
   PRICE_SUMMARY: priceSummary(),
   SUPPORT_TARGETS: PLANS.map(
     (plan) => `${plan.name}: ${plan.support.replace(/^Email, /u, '')}`,

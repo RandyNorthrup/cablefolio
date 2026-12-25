@@ -44,6 +44,8 @@ export const BILLING_HREF = '/billing';
 /** What is the organization's own, rather than one account's. */
 export const ORGANIZATION_HREF = '/organization';
 export const AUDIT_LOG_HREF = '/audit-log';
+/** The service's terms, agreed to for the organization: no section, only where the banner about them leads. */
+export const TERMS_HREF = '/terms';
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   {
@@ -139,7 +141,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       {
         href: '/platform',
         label: 'Platform',
-        description: 'Every organization’s plan, usage, and active support grants.',
+        description:
+          'Every organization’s plan, usage, and support grants, and notices to them all.',
         icon: 'shield',
         managersOnly: true,
         platformOnly: true,

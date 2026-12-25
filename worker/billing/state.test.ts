@@ -7,6 +7,7 @@ import {
   BILLING_GRACE_SECONDS,
   BILLING_RECONCILE_HOUR_UTC,
   CRON_INTERVAL_SECONDS,
+  RENEWAL_REMINDER_DAYS,
   SECONDS_PER_DAY,
   SECONDS_PER_HOUR,
 } from '../../shared/constants.ts';
@@ -19,6 +20,7 @@ import {
   offersOf,
   planOfPrice,
   priceOf,
+  renewalToRemindOf,
   type StandingInput,
   standingOf,
   type SubscriptionState,
@@ -33,7 +35,9 @@ import type { StripeSubscription } from './stripe.ts';
 // state a Stripe subscription says (the grace period started once and kept, a
 // Price not sold here leaving the tier as it was), the drift a reconciliation
 // repairs, where an organization stands in every status, how long a canceled
-// one is kept, and the one nightly run.
+// one is kept, the yearly renewal its managers are reminded of (both ways of
+// being billed, the edges of its four weeks, a leap day), and the one nightly
+// run.
 
 const PRICES: StripePrices = {
   starter: { month: 'price_s_m' },
@@ -67,6 +71,7 @@ function subscription(overrides: Partial<StripeSubscription> = {}): StripeSubscr
     id: 'sub_1',
     customer: 'cus_1',
     status: 'active',
+    start_date: AT,
     cancel_at_period_end: false,
     ended_at: null,
     metadata: {},
@@ -362,6 +367,70 @@ describe('keptUntil', () => {
     );
     // A trial that ended earlier changes nothing.
     expect(keptUntil({ endedAt: ISO_AT, trialEndsAt: day(-3) })).toBe(keep(AT));
+  });
+});
+
+/** A moment as Unix seconds. */
+function at(moment: string): number {
+  return Date.parse(moment) / 1000;
+}
+
+describe('renewalToRemindOf', () => {
+  const RENEWS = '2027-06-15T09:30:00.000Z';
+  const began = at('2025-06-15T09:30:00.000Z');
+  const yearly = { ...BLANK, status: 'active', interval: 'year', periodEnd: RENEWS } as const;
+  /** `days` before the renewal, to the second. */
+  const before = (days: number): number => at(RENEWS) - days * SECONDS_PER_DAY;
+
+  it('is the end of a yearly period from four weeks before it until it is past', () => {
+    expect(renewalToRemindOf(yearly, began, null, before(RENEWAL_REMINDER_DAYS) - 1)).toBeNull();
+    expect(renewalToRemindOf(yearly, began, null, before(RENEWAL_REMINDER_DAYS))).toBe(
+      '2027-06-15',
+    );
+    expect(renewalToRemindOf(yearly, began, null, at(RENEWS) - 1)).toBe('2027-06-15');
+    expect(renewalToRemindOf(yearly, began, null, at(RENEWS))).toBeNull();
+  });
+
+  it('is told once for each renewal: last year’s reminder does not stand for this one', () => {
+    expect(renewalToRemindOf(yearly, began, '2027-06-15', before(20))).toBeNull();
+    expect(renewalToRemindOf(yearly, began, '2026-06-15', before(20))).toBe('2027-06-15');
+  });
+
+  it('is the anniversary of a monthly plan’s start, not the end of its month', () => {
+    const monthly = { ...yearly, interval: 'month' } as const;
+    // Thirty days into a month whose period ends in two: the year is what counts.
+    const autumn = { ...monthly, periodEnd: '2026-10-15T09:30:00.000Z' };
+    expect(renewalToRemindOf(autumn, began, null, at('2026-10-13T03:00:00.000Z'))).toBeNull();
+    const may = { ...monthly, periodEnd: '2027-06-15T09:30:00.000Z' };
+    expect(renewalToRemindOf(may, began, null, at('2027-05-20T03:00:00.000Z'))).toBe('2027-06-15');
+    // Over the turn of the year, the next one is next year's.
+    const newYear = at('2025-01-10T00:00:00.000Z');
+    expect(renewalToRemindOf(monthly, newYear, null, at('2026-12-20T03:00:00.000Z'))).toBe(
+      '2027-01-10',
+    );
+    // Begun this month: its first anniversary is eleven months off, not today.
+    expect(renewalToRemindOf(monthly, newYear, null, newYear)).toBeNull();
+  });
+
+  it('puts the anniversary of February 29 on the 28th of a year that has none', () => {
+    const monthly = { ...yearly, interval: 'month' } as const;
+    const leapDay = at('2028-02-29T12:00:00.000Z');
+    expect(renewalToRemindOf(monthly, leapDay, null, at('2029-02-10T03:00:00.000Z'))).toBe(
+      '2029-02-28',
+    );
+    expect(renewalToRemindOf(monthly, leapDay, null, at('2032-02-10T03:00:00.000Z'))).toBe(
+      '2032-02-29',
+    );
+  });
+
+  it('is nothing for a plan that is ending, or is not paid up', () => {
+    const near = before(20);
+    expect(renewalToRemindOf({ ...yearly, cancelAtPeriodEnd: true }, began, null, near)).toBeNull();
+    for (const status of ['trialing', 'past_due', 'unpaid', 'paused', 'canceled', null] as const) {
+      expect(renewalToRemindOf({ ...yearly, status }, began, null, near)).toBeNull();
+    }
+    expect(renewalToRemindOf({ ...yearly, interval: null }, began, null, near)).toBeNull();
+    expect(renewalToRemindOf({ ...yearly, periodEnd: null }, began, null, near)).toBeNull();
   });
 });
 

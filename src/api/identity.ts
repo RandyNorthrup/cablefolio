@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Randy Northrup and the Cablefolio contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { API_ERROR } from '../../shared/constants.ts';
 import { identityListSchema, type OidcProvider } from '../../shared/schemas/identity.ts';
 import {
@@ -11,6 +11,7 @@ import {
 } from '../../shared/schemas/invitation.ts';
 import {
   type BillingCheckout,
+  type BillingPortalInput,
   billingSessionSchema,
   membershipListSchema,
   type OrganizationDeletionRequest,
@@ -34,10 +35,19 @@ import {
   supportGrantListSchema,
   type SwitchOrganization,
 } from '../../shared/schemas/organization.ts';
+import {
+  serviceNoticeAudienceSchema,
+  type ServiceNoticeDraft,
+  serviceNoticeEnvelopeSchema,
+  type ServiceNoticeInput,
+  serviceNoticeListSchema,
+} from '../../shared/schemas/service-notice.ts';
 import { leaveFor } from '../auth/leave.ts';
+import { t } from '../i18n/index.ts';
 import { stopOfflineCopy } from '../offline/stop.ts';
 import { useInvalidatingMutation } from './hooks.ts';
 import { ApiError, apiRequest, NO_CONTENT } from './http.ts';
+import type { TermsAcceptance } from '../../shared/schemas/terms.ts';
 
 // The signed-in person's identity and their organizations: the Google and
 // Microsoft sign-ins linked to the account, confirming its address, the
@@ -58,6 +68,9 @@ export const identityKeys = {
   supportGrants: ['organization', 'support-grants'] as const,
   platformOrganizations: ['platform', 'organizations'] as const,
   platformSupport: (id: string) => ['platform', 'organizations', id, 'support'] as const,
+  serviceNotices: ['platform', 'notices'] as const,
+  serviceNoticeAudience: ['platform', 'notices', 'audience'] as const,
+  serviceNotice: (id: string) => ['platform', 'notices', id] as const,
   prices: ['organization', 'prices'] as const,
   plans: ['organization', 'plans'] as const,
   memberships: ['memberships'] as const,
@@ -99,6 +112,25 @@ export function useOrganization(enabled = true) {
     queryFn: async ({ signal }) =>
       await apiRequest('/api/organization', organizationEnvelopeSchema, { signal }),
   });
+}
+
+/**
+ * Agree to the service's terms for the organization. The answer is the
+ * organization as it now stands, kept at once: the page that held the app back
+ * goes away with it rather than after everything has been read again.
+ */
+export function useAcceptTerms() {
+  const queryClient = useQueryClient();
+  return useInvalidatingMutation(
+    async (input: TermsAcceptance) => {
+      const reply = await apiRequest('/api/organization/terms', organizationEnvelopeSchema, {
+        method: 'POST',
+        body: input,
+      });
+      queryClient.setQueryData(identityKeys.organization, reply);
+    },
+    { done: t('terms.accepted') },
+  );
 }
 
 /**
@@ -178,16 +210,20 @@ export function useChangePlan() {
         method: 'POST',
         body: input,
       }),
-    { done: 'Your plan is changed' },
+    { done: t('billing_page.plan_changed') },
   );
 }
 
-/** Manage the subscription — card, invoices, canceling — on Stripe's Billing Portal. */
+/**
+ * Manage the subscription — card, invoices, canceling — on Stripe's Billing
+ * Portal, or with `cancel` go straight to its page that cancels.
+ */
 export function useOpenBillingPortal() {
   return useMutation({
-    mutationFn: async () => {
+    mutationFn: async (input: BillingPortalInput) => {
       const { url } = await apiRequest('/api/organization/billing/portal', billingSessionSchema, {
         method: 'POST',
+        body: input,
       });
       leaveFor(url);
     },
@@ -424,4 +460,53 @@ export function usePlatformSupportView(organizationId: string | null) {
         { signal },
       ),
   });
+}
+
+/** The operator's notices to every organization, newest first, with how far each has got. */
+export function useServiceNotices() {
+  return useQuery({
+    queryKey: identityKeys.serviceNotices,
+    queryFn: async ({ signal }) =>
+      await apiRequest('/api/platform/notices', serviceNoticeListSchema, { signal }),
+  });
+}
+
+/** One notice with its words. */
+export function useServiceNotice(id: string) {
+  return useQuery({
+    queryKey: identityKeys.serviceNotice(id),
+    queryFn: async ({ signal }) =>
+      await apiRequest(`/api/platform/notices/${id}`, serviceNoticeEnvelopeSchema, { signal }),
+  });
+}
+
+/** How many organizations and people a notice would reach if it were sent now. */
+export function useServiceNoticeAudience() {
+  return useQuery({
+    queryKey: identityKeys.serviceNoticeAudience,
+    queryFn: async ({ signal }) =>
+      await apiRequest('/api/platform/notices/audience', serviceNoticeAudienceSchema, { signal }),
+  });
+}
+
+/** Mail a draft to the signed-in operator alone. */
+export function useTestServiceNotice() {
+  return useInvalidatingMutation(
+    async (draft: ServiceNoticeDraft) => {
+      await apiRequest('/api/platform/notices/test', NO_CONTENT, { method: 'POST', body: draft });
+    },
+    { done: t('service_notices.test_sent') },
+  );
+}
+
+/** Queue a notice for everybody it reaches; the server's schedule sends it. */
+export function useSendServiceNotice() {
+  return useInvalidatingMutation(
+    async (input: ServiceNoticeInput) =>
+      await apiRequest('/api/platform/notices', serviceNoticeEnvelopeSchema, {
+        method: 'POST',
+        body: input,
+      }),
+    { done: t('service_notices.on_its_way') },
+  );
 }

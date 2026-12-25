@@ -9,7 +9,6 @@ import {
   USERNAME_SUFFIX_ATTEMPTS,
 } from '../../shared/constants.ts';
 import { type AppLocale, normalizeLocale } from '../../shared/i18n/core.ts';
-import { canManageUsers } from '../../shared/roles.ts';
 import { looksLikeEmail } from '../../shared/schemas/identity.ts';
 import { base64UrlEncode } from '../crypto/base64url.ts';
 import { sha256Hex } from '../crypto/hex.ts';
@@ -169,12 +168,6 @@ export function toUser(record: UserRecord): User {
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };
-}
-
-/** Every account of the installation; the first sign-in seeds the owner when there is none. */
-export async function countUsers(db: D1Database): Promise<number> {
-  const row = await selectOne<{ total: number }>(db.prepare('SELECT count(*) AS total FROM users'));
-  return row?.total ?? 0;
 }
 
 /** The organization's members: owner, admins, then everyone else by username. */
@@ -545,10 +538,47 @@ export async function consumeResetToken(
   return (spent?.meta.changes ?? 0) > 0;
 }
 
+/**
+ * SQL for a membership `m` that manages its whole organization: its owner, or
+ * an admin not limited to one client. They are who hears about the organization
+ * itself, from the app (below) and from the operator (worker/db/service-notices.ts).
+ */
+export const MANAGES_ORGANIZATION = "(m.role IN ('owner', 'admin') AND m.client_scope IS NULL)";
+
 /** Every unscoped owner or admin of an organization who has an email address recorded. */
 export async function listManagerEmails(db: D1Database, organizationId: string): Promise<string[]> {
-  const users = await listUsers(db, organizationId);
-  return users
-    .filter((user) => canManageUsers(user.role) && user.clientScope === null && user.email !== '')
-    .map((user) => user.email);
+  const rows = await selectAll<{ email: string }>(
+    db
+      .prepare(
+        `SELECT u.email FROM memberships m JOIN users u ON u.id = m.user_id
+         WHERE m.organization_id = ?1 AND ${MANAGES_ORGANIZATION} AND u.email <> ''
+         ORDER BY m.role = 'owner' DESC, lower(u.username)`,
+      )
+      .bind(organizationId),
+  );
+  return rows.map((row) => row.email);
+}
+
+/**
+ * Of those, the address each has proven is theirs: where what an organization
+ * pays is mailed, which a mistyped address must not get. The proof is the
+ * manager's own (`user_emails` by account, not by address): two accounts can
+ * have the same address recorded, and one of them proving it says nothing of
+ * the other (migration 0108).
+ */
+export async function listConfirmedManagerEmails(
+  db: D1Database,
+  organizationId: string,
+): Promise<string[]> {
+  const rows = await selectAll<{ email: string }>(
+    db
+      .prepare(
+        `SELECT e.email FROM memberships m JOIN users u ON u.id = m.user_id
+         JOIN user_emails e ON e.user_id = m.user_id AND e.verified_at IS NOT NULL
+         WHERE m.organization_id = ?1 AND ${MANAGES_ORGANIZATION}
+         ORDER BY m.role = 'owner' DESC, lower(u.username)`,
+      )
+      .bind(organizationId),
+  );
+  return rows.map((row) => row.email);
 }

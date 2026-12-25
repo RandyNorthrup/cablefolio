@@ -57,6 +57,14 @@
   // Prices are not here: they are the Stripe Prices below, and the app shows
   // what Stripe returns.
   //
+  // TERMS is what the service is offered under: where its terms of service,
+  // data processing agreement, and privacy policy are read, and the day the
+  // version in force is dated. Each organization agrees to it once before it can
+  // change anything, and Checkout asks again before payment. Set a later
+  // `version` when the terms change: every organization is then told and asked
+  // to accept it, and nothing is refused meanwhile. Leave the var out, as a
+  // self-hosted installation does, and nobody is asked to agree to anything.
+  //
   // Billing is off until STRIPE_PRICES is set here —
   // the Price id of each paid tier and interval sold, and of the field seat
   // for each interval, e.g.
@@ -93,7 +101,7 @@
         "maxProperties": null,
         "maxShareLinks": 1,
         "madeWithFooter": false,
-        "support": { "response": "one_business_day", "namedContact": false },
+        "support": { "response": "two_business_days", "namedContact": false },
       },
       "pro": {
         "seats": null,
@@ -120,7 +128,7 @@
         "maxProperties": null,
         "maxShareLinks": null,
         "madeWithFooter": false,
-        "support": { "response": "same_business_day", "namedContact": false },
+        "support": { "response": "one_business_day", "namedContact": false },
       },
       "business": {
         "seats": null,
@@ -152,7 +160,7 @@
         "maxProperties": null,
         "maxShareLinks": null,
         "madeWithFooter": false,
-        "support": { "response": "four_business_hours", "namedContact": true },
+        "support": { "response": "one_business_day", "namedContact": true },
       },
     },
     "PLAN_POLICY": {
@@ -164,6 +172,12 @@
       "trialExtensionDays": 30,
       "migrationHelp": { "minSeats": 5, "hoursCap": 4 },
       "supportEmail": "support@cablefolio.com",
+    },
+    "TERMS": {
+      "version": "2026-12-25",
+      "termsUrl": "https://cablefolio.com/terms/",
+      "dpaUrl": "https://cablefolio.com/dpa/",
+      "privacyUrl": "https://cablefolio.com/privacy/",
     },
   },
   "d1_databases": [

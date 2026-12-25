@@ -20,8 +20,22 @@ Do not use Cablefolio to store or share anything unlawful, or anything that infr
 
 ## Credentials
 
-Store a credential only for a system you or your client manage, and reveal or send it only to people entitled to it. Every reveal is audited.
+Store a credential only for a system you or your client manage, and reveal or send it only to people entitled to it. Every reveal is written to the audit log.
+
+## Reporting copyright or other unlawful content
+
+If something shared from Cablefolio infringes your copyright, write to {{SUPPORT_EMAIL}} with:
+
+- your name, address, telephone number, and email address;
+- what the work is, and the address of the page or file that copies it;
+- a statement that you believe in good faith that the use is not authorized by the owner, its agent, or the law;
+- a statement, under penalty of perjury, that your notice is accurate and that you are the owner or may act for them;
+- your signature, which can be typed.
+
+We remove or block what a valid notice describes, and tell the organization that put it there, which may answer with its reasons. We close the accounts of people who infringe repeatedly. Report anything else unlawful to the same address.
 
 ## What happens if this policy is broken
 
-We may remove content or suspend an account that breaks this policy, after notice where the situation allows, and we will cooperate with lawful requests from authorities. Questions go to {{SUPPORT_EMAIL}}.
+We may remove content or suspend an account that breaks this policy, after notice where the situation allows, and limited to what is needed.
+
+If an authority asks us for a customer's data, we check that the request is lawful, disclose only what it requires, and tell the customer first unless the law forbids it. Questions go to {{SUPPORT_EMAIL}}.

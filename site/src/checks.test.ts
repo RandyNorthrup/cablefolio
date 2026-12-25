@@ -3,7 +3,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { readPlanConfig } from '../../scripts/vite-app-name.ts';
-import { type BuiltFiles, checkPricing, checkSite, fileOfAddress, pathOfFile } from './checks.ts';
+import { SITE } from '../config.ts';
+import {
+  type BuiltFiles,
+  checkOpening,
+  checkPricing,
+  checkSite,
+  fileOfAddress,
+  pathOfFile,
+} from './checks.ts';
 import { AI_CRAWLERS } from './files.ts';
 
 // The site gate over a tiny built site: one that passes, and each way it can
@@ -316,5 +324,21 @@ describe('checkPricing', () => {
     expect(checkPricing(trial).join('\n')).toBe(
       'pricing: the trial: published 5 staff seats, PLAN_TIERS 3',
     );
+  });
+});
+
+describe('checkOpening', () => {
+  it('asks for nothing while sign-up is closed', () => {
+    expect(checkOpening({ ...SITE, signupOpen: false })).toEqual([]);
+  });
+
+  it('refuses to open sign-up until the terms name a law and an address', () => {
+    const unnamed = { state: null, postalAddress: null };
+    expect(checkOpening({ ...SITE, signupOpen: true, legal: unnamed })).toEqual([
+      'config: signupOpen is on, but legal.state is not set: the terms name no law',
+      'config: signupOpen is on, but legal.postalAddress is not set: the terms give no address',
+    ]);
+    const named = { state: 'Ohio', postalAddress: '1 Example Street, Columbus, OH 43004' };
+    expect(checkOpening({ ...SITE, signupOpen: true, legal: named })).toEqual([]);
   });
 });

@@ -956,6 +956,7 @@ export function organizationFixture(overrides: Partial<Organization> = {}): Orga
     },
     madeWithFooter: false,
     billing: unbilledFixture,
+    terms: null,
     trustProviderMfa: false,
     ...overrides,
   };

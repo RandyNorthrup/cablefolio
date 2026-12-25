@@ -53,6 +53,11 @@
   "observability": {
     "enabled": true,
   },
+  // Once a day, delete what the forms stored longer ago than the privacy policy
+  // says it is kept (site/worker/store.ts `deleteExpired`).
+  "triggers": {
+    "crons": ["17 9 * * *"],
+  },
   "vars": {
     // The canonical origin; a form post whose Origin is anything else is refused.
     "SITE_ORIGIN": "https://cablefolio.com",
