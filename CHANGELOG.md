@@ -8,6 +8,8 @@ until then.
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-25
+
 Updating needs migrations 0142 and 0143.
 
 ### Added
