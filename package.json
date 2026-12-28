@@ -96,7 +96,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
     "compression": "1.8.2",
-    "dpdm": "4.3.0",
+    "dpdm": "5.0.0",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.2.0",
     "eslint-import-resolver-typescript": "4.4.6",
